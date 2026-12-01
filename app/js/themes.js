@@ -1,6 +1,6 @@
 /* Built-in themes. Keys map to CSS variables in css/app.css */
 var THEMES = [
-  { id: 'default', name: 'Default', accent: '#fabd2f', fill: '#fabd2f', c: { bg: '#282828', side: '#1d2021', surface: '#3c3836', surface2: '#504945', border: '#3c3836', text: '#ffffff', text2: 'rgba(255, 255, 255, .7)', text3: 'rgba(255, 255, 255, .45)' } },
+  { id: 'default', name: 'Default', accent: '#fabd2f', c: { bg: '#282828', side: '#1d2021', surface: '#3c3836', surface2: '#504945', border: '#3c3836', text: '#ffffff', text2: 'rgba(255, 255, 255, .7)', text3: 'rgba(255, 255, 255, .45)' } },
   { id: 'dark', name: 'Dark', accent: '#3574fc', c: { bg: '#111113', side: '#070708', surface: '#1b1b1e', surface2: '#252529', border: '#26262a', text: '#ececee', text2: '#a1a1aa', text3: '#6b6b73' } },
   { id: 'light', name: 'Light', light: true, accent: '#5e81ac', c: { bg: '#c8d0dc', side: '#bcc5d2', surface: '#b2bbc9', surface2: '#a4aebe', border: '#adb7c5', text: '#252b36', text2: '#3f4859', text3: '#646e82' } },
   { id: 'green', name: 'Green', accent: '#a3be8c', c: { bg: '#26332d', side: '#1f2a25', surface: '#2f3e37', surface2: '#3a4b43', border: '#2f3e37', text: '#e5eee8', text2: '#b0c1b6', text3: '#74867b' } },
@@ -24,7 +24,7 @@ function applyTheme(themeId, accent) {
   st.setProperty('--surface', c.surface); st.setProperty('--surface-2', c.surface2); st.setProperty('--border', c.border);
   st.setProperty('--text', c.text); st.setProperty('--text-2', c.text2); st.setProperty('--text-3', c.text3);
   st.setProperty('--on-text', c.bg);
-  var fill = t.fill || c.text; // filled buttons, selected chips, focus highlights
+  var fill = primary; // filled buttons (Play...), selected chips: the accent, in every theme
   st.setProperty('--fill', fill);
   st.setProperty('--on-fill', luminance(fill) > 0.45 ? c.bg : '#ffffff');
   st.setProperty('--primary', primary);

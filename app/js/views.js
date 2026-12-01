@@ -439,7 +439,7 @@ var Views = (function () {
       function opt(key, val, label) {
         return '<button class="chip f' + (String(s[key]) === String(val) ? ' on' : '') + '" tabindex="-1" data-act="set" data-k="' + key + '" data-v="' + val + '">' + esc(label) + '</button>';
       }
-      var accents = [['', 'Theme default'], ['#3574fc', 'Blue'], ['#8b5cf6', 'Violet'], ['#e64980', 'Pink'], ['#f76707', 'Orange'], ['#40c057', 'Green'], ['#15aabf', 'Cyan']];
+      var accents = [['', 'Theme default'], ['#3574fc', 'Blue'], ['#8b5cf6', 'Violet'], ['#e64980', 'Pink'], ['#f76707', 'Orange'], ['#40c057', 'Green'], ['#15aabf', 'Cyan'], ['#ffffff', 'White']];
       var themes = '<div class="theme-grid" data-group="set-t">' + THEMES.map(function (t) {
         var c = t.c;
         return '<button class="theme f' + (s.theme === t.id ? ' on' : '') + '" tabindex="-1" data-act="set" data-k="theme" data-v="' + t.id + '">' +

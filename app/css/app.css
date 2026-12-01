@@ -516,3 +516,7 @@ body.pointer .hs-wrap:hover .hs-arrow.can { display: flex; }
 .np-back { position: absolute; top: 34px; left: 48px; z-index: 3; }
 .np-back .back { background: rgba(0, 0, 0, .35); color: #fff; }
 .np-back .back .ic { font-size: 34px; }
+
+/* active shuffle / repeat: filled so they stand out (plain while focused, like every filled button) */
+.ib[data-act="shuffle"].on, .ib[data-act="repeat"].on { background: var(--fill); color: var(--on-fill); }
+.ib[data-act="shuffle"].on:focus, .ib[data-act="repeat"].on:focus { background: var(--surface-2); color: var(--text); }
