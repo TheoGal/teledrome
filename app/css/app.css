@@ -404,6 +404,7 @@ body.radio-on .np-ov { background: var(--bg); }
 .rate:focus { box-shadow: var(--focus); transform: scale(1.06); }
 .dh-meta .rate { margin: 0 0 0 14px; height: 44px; }
 .np-meta .rate { margin-top: 10px; }
+#pb-rate { margin-right: 6px; }
 .rate-ov { background: rgba(0, 0, 0, .6); display: grid; place-items: center; }
 .rate-panel { background: var(--surface); border-radius: 18px; padding: 40px 56px; text-align: center; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); min-width: 620px; }
 .rate-panel h2 { font-size: 30px; max-width: 760px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0 auto; }
@@ -461,7 +462,7 @@ body.pointer .card:focus .card-acts { opacity: 1; pointer-events: auto; }
 .dh-back .back:focus { box-shadow: var(--focus); }
 
 /* internet radio */
-body.radio-on #pb-shuffle, body.radio-on #pb-repeat, body.radio-on #pb-fav,
+body.radio-on #pb-shuffle, body.radio-on #pb-repeat, body.radio-on #pb-fav, body.radio-on #pb-rate, body:not(.has-track) #pb-rate,
 body.radio-on .pb-ctl [data-act="prev"], body.radio-on .pb-ctl [data-act="next"], body.radio-on .pb-right [data-act="open-lyrics"] { visibility: hidden; }
 body.radio-on #pb-t, body.radio-on #pb-slider { display: none; }
 body.radio-on .pb-prog { justify-content: center; }

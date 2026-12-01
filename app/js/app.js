@@ -181,7 +181,7 @@ var App = (function () {
       '<button class="ib f" tabindex="-1" data-act="next">' + icon('skip-forward') + '</button>' +
       '<button class="ib f" tabindex="-1" data-act="repeat" id="pb-repeat">' + icon('repeat') + '</button></div>' +
       '<div class="pb-prog"><span id="pb-t">0:00</span><div class="slider f" tabindex="-1" data-slider data-act="seek" id="pb-slider"><div class="sl-track"><div class="sl-fill"></div><div class="sl-knob"></div></div></div><span id="pb-d">0:00</span></div></div>' +
-      '<div class="pb-right">' +
+      '<div class="pb-right">' + UI.rateBtn('current', { id: '' }, ' id="pb-rate"') +
       '<button class="ib f fav" tabindex="-1" data-act="star-current" id="pb-fav">' + icon('heart') + '</button>' +
       '<button class="ib f" tabindex="-1" data-act="open-lyrics">' + icon('message-square-quote') + '</button>' +
       '<button class="ib f" tabindex="-1" data-act="open-np">' + icon('maximize-2') + '</button></div>';
@@ -204,6 +204,9 @@ var App = (function () {
     $('#pb-title').textContent = s ? s.title : 'Nothing playing';
     $('#pb-artist').textContent = s ? (s.artist || '') : '';
     $('#pb-fav').classList.toggle('on', !!(s && s.starred));
+    var pr = $('#pb-rate');
+    pr.setAttribute('data-rid', s && !s.radio ? s.id : '');
+    Array.prototype.forEach.call(pr.querySelectorAll('.st'), function (st, k) { st.classList.toggle('on', !!(s && k < (s.userRating || 0))); });
     document.body.classList.toggle('radio-on', !!(s && s.radio));
     if (s && s.radio) { art.innerHTML = UI.radioArt(s, 150); $('#pb-d').textContent = 'LIVE'; }
     var bg = $('#bg-blur'), bgId = s && (s.coverArt || (!s.radio && s.albumId));
