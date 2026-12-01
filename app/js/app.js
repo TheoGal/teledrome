@@ -445,7 +445,7 @@ var App = (function () {
 
   function songMenu(s) {
     UI.menu(s.title, [
-      { icon: 'play', label: 'Play now', run: function () { Player.playList([s], 0); } },
+      { icon: 'play', label: 'Play now', run: function () { Player.playNow(s); } },
       { icon: 'list-start', label: 'Play next', run: function () { Player.playNext([s]); } },
       { icon: 'list-plus', label: 'Add to queue', run: function () { Player.addToQueue([s]); } },
       { icon: 'radio', label: 'Start radio', run: function () { startRadio(s); } },
@@ -600,7 +600,7 @@ var App = (function () {
     'hero-open': function (el) { go('album', { id: UI.list(el.getAttribute('data-list'))[heroIdx].id }); },
     'hero-next': function () { heroShow(heroIdx + 1); startHero(false); },
     'hero-prev': function () { heroShow(heroIdx - 1); startHero(false); },
-    'play-track': function (el) { Player.playList(UI.list(el.getAttribute('data-list')), +el.getAttribute('data-i')); },
+    'play-track': function (el) { Player.playNow(item(el)); },
     'star-song': function (el) { toggleStar(item(el), 'song', el); },
     'menu-song': function (el) { songMenu(item(el)); },
     'play-ctx': function () { if (App.ctxSongs && App.ctxSongs.length) Player.playList(App.ctxSongs, 0); },
@@ -748,6 +748,7 @@ var App = (function () {
     }
     switch (k) {
       case K.PLAY:
+        if (el && el.getAttribute && el.getAttribute('data-act') === 'play-track') { Player.playNow(item(el)); return true; }
         if (el && el.getAttribute && el.getAttribute('data-play') && !UI.hasOverlay()) {
           withSongs(el.getAttribute('data-play'), item(el), function (s) { Player.playList(s, 0); }); return true;
         }

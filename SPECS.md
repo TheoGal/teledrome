@@ -154,7 +154,7 @@ Six built-ins, CSS variables, optional accent override (Blue, Violet, Pink, Oran
 ## 11. Player behaviour
 
 - **Shuffle buttons vs shuffle mode:** page Shuffle buttons (album, artist, playlist, favorites, folder) play the list once in random order and do NOT switch shuffle mode on. Shuffle mode is only the player bar's shuffle toggle; when it is on, playing a track from a list plays it first and the rest of that list shuffled. (Older builds turned the mode on with every Shuffle button, which made later track plays look random; saved state from those builds starts once with shuffle mode off, flag `v2` in the saved queue.)
-- Playing a track from a list (Tracks page, album, playlist, search...) queues that list from that track on, in the list's order (only the tracks loaded so far on paged lists).
+- **Single track rule (Ted, firm):** clicking / OK / Play key on a single track anywhere (Tracks, album, playlist, search, favorites, genre, folder, song menu "Play now") plays ONLY that track now: it is inserted right after the current position and played; the rest of the existing queue stays and continues after it (`Player.playNow`). It never loads the surrounding list. Whole lists are played only with the Play / Shuffle buttons.
 - Scrobbling: "now playing" at track start, submission after half the track or 4 minutes. Setting On by default.
 - **No pause when the app goes to the background.** webOS decides (Ted: Plex stops, but let the system handle it; must not interfere with screensaver / screen off).
 - Streams with `maxBitRate` / `format` from settings; FLAC plays fine on the C3.
@@ -180,6 +180,7 @@ Six built-ins, CSS variables, optional accent override (Blue, Violet, Pink, Oran
 17. Radio page for Navidrome internet radio stations (like Navidrome and Feishin), play only.
 18. New default sidebar order; sidebar order and Radio visibility configurable in Settings.
 19. Album Artists and Artists pages merged into one Artists page with a Role filter (default Album Artists).
+20e. Single track rule; page Shuffle buttons no longer switch shuffle mode; one Now playing button in the player bar; no header View all.
 20d. Ted's TV test round 1: unified button focus (ring, filled buttons turn plain), View all tile + D-pad into rows at the first cover, pointer row arrows, round card buttons, album/playlist/artist ⋯ menu replaced by Play next / Add to queue buttons, tracks Top rated, queue drawer merged into Now playing Up next with Shuffle/Clear, Clear keeps the current track, themed Now playing controls.
 20c. Home: Top rated row, rows ordered like the web UI album lists, View all links fixed (they used old Subsonic sort names and fell back to Name).
 20b. Top rated sort for albums and artists, Most tracks for artists, and sort-implied filters matching the web UI (Top rated = rated only, Recently/Most played = played only).

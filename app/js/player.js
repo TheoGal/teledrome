@@ -109,6 +109,17 @@ var Player = (function () {
     emit('queue'); persist();
   }
 
+  // A single track picked anywhere: it plays now, put in the queue right after the current position;
+  // the rest of the queue stays as it was and continues after it (Ted's rule)
+  function playNow(s) {
+    if (!s) return;
+    if (!queue.length || index < 0) { playList([s], 0); return; }
+    queue.splice(index + 1, 0, s);
+    if (original) original.push(s);
+    index++;
+    load(true);
+  }
+
   function go(i, autoplay) {
     if (i < 0 || i >= queue.length) return;
     index = i; load(autoplay !== false);
@@ -216,6 +227,7 @@ var Player = (function () {
     on: on, restore: restore,
     playList: playList, playRadio: playRadio,
     get radio() { return radio; },
+    playNow: playNow,
     playNext: function (songs) { insert(songs, true); UI.toast(songs.length > 1 ? songs.length + ' tracks will play next' : 'Playing next'); },
     addToQueue: function (songs) { insert(songs, false); UI.toast(songs.length > 1 ? songs.length + ' tracks added to queue' : 'Added to queue'); },
     next: function () { next(false); }, prev: prev, toggle: toggle, go: go, remove: remove, clear: clear, clearOthers: clearOthers, shuffleUpcoming: shuffleUpcoming,
