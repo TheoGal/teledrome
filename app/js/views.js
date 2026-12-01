@@ -28,8 +28,8 @@ var Views = (function () {
   /* Sort options per list page: [value, label, natural direction]. The first one is the default (Name).
      Albums use Navidrome's own sort keys. */
   var SORTS = {
-    albums: [['name', 'Name', 'asc'], ['artist', 'Artist', 'asc'], ['recently_added', 'Recently added', 'desc'], ['play_date', 'Recently played', 'desc'], ['play_count', 'Most played', 'desc'], ['max_year', 'Year', 'desc'], ['random', 'Random', '']],
-    artists: [['name', 'Name', 'asc'], ['albums', 'Most albums', 'desc'], ['random', 'Random', '']],
+    albums: [['name', 'Name', 'asc'], ['artist', 'Artist', 'asc'], ['recently_added', 'Recently added', 'desc'], ['play_date', 'Recently played', 'desc'], ['play_count', 'Most played', 'desc'], ['rating', 'Top rated', 'desc'], ['max_year', 'Year', 'desc'], ['random', 'Random', '']],
+    artists: [['name', 'Name', 'asc'], ['albums', 'Most albums', 'desc'], ['tracks', 'Most tracks', 'desc'], ['rating', 'Top rated', 'desc'], ['random', 'Random', '']],
     tracks: [['title', 'Name', 'asc'], ['artist', 'Artist', 'asc'], ['album', 'Album', 'asc'], ['year', 'Year', 'desc'], ['createdAt', 'Recently added', 'desc'], ['playCount', 'Most played', 'desc'], ['playDate', 'Recently played', 'desc'], ['duration', 'Duration', 'asc'], ['rating', 'Rating', 'desc']],
     playlists: [['name', 'Name', 'asc'], ['tracks', 'Most tracks', 'desc'], ['duration', 'Longest', 'desc'], ['changed', 'Recently updated', 'desc']],
     genres: [['name', 'Name', 'asc'], ['albums', 'Most albums', 'desc'], ['tracks', 'Most tracks', 'desc']]
@@ -73,9 +73,15 @@ var Views = (function () {
     return html;
   }
   // Albums list (Albums page and genre pages). fixed = filters that are always on, e.g. the genre.
+  /* Some sorts bring their own filter, as in Navidrome's web UI: Top rated shows only rated items,
+     Recently played and Most played only albums played at least once. */
+  var SORT_FILTER = {
+    album: { rating: { has_rating: 'true' }, play_date: { recently_played: 'true' }, play_count: { recently_played: 'true' } },
+    artist: { rating: { has_rating: 'true' } }
+  };
   function albumList(page, pr, fixed, ctx) {
     var order = pr.dir === 'desc' ? 'DESC' : 'ASC', pos = 0;
-    var params = Object.assign(Filters.toParams(page, pr.filters), fixed);
+    var params = Object.assign(Filters.toParams(page, pr.filters), fixed, SORT_FILTER.album[pr.sort]);
     function load(start) { return API.ndAlbums(pr.sort, order, start, start + PAGE, params); }
     return load(0).then(function (r) {
       if (!ctx.alive()) return;
@@ -93,13 +99,13 @@ var Views = (function () {
   }
   /* Artists: paged, sorted and filtered by Navidrome, like albums. The Role filter picks which credits count
      (Album Artists by default, All = no role filter); album counts follow the role. */
-  var ARTIST_SORT = { name: 'name', albums: 'album_count', random: 'random', favorited: 'starred_at' };
+  var ARTIST_SORT = { name: 'name', albums: 'album_count', tracks: 'song_count', rating: 'rated_at', random: 'random', favorited: 'starred_at' };
   // page 'artists' or 'fav-artists'; on Favorites the default role ('') is All instead of Album Artists
   function artistList(pr, ctx, page, fixed) {
     page = page || 'artists';
     var order = pr.dir === 'desc' ? 'DESC' : 'ASC', pos = 0, sort = ARTIST_SORT[pr.sort] || 'name';
     var role = (pr.filters && pr.filters.role) || '';
-    var params = Object.assign(Filters.toParams(page, pr.filters), fixed || {});
+    var params = Object.assign(Filters.toParams(page, pr.filters), fixed || {}, SORT_FILTER.artist[pr.sort]);
     if (!role) { if (page === 'artists') params.role = 'albumartist'; else delete params.role; }
     else if (role === 'all') delete params.role;
     function load(start) { return API.ndArtists(sort, order, start, start + PAGE, params); }
