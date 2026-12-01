@@ -23,8 +23,8 @@ var Player = (function () {
   // each saved account keeps its own queue
   function queueKey() { return 'teledrome.queue.' + (API.cfg ? API.cfg.id : ''); }
 
-  function persist() {
-    if (radio) return;
+  function persist(force) {
+    if (radio && !force) return;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
       try {
@@ -165,6 +165,15 @@ var Player = (function () {
     else { emit('queue'); persist(); }
   }
 
+  // Clear in the queue: keep only the track playing now (it keeps playing), drop everything before and after it
+  function clearOthers() {
+    var cur = queue[index];
+    if (radio) { queue = []; index = -1; original = null; emit('queue'); persist(true); return; } // nothing of the queue is playing
+    if (!cur) { clear(); return; }
+    queue = [cur]; index = 0; original = null;
+    emit('queue'); persist();
+  }
+
   function clear() {
     queue = []; index = -1; original = null; audio.pause(); load(false);
   }
@@ -201,7 +210,7 @@ var Player = (function () {
     get radio() { return radio; },
     playNext: function (songs) { insert(songs, true); UI.toast(songs.length > 1 ? songs.length + ' tracks will play next' : 'Playing next'); },
     addToQueue: function (songs) { insert(songs, false); UI.toast(songs.length > 1 ? songs.length + ' tracks added to queue' : 'Added to queue'); },
-    next: function () { next(false); }, prev: prev, toggle: toggle, go: go, remove: remove, clear: clear,
+    next: function () { next(false); }, prev: prev, toggle: toggle, go: go, remove: remove, clear: clear, clearOthers: clearOthers,
     play: function () { if (current() && audio.paused) toggle(); },
     pause: function () { audio.pause(); },
     stop: function () { audio.pause(); audio.currentTime = 0; },

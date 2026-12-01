@@ -59,10 +59,15 @@ var UI = (function () {
   function row(title, kind, items, opts) {
     opts = opts || {};
     if (!items || !items.length) return '';
+    /* "View all": a header link for the pointer (not reachable with the D-pad, so Up / Down go straight to the covers)
+       and a last tile at the end of the row for the D-pad. Arrows at both ends scroll the row with the pointer. */
     return '<section class="row">' +
       '<div class="row-head"><h2>' + esc(title) + '</h2>' +
-      (opts.more ? '<button class="link f" tabindex="-1" data-act="' + opts.more + '">View all</button>' : '') + '</div>' +
-      '<div class="hscroll" data-group="row-' + esc(opts.key || title) + '">' + cards(kind, items) + '</div></section>';
+      (opts.more ? '<button class="link" tabindex="-1" data-act="' + opts.more + '">View all</button>' : '') + '</div>' +
+      '<div class="hs-wrap"><button class="hs-arrow l" tabindex="-1" data-act="hs-page" data-d="-1">' + icon('chevron-left') + '</button>' +
+      '<div class="hscroll" data-group="row-' + esc(opts.key || title) + '" data-restore>' + cards(kind, items) +
+      (opts.more ? '<button class="card more-tile f" tabindex="-1" data-act="' + opts.more + '"><div class="card-art more-art">' + icon('arrow-right') + '<span>View all</span></div></button>' : '') +
+      '</div><button class="hs-arrow r" tabindex="-1" data-act="hs-page" data-d="1">' + icon('chevron-right') + '</button></div></section>';
   }
 
   function cardFn(kind) { return kind === 'artist' ? artistCard : kind === 'playlist' ? playlistCard : albumCard; }

@@ -30,7 +30,7 @@ var Views = (function () {
   var SORTS = {
     albums: [['name', 'Name', 'asc'], ['artist', 'Artist', 'asc'], ['recently_added', 'Recently added', 'desc'], ['play_date', 'Recently played', 'desc'], ['play_count', 'Most played', 'desc'], ['rating', 'Top rated', 'desc'], ['max_year', 'Year', 'desc'], ['random', 'Random', '']],
     artists: [['name', 'Name', 'asc'], ['albums', 'Most albums', 'desc'], ['tracks', 'Most tracks', 'desc'], ['rating', 'Top rated', 'desc'], ['random', 'Random', '']],
-    tracks: [['title', 'Name', 'asc'], ['artist', 'Artist', 'asc'], ['album', 'Album', 'asc'], ['year', 'Year', 'desc'], ['createdAt', 'Recently added', 'desc'], ['playCount', 'Most played', 'desc'], ['playDate', 'Recently played', 'desc'], ['duration', 'Duration', 'asc'], ['rating', 'Rating', 'desc']],
+    tracks: [['title', 'Name', 'asc'], ['artist', 'Artist', 'asc'], ['album', 'Album', 'asc'], ['year', 'Year', 'desc'], ['createdAt', 'Recently added', 'desc'], ['playCount', 'Most played', 'desc'], ['playDate', 'Recently played', 'desc'], ['duration', 'Duration', 'asc'], ['rating', 'Top rated', 'desc']],
     playlists: [['name', 'Name', 'asc'], ['tracks', 'Most tracks', 'desc'], ['duration', 'Longest', 'desc'], ['changed', 'Recently updated', 'desc']],
     genres: [['name', 'Name', 'asc'], ['albums', 'Most albums', 'desc'], ['tracks', 'Most tracks', 'desc']]
   };
@@ -77,7 +77,8 @@ var Views = (function () {
      Recently played and Most played only albums played at least once. */
   var SORT_FILTER = {
     album: { rating: { has_rating: 'true' }, play_date: { recently_played: 'true' }, play_count: { recently_played: 'true' } },
-    artist: { rating: { has_rating: 'true' } }
+    artist: { rating: { has_rating: 'true' } },
+    song: { rating: { has_rating: 'true' } }
   };
   function albumList(page, pr, fixed, ctx) {
     var order = pr.dir === 'desc' ? 'DESC' : 'ASC', pos = 0;
@@ -126,7 +127,7 @@ var Views = (function () {
   function trackList(page, pr, fixed, ctx) {
     // a small first page shows up fast; the rest comes in pages of 100 before you reach the end
     var order = pr.dir === 'desc' ? 'DESC' : 'ASC', pos = 0, FIRST = 50, N = 100;
-    var fp = Object.assign(Filters.toParams(page, pr.filters), fixed);
+    var fp = Object.assign(Filters.toParams(page, pr.filters), fixed, SORT_FILTER.song[pr.sort]);
     return API.ndSongs(pr.sort, order, 0, FIRST, fp).then(function (r) {
       if (!ctx.alive()) return;
       pos = r.songs.length;
@@ -172,7 +173,9 @@ var Views = (function () {
       '<button class="play-btn f autofocus" tabindex="-1" data-act="' + o.playAct + '">' + icon('play') + '</button>' +
       (o.shuffleAct ? '<button class="ib big f" tabindex="-1" data-act="' + o.shuffleAct + '">' + icon('shuffle') + '</button>' : '') +
       (o.starAct ? '<button class="ib big f fav' + (o.starred ? ' on' : '') + '" tabindex="-1" data-act="' + o.starAct + '">' + icon('heart') + '</button>' : '') +
-      (o.menuAct ? '<button class="ib big f" tabindex="-1" data-act="' + o.menuAct + '">' + icon('ellipsis') + '</button>' : '') +
+      // what used to be in the ... menu, as buttons (the artist name above is already a link)
+      (o.nextAct ? '<button class="pill f" tabindex="-1" data-act="' + o.nextAct + '">' + icon('list-start') + 'Play next</button>' : '') +
+      (o.lastAct ? '<button class="pill f" tabindex="-1" data-act="' + o.lastAct + '">' + icon('list-plus') + 'Add to queue</button>' : '') +
       '</div>';
   }
 
@@ -366,7 +369,7 @@ var Views = (function () {
         } else body = UI.trackTable(songs, { noAlbum: true, noCover: true, numbers: 'track', genre: true });
         setView('<div class="page detail">' + detailHeader({
           kind: a.releaseTypes && a.releaseTypes[0] ? a.releaseTypes[0] : 'Album', title: a.name, cover: a.coverArt || a.id, meta: meta,
-          playAct: 'play-ctx', shuffleAct: 'shuffle-ctx', starAct: 'star-album', starred: !!a.starred, menuAct: 'menu-ctx'
+          playAct: 'play-ctx', shuffleAct: 'shuffle-ctx', nextAct: 'next-ctx', lastAct: 'last-ctx', starAct: 'star-album', starred: !!a.starred
         }) + '<div class="detail-body">' + body + '</div><div id="more-by"></div></div>');
         API.artist(a.artistId).then(function (ar) {
           if (!ctx.alive() || !ar) return;
@@ -391,7 +394,7 @@ var Views = (function () {
         }).join('') + (pl.comment ? '<div class="dh-desc">' + esc(pl.comment) + '</div>' : '');
         setView('<div class="page detail">' + detailHeader({
           kind: smartIds[pl.id] ? 'Smart playlist' : 'Playlist', title: pl.name, cover: pl.coverArt || pl.id, meta: meta,
-          playAct: 'play-ctx', shuffleAct: 'shuffle-ctx', menuAct: 'menu-ctx'
+          playAct: 'play-ctx', shuffleAct: 'shuffle-ctx', nextAct: 'next-ctx', lastAct: 'last-ctx'
         }) + '<div class="detail-body">' + (songs.length ? UI.trackTable(songs) : UI.empty('This playlist is empty')) + '</div></div>');
       });
     },
@@ -405,7 +408,7 @@ var Views = (function () {
         var meta = '<span>' + UI.plural(ar.albumCount || albums.length, 'album') + '</span>' + UI.rateBtn('artist', ar);
         setView('<div class="page detail">' + detailHeader({
           kind: 'Artist', title: ar.name, cover: ar.coverArt || ar.id, round: true, meta: meta + '<div class="dh-desc" id="bio"></div>',
-          playAct: 'play-artist', shuffleAct: 'shuffle-artist', starAct: 'star-artist', starred: !!ar.starred
+          playAct: 'play-artist', shuffleAct: 'shuffle-artist', nextAct: 'next-artist', lastAct: 'last-artist', starAct: 'star-artist', starred: !!ar.starred
         }) + '<div class="detail-body"><div id="top-songs"></div>' +
           UI.row('Discography', 'album', albums, { key: 'disco' }) + '<div id="similar"></div></div></div>');
         API.topSongs(ar.name).then(function (top) {

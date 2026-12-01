@@ -79,7 +79,7 @@ async def main():
         # tracks sort by rating
         await go('tracks')
         await pg.evaluate("document.querySelector('[data-act=sort-menu]').focus()"); await key(pg,13); await pg.wait_for_timeout(300)
-        await pg.evaluate("[...document.querySelectorAll('.menu-item')].find(m=>m.textContent.includes('Rating')).focus()"); await key(pg,13); await pg.wait_for_timeout(1200)
+        await pg.evaluate("[...document.querySelectorAll('.menu-item')].find(m=>m.textContent.includes('Top rated')).focus()"); await key(pg,13); await pg.wait_for_timeout(1200)
         print('sort rating first rows:', await pg.evaluate("[...document.querySelectorAll('.tr')].slice(0,3).map(r=>r.querySelectorAll('.rate-ro .st.on').length).join(',')"))
         await pg.screenshot(path='/tmp/teledrome-shots/f6-tracks-rating.png')
         print(errs or 'no errors')

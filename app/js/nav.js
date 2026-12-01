@@ -180,6 +180,16 @@ var Nav = (function () {
         var preferMem = g2.hasAttribute('data-restore') || (dir === 'left' || dir === 'right') !== g2.classList.contains('hscroll');
         if (preferMem) return mem;
       }
+      // moving up / down into a row of covers for the first time: start at its first visible cover
+      if ((dir === 'up' || dir === 'down') && g2.classList.contains('hscroll')) {
+        var gr = g2.getBoundingClientRect(), first = null, fl = Infinity;
+        list.forEach(function (c) {
+          if (!g2.contains(c)) return;
+          var r = c.getBoundingClientRect();
+          if (r.left >= gr.left - 2 && r.left < fl) { fl = r.left; first = c; }
+        });
+        if (first) return first;
+      }
     }
     return bestEl;
   }

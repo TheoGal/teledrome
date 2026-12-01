@@ -113,6 +113,31 @@ var App = (function () {
     } catch (e) { window.close(); }
   }
 
+  /* ---------- Row arrows (pointer only): shown where the row can scroll, hover keeps scrolling ---------- */
+  function hsUpdate(wrap) {
+    var sc = wrap && wrap.querySelector('.hscroll'); if (!sc) return;
+    var l = wrap.querySelector('.hs-arrow.l'), r = wrap.querySelector('.hs-arrow.r');
+    if (l) l.classList.toggle('can', sc.scrollLeft > 4);
+    if (r) r.classList.toggle('can', sc.scrollLeft + sc.clientWidth < sc.scrollWidth - 4);
+  }
+  var hsRun = null;
+  function hsStop() { if (hsRun) { cancelAnimationFrame(hsRun.raf); hsRun = null; } }
+  document.addEventListener('mouseover', function (e) {
+    var wrap = e.target.closest && e.target.closest('.hs-wrap'); if (wrap) hsUpdate(wrap);
+    var arrow = e.target.closest && e.target.closest('.hs-arrow');
+    if (!arrow || (hsRun && hsRun.arrow === arrow)) return;
+    hsStop();
+    var sc = arrow.parentNode.querySelector('.hscroll'), d = +arrow.getAttribute('data-d');
+    hsRun = { arrow: arrow };
+    (function step() { sc.scrollLeft += d * 12; hsUpdate(arrow.parentNode); if (hsRun && hsRun.arrow === arrow) hsRun.raf = requestAnimationFrame(step); })();
+  });
+  document.addEventListener('mouseout', function (e) {
+    if (hsRun && e.target.closest && e.target.closest('.hs-arrow') === hsRun.arrow && !(e.relatedTarget && hsRun.arrow.contains(e.relatedTarget))) hsStop();
+  });
+  document.addEventListener('scroll', function (e) {
+    if (e.target.classList && e.target.classList.contains('hscroll')) hsUpdate(e.target.parentNode);
+  }, true);
+
   /* ---------- Sidebar ---------- */
   // sidebar entries in the user's order (Settings > Sidebar), minus the ones they hid
   function navOrder() {
@@ -222,17 +247,19 @@ var App = (function () {
   var npTab = 'queue', lyr = null, lyrFor = null, lastLine = -1;
   function openNP(tab) {
     if (!Player.current) { UI.toast('Nothing is playing'); return; }
-    if (tab) npTab = tab;
+    if (tab) npTab = tab; else if (Player.current.radio) npTab = 'stations';
     if (UI.hasOverlay('np-ov')) { renderNP(); return; }
     var el = UI.openOverlay('<div class="np"></div>', 'np-ov', function () { lastLine = -1; });
     renderNP(true);
-    setTimeout(function () { var p = el.querySelector('.np-play'); if (p) Nav.focus(p); }, 0);
+    // from the queue button: land on the track playing now in Up next
+    setTimeout(function () { var p = (tab === 'queue' && el.querySelector('.q-item.cur .q-main')) || el.querySelector('.np-play'); if (p) Nav.focus(p); }, 0);
   }
   function renderNP(first) {
     var np = $('.np'); if (!np) return;
     var s = Player.current; if (!s) { UI.closeOverlay(); return; }
     var focusAct = document.activeElement && document.activeElement.getAttribute('data-act');
     if (s.radio) return renderRadioNP(np, s, first, focusAct);
+    if (npTab === 'stations') npTab = 'queue';
     np.innerHTML =
       '<div class="np-bg" style="background-image:url(\'' + esc(API.coverUrl(s.coverArt || s.albumId, 100)) + '\')"></div><div class="np-shade"></div>' +
       '<div class="np-left">' + UI.img(s.coverArt || s.albumId, 800, 'np-art') +
@@ -255,7 +282,10 @@ var App = (function () {
       '<button class="tab f' + (npTab === 'queue' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="queue">Up next</button>' +
       '<button class="tab f' + (npTab === 'lyrics' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="lyrics">Lyrics</button>' +
       '<button class="tab f' + (npTab === 'related' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="related">Related</button>' +
-      '</div><div class="np-panel vscroll" id="np-panel"></div></div>';
+      '</div><div class="np-qbar" id="np-qbar" data-group="np-qbar"' + (npTab === 'queue' ? '' : ' hidden') + '><span class="muted" id="np-qcount"></span>' +
+      '<button class="pill f" tabindex="-1" data-act="shuffle">' + icon('shuffle') + 'Shuffle</button>' +
+      '<button class="pill f" tabindex="-1" data-act="q-clear">' + icon('x') + 'Clear</button></div>' +
+      '<div class="np-panel vscroll" id="np-panel"></div></div>';
     bindSlider(np.querySelector('#np-slider'));
     np.querySelector('#np-slider').style.setProperty('--p', (Player.duration ? Player.time / Player.duration * 100 : 0) + '%');
     renderNPPanel();
@@ -269,23 +299,45 @@ var App = (function () {
       '<div class="np-sub"><span>Internet radio</span>' + (s.homePageUrl ? '<span class="dot">•</span><span>' + esc(s.homePageUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) + '</span>' : '') + '</div></div>' +
       '<div class="np-ctl" data-group="np-ctl" data-restore><span class="live-badge">LIVE</span>' +
       '<button class="np-play f" tabindex="-1" data-act="toggle">' + icon(Player.paused ? 'play' : 'pause') + '</button></div></div>' +
-      '<div class="np-right"><h2 class="np-h">Stations</h2><div class="np-panel vscroll" id="np-panel">' + UI.loading() + '</div></div>';
-    API.radioStations().then(function (list) {
-      var panel = $('#np-panel'); if (!panel || !Player.current || !Player.current.radio) return;
-      list = list.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
-      panel.innerHTML = UI.collection('radio', list, 'np-radio', 'list');
-      UI.markPlaying();
-    });
+      // Stations to switch to, and the music queue (kept while the radio plays; picking a track there resumes it)
+      '<div class="np-right"><div class="np-tabs" data-group="np-tabs" data-restore>' +
+      '<button class="tab f' + (npTab !== 'queue' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="stations">Stations</button>' +
+      '<button class="tab f' + (npTab === 'queue' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="queue">Up next</button></div>' +
+      '<div class="np-qbar" id="np-qbar" data-group="np-qbar" hidden><span class="muted" id="np-qcount"></span>' +
+      '<button class="pill f" tabindex="-1" data-act="q-clear">' + icon('x') + 'Clear</button></div>' +
+      '<div class="np-panel vscroll" id="np-panel">' + UI.loading() + '</div></div>';
+    if (npTab !== 'queue') npTab = 'stations';
+    renderNPPanel();
     if (!first && focusAct) { var f = np.querySelector('[data-act="' + focusAct + '"]'); if (f) Nav.focus(f, { noScroll: true }); }
   }
   function renderNPPanel() {
     var panel = $('#np-panel'); if (!panel) return;
     var s = Player.current;
     lastLine = -1;
+    var qbar = $('#np-qbar'); if (qbar) qbar.hidden = npTab !== 'queue';
+    if (npTab === 'stations') {
+      panel.innerHTML = UI.loading();
+      API.radioStations().then(function (list) {
+        var p = $('#np-panel'); if (!p || npTab !== 'stations') return;
+        list = list.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+        p.innerHTML = UI.collection('radio', list, 'np-radio', 'list');
+        UI.markPlaying();
+      });
+      return;
+    }
     if (npTab === 'queue') {
-      panel.innerHTML = queueList(true);
-      var cur = panel.querySelector('.q-item.cur');
-      if (cur) panel.scrollTop = cur.offsetTop - 20;
+      // the whole queue: played tracks dimmed above the current one; keep focus on the same row when it changes
+      var a = document.activeElement, keepI = panel.contains(a) ? a.getAttribute('data-i') : null, keepAct = a && a.getAttribute('data-act');
+      panel.innerHTML = queueList(false);
+      var qc = $('#np-qcount'); if (qc) qc.textContent = UI.plural(Player.queue.length, 'track');
+      if (keepI != null) {
+        var n = Math.min(+keepI, Player.queue.length - 1);
+        var f = panel.querySelector('[data-act="' + keepAct + '"][data-i="' + n + '"]') || panel.querySelector('[data-act="q-go"][data-i="' + n + '"]');
+        if (f) Nav.focus(f); else Nav.first(UI.topOverlay());
+      } else {
+        var cur = panel.querySelector('.q-item.cur');
+        if (cur) panel.scrollTop = cur.offsetTop - 20;
+      }
     } else if (npTab === 'lyrics') {
       if (lyrFor === s.id && lyr !== undefined) return drawLyrics();
       panel.innerHTML = UI.loading();
@@ -339,29 +391,6 @@ var App = (function () {
     }
     return '<div class="q-list" data-group="q-' + lid + '" data-restore>' + html + '</div>';
   }
-  function openQueue() {
-    if (UI.hasOverlay('queue-ov')) return;
-    var el = UI.openOverlay('<div class="drawer"><div class="drawer-head"><h2>Queue</h2><span class="muted" id="q-count"></span>' +
-      '<div class="drawer-actions"><button class="pill f" tabindex="-1" data-act="shuffle">' + icon('shuffle') + 'Shuffle</button>' +
-      '<button class="pill f" tabindex="-1" data-act="q-clear">' + icon('x') + 'Clear</button></div></div>' +
-      '<div class="drawer-body vscroll" id="q-body"></div></div>', 'queue-ov');
-    renderQueue();
-    setTimeout(function () { var c = el.querySelector('.q-item.cur .q-main') || el.querySelector('.f'); if (c) Nav.focus(c); }, 0);
-  }
-  function renderQueue() {
-    var b = $('#q-body'); if (!b) return;
-    var a = document.activeElement, keepI = a && a.getAttribute('data-i'), keepAct = a && a.getAttribute('data-act');
-    b.innerHTML = queueList(false);
-    $('#q-count').textContent = UI.plural(Player.queue.length, 'track') + ' • ' + UI.longDur(Player.queue.reduce(function (t, s) { return t + (s.duration || 0); }, 0));
-    if (keepI != null && (keepAct === 'q-go' || keepAct === 'q-remove')) {
-      var n = Math.min(+keepI, Player.queue.length - 1);
-      var f = b.querySelector('[data-act="' + keepAct + '"][data-i="' + n + '"]') || b.querySelector('[data-act="q-go"][data-i="' + n + '"]');
-      if (f) Nav.focus(f); else Nav.first(UI.topOverlay());
-    } else {
-      var cur = b.querySelector('.q-item.cur'); if (cur) b.scrollTop = cur.offsetTop - 200;
-    }
-  }
-
   /* ---------- Helpers to resolve items ---------- */
   function item(el) { return UI.list(el.getAttribute('data-list'))[+el.getAttribute('data-i')]; }
 
@@ -559,6 +588,10 @@ var App = (function () {
     'goto-albums-newest': function () { go('albums', { sort: 'recently_added', dir: 'desc', filters: {} }); },
     'goto-albums-recent': function () { go('albums', { sort: 'play_date', dir: 'desc', filters: {} }); },
     'goto-albums-frequent': function () { go('albums', { sort: 'play_count', dir: 'desc', filters: {} }); },
+    'hs-page': function (el) {
+      var sc = el.parentNode.querySelector('.hscroll');
+      if (sc) sc.scrollBy({ left: (+el.getAttribute('data-d')) * sc.clientWidth * 0.8, behavior: 'smooth' });
+    },
     'go-back': function () { back(); },
     'play-radio': function (el) { var st = item(el); if (st) Player.playRadio(st); },
     'card-play': function (el) { cardSongs(el, function (s) { Player.playList(s, 0); }); },
@@ -575,15 +608,10 @@ var App = (function () {
     'shuffle-ctx': function () { if (App.ctxSongs && App.ctxSongs.length) Player.playList(App.ctxSongs, 0, { shuffle: true, random: true }); },
     'star-album': function (el) { toggleStar(App.ctxItem, 'album', el); },
     'star-artist': function (el) { toggleStar(App.ctxItem, 'artist', el); },
-    'menu-ctx': function () {
-      var songs = App.ctxSongs || [], it = App.ctxItem;
-      var items = [
-        { icon: 'list-start', label: 'Play next', run: function () { Player.playNext(songs); } },
-        { icon: 'list-plus', label: 'Add to queue', run: function () { Player.addToQueue(songs); } }
-      ];
-      if (it && it.artistId) items.push({ icon: 'mic-vocal', label: 'Go to artist', run: function () { go('artist', { id: it.artistId }); } });
-      UI.menu(it && it.name, items);
-    },
+    'next-ctx': function () { if (App.ctxSongs && App.ctxSongs.length) Player.playNext(App.ctxSongs); },
+    'last-ctx': function () { if (App.ctxSongs && App.ctxSongs.length) Player.addToQueue(App.ctxSongs); },
+    'next-artist': function () { withSongs('artist', App.ctxItem, function (s) { Player.playNext(s); }); },
+    'last-artist': function () { withSongs('artist', App.ctxItem, function (s) { Player.addToQueue(s); }); },
     'play-artist': function () { withSongs('artist', App.ctxItem, function (s) { Player.playList(s, 0); }); },
     'shuffle-artist': function () { withSongs('artist', App.ctxItem, function (s) { Player.playList(s, 0, { shuffle: true, random: true }); }); },
     'shuffle-all': function () { API.randomSongs(200).then(function (s) { Player.playList(s, 0); }); },
@@ -604,7 +632,7 @@ var App = (function () {
     'star-current': function (el) { var s = Player.current; if (s) { toggleStar(s, 'song', el); setTimeout(function () { markFav(s); }, 400); } },
     'open-np': function () { openNP(); },
     'open-lyrics': function () { openNP('lyrics'); },
-    'open-queue': function () { openQueue(); },
+    'open-queue': function () { openNP('queue'); },
     'pb-album': function () { var s = Player.current; if (s && s.albumId) { closeAll(); go('album', { id: s.albumId }); } },
     'pb-artist': function () { var s = Player.current; if (s && s.artistId) { closeAll(); go('artist', { id: s.artistId }); } },
     'np-album': function () { actions['pb-album'](); },
@@ -632,7 +660,7 @@ var App = (function () {
     'rate-save': function () { if (!ratePick) return; var o = ratePick.obj, v = ratePick.value; UI.closeOverlay(); if (v !== (o.userRating || 0)) applyRating(o, v); },
     'q-go': function (el) { Player.go(+el.getAttribute('data-i')); },
     'q-remove': function (el) { Player.remove(+el.getAttribute('data-i')); },
-    'q-clear': function () { Player.clear(); UI.closeOverlay(); },
+    'q-clear': function () { Player.clearOthers(); },
     set: function (el) {
       var k = el.getAttribute('data-k'), v = el.getAttribute('data-v');
       settings[k] = k === 'maxBitRate' ? +v : (k === 'scrobble' || k === 'showRadio') ? v === 'true' : v;
@@ -857,8 +885,8 @@ var App = (function () {
     go('home', {}, { root: true });
   }
 
-  Player.on('track', function () { updateTrack(); if (UI.hasOverlay('queue-ov')) renderQueue(); });
-  Player.on('queue', function () { if (UI.hasOverlay('queue-ov')) renderQueue(); if (UI.hasOverlay('np-ov') && npTab === 'queue') renderNPPanel(); });
+  Player.on('track', function () { updateTrack(); });
+  Player.on('queue', function () { if (UI.hasOverlay('np-ov') && npTab === 'queue') renderNPPanel(); });
   Player.on('state', updateState);
   Player.on('time', updateTime);
 
