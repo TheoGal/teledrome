@@ -1,7 +1,7 @@
 /* App shell: router, sidebar, player bar, now playing, queue, login, remote keys */
 var App = (function () {
   var VERSION = '1.0.0';
-  var defaults = { maxBitRate: 0, format: 'raw', scrobble: true, theme: 'default', accent: '', navOrder: null, showRadio: true };
+  var defaults = { maxBitRate: 0, format: 'raw', scrobble: true, theme: 'default', accent: '', navOrder: null, showRadio: true, showFolders: true };
   var settings = Object.assign({}, defaults);
   try {
     var saved = JSON.parse(localStorage.getItem('teledrome.settings') || '{}');
@@ -21,7 +21,7 @@ var App = (function () {
     ['home', 'house', 'Home'], ['search', 'search', 'Search'], ['favorites', 'heart', 'Favorites'],
     ['albums', 'disc-3', 'Albums'], ['artists', 'mic-vocal', 'Artists'],
     ['tracks', 'music', 'Tracks'], ['genres', 'tags', 'Genres'], ['folders', 'folder', 'Folders'],
-    ['radio', 'radio', 'Radio Stations'], ['playlists', 'list-music', 'Playlists']
+    ['radio', 'radio', 'Radio'], ['playlists', 'list-music', 'Playlists']
   ];
 
   function snapshot() {
@@ -143,7 +143,7 @@ var App = (function () {
     return saved;
   }
   function navHidden(id) {
-    return id === 'radio' && !settings.showRadio;
+    return (id === 'radio' && !settings.showRadio) || (id === 'folders' && !settings.showFolders);
   }
   function navItems() {
     return navOrder().filter(function (id) { return !navHidden(id); }).map(function (id) { return NAV.filter(function (n) { return n[0] === id; })[0]; });
@@ -659,9 +659,9 @@ var App = (function () {
     'q-clear': function () { Player.clearOthers(); },
     set: function (el) {
       var k = el.getAttribute('data-k'), v = el.getAttribute('data-v');
-      settings[k] = k === 'maxBitRate' ? +v : (k === 'scrobble' || k === 'showRadio') ? v === 'true' : v;
+      settings[k] = k === 'maxBitRate' ? +v : (k === 'scrobble' || k === 'showRadio' || k === 'showFolders') ? v === 'true' : v;
       saveSettings();
-      if (k === 'showRadio') { buildSidebar(); relist({}, 'set', '#view [data-k="' + k + '"][data-v="' + v + '"]', true); return; }
+      if (k === 'showRadio' || k === 'showFolders') { buildSidebar(); relist({}, 'set', '#view [data-k="' + k + '"][data-v="' + v + '"]', true); return; }
       Array.prototype.forEach.call(el.parentNode.children, function (c) { c.classList.toggle('on', c === el); });
       if (k === 'accent' || k === 'theme') applyAccent();
       if (k === 'maxBitRate' || k === 'format') Player.reloadSource();

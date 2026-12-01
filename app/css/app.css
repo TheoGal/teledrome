@@ -289,6 +289,9 @@ h2 { font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
 
 /* Now playing */
 .np-ov { background: #000; }
+/* radio has no cover to blur: use the theme's page background */
+body.radio-on .np-ov { background: var(--bg); }
+body.radio-on .np-ov .np-shade { display: none; }
 .np { --text: #fff; --on-text: #111; --text-2: rgba(255, 255, 255, .7); --surface-2: rgba(255, 255, 255, .2); color: #fff; position: absolute; inset: 0; display: grid; grid-template-columns: 860px 1fr; overflow: hidden; }
 .np-bg { position: absolute; inset: -120px; background-size: cover; background-position: center; filter: blur(50px) saturate(1.6) brightness(.5); transform: scale(1.1); }
 .np-shade { position: absolute; inset: 0; background: radial-gradient(ellipse at 30% 40%, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, .55) 100%); }

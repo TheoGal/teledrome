@@ -299,11 +299,11 @@ var Views = (function () {
     },
 
     radio: function (p, ctx) {
-      setView('<div class="page">' + pageHead('Radio Stations') + UI.loading() + '</div>');
+      setView('<div class="page">' + pageHead('Radio') + UI.loading() + '</div>');
       return API.radioStations().then(function (list) {
         if (!ctx.alive()) return;
         list.sort(byName);
-        setView('<div class="page">' + pageHead('Radio Stations', UI.plural(list.length, 'station')) +
+        setView('<div class="page">' + pageHead('Radio', UI.plural(list.length, 'station')) +
           (list.length ? UI.collection('radio', list, 'radio', 'list') : UI.empty('No radio stations yet. They are added in Navidrome\'s web interface.')) + '</div>');
         UI.markPlaying();
       });
@@ -439,7 +439,7 @@ var Views = (function () {
       function opt(key, val, label) {
         return '<button class="chip f' + (String(s[key]) === String(val) ? ' on' : '') + '" tabindex="-1" data-act="set" data-k="' + key + '" data-v="' + val + '">' + esc(label) + '</button>';
       }
-      var accents = [['', 'Theme default'], ['#3574fc', 'Blue'], ['#8b5cf6', 'Violet'], ['#e64980', 'Pink'], ['#f76707', 'Orange'], ['#40c057', 'Green'], ['#15aabf', 'Cyan'], ['#ffffff', 'White']];
+      var accents = [['', 'Theme default'], ['#3574fc', 'Blue'], ['#8b5cf6', 'Violet'], ['#e64980', 'Pink'], ['#f76707', 'Orange'], ['#40c057', 'Green'], ['#15aabf', 'Cyan'], ['#d8d8d8', 'White']];
       var themes = '<div class="theme-grid" data-group="set-t">' + THEMES.map(function (t) {
         var c = t.c;
         return '<button class="theme f' + (s.theme === t.id ? ' on' : '') + '" tabindex="-1" data-act="set" data-k="theme" data-v="' + t.id + '">' +
@@ -464,7 +464,8 @@ var Views = (function () {
         opt('format', 'raw', 'Server default') + opt('format', 'mp3', 'MP3') + opt('format', 'opus', 'Opus') + opt('format', 'aac', 'AAC') + '</div></section>' +
         '<section class="set"><h3>Scrobbling</h3><div class="chips" data-group="set-s">' + opt('scrobble', true, 'On') + opt('scrobble', false, 'Off') + '</div></section>' +
         '<section class="set"><h3>Sidebar</h3>' +
-        '<div class="set-sub">Radio Stations</div><div class="chips" data-group="set-rs">' + opt('showRadio', true, 'Show') + opt('showRadio', false, 'Hide') + '</div>' +
+        '<div class="set-sub">Radio</div><div class="chips" data-group="set-rs">' + opt('showRadio', true, 'Show') + opt('showRadio', false, 'Hide') + '</div>' +
+        '<div class="set-sub">Folders</div><div class="chips" data-group="set-fo">' + opt('showFolders', true, 'Show') + opt('showFolders', false, 'Hide') + '</div>' +
         '<div class="set-sub">Order</div><div class="nav-order">' + App.navItems().map(function (n, i, all) {
           return '<div class="no-row" data-group="no-' + n[0] + '">' + icon(n[1]) + '<span>' + esc(n[2]) + '</span>' +
             '<button class="ib f" tabindex="-1" data-act="nav-move" data-v="' + n[0] + '" data-d="-1"' + (i === 0 ? ' disabled' : '') + '>' + icon('chevron-up') + '</button>' +
