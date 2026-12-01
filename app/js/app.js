@@ -553,10 +553,12 @@ var App = (function () {
       Views.savePrefs(page, { view: view });
       relist({ view: view }, 'view-toggle');
     },
-    'goto-albums-random': function () { go('albums', { sort: 'random' }); },
-    'goto-albums-recent': function () { go('albums', { sort: 'recent' }); },
-    'goto-albums-newest': function () { go('albums', { sort: 'newest' }); },
-    'goto-albums-frequent': function () { go('albums', { sort: 'frequent' }); },
+    // Home "See all": the Albums page with the matching sort (and its built-in filter), without the user's own filters
+    'goto-albums-random': function () { go('albums', { sort: 'random', filters: {} }); },
+    'goto-albums-highest': function () { go('albums', { sort: 'rating', dir: 'desc', filters: {} }); },
+    'goto-albums-newest': function () { go('albums', { sort: 'recently_added', dir: 'desc', filters: {} }); },
+    'goto-albums-recent': function () { go('albums', { sort: 'play_date', dir: 'desc', filters: {} }); },
+    'goto-albums-frequent': function () { go('albums', { sort: 'play_count', dir: 'desc', filters: {} }); },
     'go-back': function () { back(); },
     'play-radio': function (el) { var st = item(el); if (st) Player.playRadio(st); },
     'card-play': function (el) { cardSongs(el, function (s) { Player.playList(s, 0); }); },

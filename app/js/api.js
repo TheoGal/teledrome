@@ -45,7 +45,7 @@ var API = (function () {
   // Subsonic album list types -> Navidrome sort, order, filters (used when several libraries are picked)
   var NATIVE_LIST = {
     random: ['random', 'ASC'], newest: ['recently_added', 'DESC'], recent: ['play_date', 'DESC', { recently_played: 'true' }],
-    frequent: ['play_count', 'DESC', { played: 'true' }], alphabeticalByName: ['name', 'ASC'], starred: ['starred_at', 'DESC', { starred: 'true' }]
+    frequent: ['play_count', 'DESC', { recently_played: 'true' }], highest: ['rating', 'DESC', { has_rating: 'true' }], alphabeticalByName: ['name', 'ASC'], starred: ['starred_at', 'DESC', { starred: 'true' }]
   };
   // run a Subsonic call once per picked library (musicFolderId) and merge, or once for all
   function perLib(fn, merge) {

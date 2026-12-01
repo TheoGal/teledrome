@@ -183,7 +183,8 @@ var Views = (function () {
         API.albumList('random', 20).catch(function () { return []; }),
         API.albumList('recent', 20).catch(function () { return []; }),
         API.albumList('newest', 20).catch(function () { return []; }),
-        API.albumList('frequent', 20).catch(function () { return []; })
+        API.albumList('frequent', 20).catch(function () { return []; }),
+        API.albumList('highest', 20).catch(function () { return []; })
       ]).then(function (r) {
         if (!ctx.alive()) return;
         var feat = r[0].slice(0, 5), lid = UI.register(feat);
@@ -203,10 +204,12 @@ var Views = (function () {
           '<button class="ib big f" tabindex="-1" data-act="hero-next">' + icon('chevron-right') + '</button>' +
           '<div class="hero-dots">' + feat.map(function (_, i) { return '<i class="' + (i === 0 ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
           '</div></section>' : '';
+        // same lists, in the same order, as the album lists in Navidrome's web UI sidebar
         var html = hero +
           UI.row('Explore from your library', 'album', r[0].slice(5), { key: 'random', more: 'goto-albums-random' }) +
-          UI.row('Recently played', 'album', r[1], { key: 'recent', more: 'goto-albums-recent' }) +
+          UI.row('Top rated', 'album', r[4], { key: 'highest', more: 'goto-albums-highest' }) +
           UI.row('Recently added', 'album', r[2], { key: 'newest', more: 'goto-albums-newest' }) +
+          UI.row('Recently played', 'album', r[1], { key: 'recent', more: 'goto-albums-recent' }) +
           UI.row('Most played', 'album', r[3], { key: 'frequent', more: 'goto-albums-frequent' });
         if (!r[0].length && !r[2].length) html = pageHead('Home') + UI.empty('Your library looks empty. Check the server connection in Settings.');
         setView('<div class="page home">' + html + '</div>');
