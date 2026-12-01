@@ -1,14 +1,11 @@
 /* App shell: router, sidebar, player bar, now playing, queue, login, remote keys */
 var App = (function () {
   var VERSION = '1.0.0';
-  var defaults = { maxBitRate: 0, format: 'raw', scrobble: true, theme: 'plexy', accent: '', navOrder: null, showRadio: true };
+  var defaults = { maxBitRate: 0, format: 'raw', scrobble: true, theme: 'default', accent: '', navOrder: null, showRadio: true };
   var settings = Object.assign({}, defaults);
   try {
     var saved = JSON.parse(localStorage.getItem('teledrome.settings') || '{}');
-    if (!saved.theme && saved.accent === '#3574fc') delete saved.accent; // old default accent -> follow theme
-    var renamed = { gruvbox: 'plexy', nord: 'green', mocha: 'blue', dracula: 'greyblue' };
-    if (renamed[saved.theme]) saved.theme = renamed[saved.theme];
-    if (saved.theme && !THEMES.some(function (t) { return t.id === saved.theme; })) delete saved.theme; // removed themes -> Plexy
+    if (saved.theme && !THEMES.some(function (t) { return t.id === saved.theme; })) delete saved.theme; // unknown theme -> Default
     Object.assign(settings, saved);
   } catch (e) {}
   function saveSettings() { try { localStorage.setItem('teledrome.settings', JSON.stringify(settings)); } catch (e) {} }

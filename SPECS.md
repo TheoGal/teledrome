@@ -141,7 +141,7 @@ Six built-ins, CSS variables, optional accent override (Blue, Violet, Pink, Oran
 
 | id | Name | Base | Accent |
 |---|---|---|---|
-| plexy | Plexy (default) | Gruvbox dark, fill `#fabd2f` (no beige buttons) | `#fabd2f` |
+| default | Default (formerly "Default") | Gruvbox dark backgrounds, white text (`#fff`, secondary 70% / 45% white, like Now playing), fill `#fabd2f` | `#fabd2f` |
 | dark | Dark | near black | `#3574fc` |
 | light | Light | dark-ish Nord blue-gray (Ted wanted it darker twice) | `#5e81ac` |
 | green | Green | dark green ("Green b") | `#a3be8c` |
