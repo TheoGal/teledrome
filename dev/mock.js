@@ -1,0 +1,89 @@
+const http = require('http'), url = require('url');
+const pal = ['#e64980','#7950f2','#1c7ed6','#0ca678','#f59f00','#e8590c','#495057','#ae3ec9','#2f9e44','#1098ad'];
+const genres = ['Electronic','Ambient','Techno','Jazz','Rock','Έντεχνο','IDM','House'];
+const artists = [], albums = [], songs = [];
+const names = ['Aphex Twin','Boards of Canada','Μάνος Χατζιδάκις','Autechre','Burial','Four Tet','Jon Hopkins','Bonobo','Floating Points','Moderat','Caribou','Kiasmos','Tycho','Nils Frahm','Rival Consoles','Σωκράτης Μάλαμας'];
+names.forEach((n,i)=>artists.push({id:'ar'+i,name:n,coverArt:'ar-ar'+i,albumCount:0,starred:i%5==0?'2024':undefined}));
+for(let i=0;i<300;i++)artists.push({id:'ax'+i,name:'Test Artist '+String(i).padStart(3,'0'),coverArt:'ar-ax'+i,albumCount:i%7});
+const artistLog=[];
+let sid=0;
+for(let i=0;i<90;i++){const ar=artists[i%artists.length];ar.albumCount++;
+ const al={id:'al'+i,name:['Selected Ambient Works','Music Has the Right','Untrue','Immunity','Sleep','Τα Παράθυρα','Promises','Migration','Spaces','Dive','Our Love','Awake','Hidden Paths','Late Night Tales'][i%14]+(i>=14?' Vol. '+(1+Math.floor(i/14)):''),artist:ar.name,artistId:ar.id,coverArt:'al-al'+i,year:1990+(i*7)%34,genre:genres[i%genres.length],songCount:0,duration:0,created:'2024-01-0'+(1+i%9),starred:i%7==0?'2024':undefined};
+ const n=8+(i%7);
+ for(let t=1;t<=n;t++){const s={id:'s'+(sid++),title:['Xtal','Roygbiv','Archangel','Open Eye Signal','Says','Το Πέλαγο','Kong','Singularity','Avril 14th','Windowlicker','Olson','Teardrop','Night Owl','Glue'][(t+i)%14]+(t>10?' (Reprise)':''),artist:ar.name,artistId:ar.id,album:al.name,albumId:al.id,coverArt:al.coverArt,track:t,discNumber:(i%11==0&&t>n/2)?2:1,year:al.year,genre:al.genre,duration:120+((t*37+i*13)%300),suffix:['flac','mp3','opus','m4a','ogg'][t%5],bitRate:[980,320,160,256,192][t%5],samplingRate:44100,starred:(sid%23==0)?'2024':undefined};
+  songs.push(s);al.songCount++;al.duration+=s.duration;}
+ albums.push(al);}
+const playlists=[{id:'pl1',name:'Late night',owner:'ted',songCount:30,duration:6000,coverArt:'pl-pl1',ids:songs.slice(5,35)},{id:'pl2',name:'Ελληνικά',owner:'ted',songCount:12,duration:3000,coverArt:'pl-pl2',ids:songs.slice(100,112)},{id:'pl3',name:'Focus',owner:'ted',songCount:20,duration:4000,coverArt:'pl-pl3',ids:songs.slice(200,220)}];
+for(let i=4;i<=16;i++)playlists.push({id:'pl'+i,name:'Mix '+i,owner:'ted',songCount:10,duration:2000,coverArt:'pl-pl'+i,ids:songs.slice(i*10,i*10+10)});
+function wav(){const sr=8000,secs=2,n=sr*secs,b=Buffer.alloc(44+n*2);b.write('RIFF',0);b.writeUInt32LE(36+n*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(sr,24);b.writeUInt32LE(sr*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);for(let i=0;i<n;i++)b.writeInt16LE(Math.round(Math.sin(i/sr*2*Math.PI*220)*2000),44+i*2);return b}
+const moods=['Calm','Dark','Happy','Dreamy'];
+songs.forEach((x,i)=>{x.userRating=i%7===0?(i%5)+1:undefined;x.mood=moods[i%4];x.path=x.artist+'/'+x.album+'/'+String(x.track).padStart(2,'0')+'.'+x.suffix;x.playCount=i%3===0?0:(i%17)});
+albums.forEach((a,i)=>{a.userRating=i%6===0?(i%5)+1:undefined;a.compilation=i%10===0;a.playCount=i%4===0?0:i;a.mood=moods[i%4]});
+artists.forEach((a,i)=>{a.userRating=i%3===0?4:undefined});
+playlists.forEach((p,i)=>{p.starred=i%2===0});
+const gid=g=>'g'+genres.indexOf(g), tid=m=>'t'+moods.indexOf(m);
+function natFilter(l,q,kind){
+ return l.filter(x=>{
+  if(q.starred==='true'&&!x.starred)return false;
+  if(q.has_rating==='true'&&!x.userRating)return false; if(q.has_rating==='false'&&x.userRating)return false;
+  if(q.played==='true'&&!x.playCount)return false; if(q.played==='false'&&x.playCount)return false;
+  if(q.compilation==='true'&&!x.compilation)return false; if(q.compilation==='false'&&x.compilation)return false;
+  if(q.year&&String(x.year)!==q.year)return false;
+  if(q.genre_id&&gid(x.genre)!==q.genre_id)return false;
+  if((q.artists_id||q.artist_id)&&x.artistId!==(q.artists_id||q.artist_id))return false;
+  if(q.mood&&tid(x.mood)!==q.mood)return false;
+  if(q.path&&!(x.path||'').startsWith(q.path))return false;
+  const t=(q.title||q.name||'').toLowerCase(); if(t&&!(x.title||x.name).toLowerCase().includes(t))return false;
+  return true;})}
+const W=wav();
+function ok(res,body){res.writeHead(200,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'});res.end(JSON.stringify({'subsonic-response':Object.assign({status:'ok',version:'1.16.1',type:'navidrome',serverVersion:process.env.NDVER||'0.65.0 (mock)',openSubsonic:true},body)}))}
+const sAlbum=a=>Object.assign({},a);
+const CORS={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'content-type,x-nd-authorization','Access-Control-Expose-Headers':'x-total-count,x-nd-authorization'};
+const NATIVE=process.env.NATIVE!=='0';
+function nd(res,data,total){res.writeHead(200,Object.assign({'Content-Type':'application/json','x-total-count':String(total),'x-nd-authorization':'Bearer tok2'},CORS));res.end(JSON.stringify(data))}
+http.createServer((req,res)=>{const u=url.parse(req.url,true),q=u.query,ep=u.pathname.replace('/rest/','').replace('.view','');
+ if(req.method==='OPTIONS'){res.writeHead(204,CORS);return res.end()}
+ if(u.pathname==='/auth/login'){if(!NATIVE){res.writeHead(404,CORS);return res.end()}res.writeHead(200,Object.assign({'Content-Type':'application/json'},CORS));return res.end(JSON.stringify({token:'tok1',username:'ted'}))}
+ if(u.pathname.startsWith('/api/')){
+  if(!/Bearer tok/.test(req.headers['x-nd-authorization']||'')){res.writeHead(401,CORS);return res.end()}
+  const r=u.pathname.slice(5),st=+q._start||0,en=+q._end||10;
+  if(r==='song'){let l=natFilter(songs,q);const k=q._sort;if(k)l.sort((a,b)=>{const f=k==='createdAt'?(o=>+o.id.slice(1)):k==='rating'?(o=>o.userRating||0):(o=>o[k]);const x=f(a),y=f(b);return (x>y?1:x<y?-1:0)*(q._order==='DESC'?-1:1)});return nd(res,l.slice(st,en).map(s=>({id:s.id,title:s.title,artist:s.artist,artistId:s.artistId,album:s.album,albumId:s.albumId,duration:s.duration+.4,trackNumber:s.track,discNumber:s.discNumber,year:s.year,genre:s.genre,starred:!!s.starred,suffix:s.suffix,bitRate:s.bitRate,sampleRate:44100,rating:s.userRating})),l.length)}
+  if(r==='album'){let l=natFilter(albums,q);const k=q._sort,key={name:a=>a.name,artist:a=>a.artist,max_year:a=>a.year,recently_added:a=>+a.id.slice(2),play_count:a=>a.songCount,play_date:a=>a.duration}[k];
+   if(k==='random')l.sort(()=>Math.random()-.5);else if(key)l.sort((a,b)=>{const x=key(a),y=key(b);return (x>y?1:x<y?-1:0)*(q._order==='DESC'?-1:1)});else if(k){res.writeHead(400,CORS);return res.end()}
+   return nd(res,l.slice(st,en).map(a=>({id:a.id,name:a.name,albumArtist:a.artist,albumArtistId:a.artistId,maxYear:a.year,songCount:a.songCount,duration:a.duration,genre:a.genre,starred:!!a.starred,rating:a.userRating})),l.length)}
+  if(r==='playlist')return nd(res,playlists.map(p=>({id:p.id,name:p.name,starred:p.starred,rules:p.id==='pl3'?{all:[{is:{loved:true}}]}:null})),playlists.length);
+  if(r==='genre')return nd(res,genres.map(g=>({id:gid(g),name:g})),genres.length);
+  if(r==='tag'){const t=genres.map(g=>({id:gid(g),tagName:'genre',tagValue:g})).concat(moods.map(m=>({id:tid(m),tagName:'mood',tagValue:m})));return nd(res,t,t.length)}
+  if(r==='artist'){artistLog.push(req.url);const n=(q.name||'').toLowerCase();let l=artists.filter(a=>(q.role!=='albumartist'||a.albumCount>0)&&(!n||a.name.toLowerCase().includes(n))&&(q.starred!=='true'||a.starred)&&(q.has_rating!=='true'||a.userRating)&&(q.has_rating!=='false'||!a.userRating));
+   const k=q._sort;if(k==='random')l.sort(()=>Math.random()-.5);else if(k==='album_count')l.sort((a,b)=>((a.albumCount-b.albumCount)||a.name.localeCompare(b.name))*(q._order==='DESC'?-1:1));else if(k==='name')l.sort((a,b)=>a.name.localeCompare(b.name)*(q._order==='DESC'?-1:1));else if(k){res.writeHead(400,CORS);return res.end()}
+   return nd(res,l.slice(st,en).map(a=>({id:a.id,name:a.name,albumCount:a.albumCount,starred:!!a.starred,rating:a.userRating})),l.length)}
+  if(r==='_artistlog')return nd(res,artistLog,artistLog.length);
+  return nd(res,[],0)}
+ if(ep==='getCoverArt'){const k=q.id||'x';let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))|0;const c1=pal[Math.abs(h)%pal.length],c2=pal[Math.abs(h>>3)%pal.length];
+  res.writeHead(200,{'Content-Type':'image/svg+xml','Access-Control-Allow-Origin':'*'});
+  return res.end(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/><circle cx="${100+Math.abs(h)%120}" cy="${90+Math.abs(h>>5)%120}" r="${40+Math.abs(h>>7)%60}" fill="rgba(255,255,255,.25)"/></svg>`)}
+ if(ep==='stream'){res.writeHead(200,{'Content-Type':'audio/wav','Access-Control-Allow-Origin':'*'});return res.end(W)}
+ const size=+q.size||30,off=+q.offset||0;
+ switch(ep){
+ case 'ping':return ok(res,{});
+ case 'getAlbumList2':{let l=albums.slice();if(q.type==='random')l.sort(()=>Math.random()-.5);if(q.type==='alphabeticalByName')l.sort((a,b)=>a.name.localeCompare(b.name));if(q.type==='byGenre')l=l.filter(a=>a.genre===q.genre);if(q.type==='starred')l=l.filter(a=>a.starred);return ok(res,{albumList2:{album:l.slice(off,off+size)}})}
+ case 'getAlbum':{const a=albums.find(x=>x.id===q.id);return ok(res,{album:Object.assign({},a,{song:songs.filter(s=>s.albumId===a.id)})})}
+ case 'getArtists':return ok(res,{artists:{index:[{name:'A',artist:artists}]}});
+ case 'getArtist':{const a=artists.find(x=>x.id===q.id);return ok(res,{artist:Object.assign({},a,{album:albums.filter(x=>x.artistId===a.id)})})}
+ case 'getArtistInfo2':return ok(res,{artistInfo2:{biography:Array(9).fill('An influential electronic musician known for intricate rhythms and textures, whose albums shaped ambient and IDM for decades.').join(' ')+' <a href="#">Read more on Last.fm</a>',similarArtist:artists.slice(3,9)}});
+ case 'getTopSongs':return ok(res,{topSongs:{song:songs.filter(s=>s.artist===q.artist).slice(0,10)}});
+ case 'getSimilarSongs2':return ok(res,{similarSongs2:{song:songs.slice(40,60)}});
+ case 'getPlaylists':return ok(res,{playlists:{playlist:playlists.map(p=>({id:p.id,name:p.name,owner:p.owner,songCount:p.songCount,duration:p.duration,coverArt:p.coverArt}))}});
+ case 'getPlaylist':{const p=playlists.find(x=>x.id===q.id);return ok(res,{playlist:Object.assign({},p,{entry:p.ids,ids:undefined})})}
+ case 'getGenres':return ok(res,{genres:{genre:genres.map(g=>({value:g,songCount:songs.filter(s=>s.genre===g).length,albumCount:albums.filter(a=>a.genre===g).length}))}});
+ case 'search3':{const t=(q.query||'').toLowerCase().replace(/"/g,'');const m=x=>!t||(x.name||x.title).toLowerCase().includes(t);return ok(res,{searchResult3:{artist:artists.filter(m).slice(+q.artistOffset||0,(+q.artistOffset||0)+(+q.artistCount)),album:albums.filter(m).slice(0,+q.albumCount),song:songs.filter(m).slice(+q.songOffset||0,(+q.songOffset||0)+(+q.songCount))}})}
+ case 'getStarred2':return ok(res,{starred2:{artist:artists.filter(a=>a.starred),album:albums.filter(a=>a.starred),song:songs.filter(s=>s.starred)}});
+ case 'star':case 'unstar':return ok(res,{});
+ case 'setRating':{const all=[...songs,...albums,...artists];const o=all.find(x=>x.id===q.id);if(o)o.userRating=+q.rating||undefined;return ok(res,{})}
+ case 'getIndexes':return ok(res,{indexes:{index:[{name:'#',artist:artists.map(a=>({id:'d-'+a.id,name:a.name}))}]}});
+ case 'getMusicDirectory':{const id=q.id;if(id.startsWith('d-al')){const al=albums.find(a=>'d-'+a.id===id);return ok(res,{directory:{id,child:songs.filter(x=>al&&x.albumId===al.id).map(x=>Object.assign({isDir:false},x))}})}const ar=artists.find(a=>'d-'+a.id===id);return ok(res,{directory:{id,child:albums.filter(a=>ar&&a.artistId===ar.id).map(a=>({id:'d-'+a.id,title:a.name,isDir:true}))}})}
+ case 'getRandomSongs':return ok(res,{randomSongs:{song:songs.slice().sort(()=>Math.random()-.5).slice(0,size)}});
+ case 'scrobble':return ok(res,{});
+ case 'getLyricsBySongId':return ok(res,{lyricsList:{structuredLyrics:[{synced:true,line:Array.from({length:30},(_,i)=>({start:i*400,value:['Floating through the static','Μέσα στη νύχτα','Signals in the dark','We fade into the light','','Over and over again'][i%6]}))}]}});
+ default:return ok(res,{});
+ }}).listen(4533,()=>console.log('mock on 4533'));

@@ -1,0 +1,179 @@
+# Teledrome specs and working notes
+
+Claude's notebook for this project: what the app is, how it is built, every decision made with Ted so far, and what is still open. Read this fully before changing anything. Keep it up to date in the same commit as any change that alters behaviour or a decision.
+
+## 1. Ground rules (from Ted, always apply)
+
+- **Navidrome only.** Strictly a Navidrome client, like Feishin. Uses the Subsonic API plus Navidrome's own REST API (`/api/...`). No support for other Subsonic servers.
+- **Minimum server: Navidrome 0.65.0.** Checked at login (ping `serverVersion`), older servers are refused with "Teledrome needs Navidrome 0.65.0 or newer". **No fallbacks or workarounds for older servers, ever.**
+- **Never mention Ted's personal domain** (the one the old app id was built on) anywhere: code, ids, docs, commits. Only `TheoGal` / `theogal` is used. Repo `TheoGal/teledrome`.
+- **No long dashes** (em dash or en dash) anywhere, in text or code. Use a plain `-`.
+- **Do not bump the version** while testing. It stays `1.0.0` (appinfo.json and `VERSION` in app.js).
+- **No GitHub Actions / CI builds yet.** Claude builds every `.ipk` by hand during the testing phase.
+- **README and release notes:** short, user-visible changes only, nothing about internals or expected behaviour. The root README is currently only the title plus "Coming soon...".
+- When Ted says "don't build yet" / "discuss", only discuss. Otherwise, after a change: test against the mock, run the regression tests, build, and send the `.ipk` (plus a source zip if useful).
+- Ted tests on his **LG C3 (webOS 26)** with the IPK, and sometimes against `demo.navidrome.org` (user `demo`, password `demo`). Claude's sandbox cannot reach the demo server; use the mock.
+
+## 2. Identity
+
+| | |
+|---|---|
+| Name | Teledrome (formerly "Ichos" during early work) |
+| App id | `theogal.teledrome` |
+| Vendor | TheoGal |
+| Version | 1.0.0 (frozen while testing) |
+| Icon | Square PNGs (`icon.png` 80px, `largeIcon.png` 130px), background `#1e2a4f`, white Lucide `disc-3`. **Must be square, no rounded corners**: the TV rounds them itself. Ted rejected an almost-black background. Regenerate with `dev/make-icon.py`. |
+| License | MIT (Copyright TheoGal). Third-party: Inter font (OFL 1.1), Lucide icons (ISC, some MIT via Feather), see THIRD_PARTY_NOTICES.md |
+
+## 3. Repo layout and workflow
+
+```
+app/                 the webOS app, packaged as is
+  appinfo.json       id, version, resolution 1920x1080, disableBackHistoryAPI: true
+  index.html         loads the scripts in order (see 4)
+  css/app.css        all styles, themes via CSS variables
+  js/*.js            plain ES5-style JS, classic scripts over file://, no bundler, no modules
+  fonts/             Inter woff2 (latin, latin-ext, greek)
+  icon.png, largeIcon.png
+dev/
+  mock.js            fake Navidrome 0.65 server on port 4533 (Subsonic + native API)
+  make-icon.py       renders the icons
+  tests/             Playwright (Python) regression scripts, run from dev/tests
+SPECS.md, README.md, LICENSE, THIRD_PARTY_NOTICES.md
+```
+
+- **Build:** `ares-package app -o <outdir>` (from `@webos-tools/cli`; in Claude's sandbox it lives in `/home/claude/deps/node_modules/.bin/ares-package`). Output: `theogal.teledrome_1.0.0_all.ipk`. Install with webOS Dev Manager or `ares-install`.
+- **Claude's sandbox:** `/home/claude/teledrome` is a symlink to `/home/claude/repo/app`; builds go to `/home/claude/outNN` (last one: out22). Never package `dev/` into the IPK.
+- **Mock server:** `cd dev && node mock.js`. It dies now and then; restart it. Env: `NDVER='0.64.1 (x)'` to test the version refusal. Data: 16 named artists + 300 "Test Artist NNN", 90 albums, genres incl. Greek names, moods (tags), ratings, favorites, playlists (pl3 is smart), folders. `/api/_artistlog` returns the artist requests it received (test helper). `role=albumartist` only returns artists with albums.
+- **Tests:** `cd dev/tests && python3 <name>.py` with the mock running. They print state lines and end with `no errors` (page errors are collected). Needs Chrome (`CHROME` env, default `/usr/bin/google-chrome`). Screenshots go to `/tmp/teledrome-shots/`. Key scripts: `test2` (general flow), `sort`, `filt`, `genre`, `gf`, `views2`, `virt` (virtual lists), `vgrid` (virtual grids), `vart` and `aa` (artists pages), `ptr` (pointer mode), `pb` (scroll edges, card buttons, Back), `ver` (version check), `spacing`, `themes2`, `perf`. Some scripts set localStorage to log in as `ted`/`pw` against `http://localhost:4533`.
+- Remote keys in tests: dispatch `keydown` with `keyCode` (Back = 461). Pointer: dispatch `CustomEvent('cursorStateChange', {detail: {visibility: true|false}})`.
+
+## 4. Architecture
+
+Script order in index.html: `md5, icons, themes, api, nav, player, ui, views, filters, app`. Each file is an IIFE exposing one global.
+
+- **md5.js** - md5 for Subsonic token auth.
+- **icons.js** - `ICONS` map of Lucide inner SVG markup; `icon(name, cls)` helper. To add an icon, copy the inner elements of the Lucide SVG into the map.
+- **themes.js** - `THEMES`, `themeById`, `applyTheme(themeId, accent)` sets CSS variables, computes `--on-primary` / `--on-fill` from luminance.
+- **api.js** (`API`)
+  - Config `{server, user, pass}` in localStorage `teledrome.auth`.
+  - Subsonic `call(endpoint, params)`: token auth with **one salt per session** (so cover URLs stay identical and cacheable).
+  - Native API: `ndLogin()` -> `POST /auth/login` -> token, sent as `x-nd-authorization: Bearer <token>`; refreshed from response headers; on 401 logs in again once. `ndLogin` resolves `{ok, reason}` with reason `auth | notnd | old | network`, and also checks `ping` (`type === 'navidrome'`, version >= 0.65.0).
+  - Native lists use `_sort`, `_order` (ASC/DESC), `_start`, `_end` + filter params; total from `x-total-count`.
+  - Mappers turn native objects into Subsonic-shaped ones (`ndSong`, `ndAlbum`, `ndArtist`) so the UI only knows one shape. Artist covers use `ar-<id>`.
+  - **In-memory cache, 5 minutes** for list/detail calls (`CACHEABLE`, `ndGet`). Random lists are never cached. Starring and rating clear the cache.
+  - Calls: `ndSongs`, `ndAlbums`, `ndArtists` (role in filters), `ndGenres`, `ndTags`, `ndArtistSearch`, `ndPlaylists`, `ndSmartPlaylists`, `ndCount`, `musicFolders` (getIndexes), `musicDirectory`, `setRating`, `star/unstar`, `albumList` (getAlbumList2, used by Home), `album`, `artist`, `artistInfo`, `topSongs`, `similarSongs`, `randomSongs`, `scrobble`, `lyrics` (getLyricsBySongId only, synced preferred), `coverUrl`, `streamUrl`.
+- **nav.js** (`Nav`) - spatial D-pad navigation and pointer mode (see 6).
+- **player.js** (`Player`) - HTML5 audio, queue, shuffle, repeat (off/all/one), scrobbling, queue persistence (`teledrome.queue`). Events: `track`, `queue`, `state`, `time`.
+- **ui.js** (`UI`) - rendering helpers: cards, grids, rows, item tables, track tables, virtual rendering, stars, overlays, toast, list registry (`UI.register(items)` -> list id; elements carry `data-list` + `data-i`).
+- **views.js** (`Views`) - one function per page, per-page sort/filter/view prefs, paging helpers.
+- **filters.js** (`Filters`) - filter definitions per page, the filter panel and pickers, `toParams`.
+- **app.js** (`App`) - router (stack), sidebar, player bar, Now playing, queue drawer, rating picker, actions map (`data-act`), key handler, settings, login, boot.
+
+Conventions: focusable elements have class `f` and `tabindex="-1"`; clicks are handled by one document listener that runs `actions[data-act]` of the closest `[data-act]`; groups (`data-group`) give focus memory per row/section; `data-region` = sidebar / main / playerbar.
+
+## 5. Navidrome API details (verified from Navidrome source)
+
+- Sort keys are snake_case (camelCase gets converted by Navidrome).
+- **Songs filters:** `starred`, `has_rating`, `genre_id`, `artists_id`, any tag name with the tag id as value, `path`, `title`.
+- **Albums filters:** `starred`, `has_rating`, `played`, `compilation`, `year` (single year only), `genre_id`, `artist_id`, tag filters, `name`.
+- **Albums sorts used:** `name`, `artist`, `recently_added`, `play_date`, `play_count`, `max_year`, `random`.
+- **Artists:** filters `name` (full text), `starred`, `has_rating`, `role`, `missing`, `library_id`. Sorts `name` (order_artist_name, ignores "The"), `album_count`, `song_count`, `size`, `starred_at`, `rated_at`, plus `random`. `role=albumartist` -> Album artists page, `role=artist` -> Artists page. Counts follow the role.
+- **Playlists:** `smart`, `starred`, `q`. Smart = has `rules`.
+- Picker sources: `/api/genre`, `/api/tag` (`tagName` / `tagValue`), `/api/artist?name=`.
+- Multi-library (Navidrome 0.58+): users only see libraries they are granted; Teledrome currently shows everything the user can access (no selector yet).
+
+## 6. Navigation and input
+
+- **Regions:** sidebar, main, playerbar. Left from main -> sidebar, Down -> playerbar, etc. Region and group memory restore the last focused item.
+- **Spatial rules:** Up/Down go to the nearest row; Left/Right only to items on the same line; 8px tolerance for "in that direction".
+- **Scrolling:** keep focus about 140px from the edges; **the first focusable item in a scroller scrolls it fully to the top, the last one fully to the bottom** (banner on Home, notes under the last Settings control). Smooth on single presses, instant when keys repeat (< 180ms apart) so lists keep up.
+- **Back:** closes overlay -> pops the stack (restoring focus with `focusKey [data-act, data-i]`) -> goes Home -> focuses sidebar -> exits (`webOS.platformBack`).
+- **Remote keys:**
+  - Red: play / pause. Blue: Now playing (toggle).
+  - Green: play focused item next. Yellow: add focused item to the end of the queue. (Earlier Green/Yellow were rewind/FF; moved to CH.)
+  - CH +/-: tap = next / previous track; hold = fast forward / rewind (keyup or key-repeat detection).
+  - Play key on a focused card / row: plays it right away. FF / RW keys seek 10s.
+  - Seek bar: Left/Right seek 10s.
+  - Down on the last loaded row of a list still loading waits for the next page instead of jumping to the player bar.
+- **Magic Remote pointer mode** (`cursorStateChange` event, `body.pointer` class):
+  - Pointer appears -> current focus is blurred; only hovering focuses; moving off an item leaves nothing focused.
+  - Pointer hides -> the last hovered item (or wherever the app moved focus meanwhile, e.g. a new page's default) gets focus; if it is gone, the first item on screen.
+  - The arrow press that hides the pointer only restores focus, it does not move (also if the hide event came < 150ms before the key).
+  - Text inputs keep focus when the pointer appears (on-screen keyboard).
+  - Programmatic `Nav.focus()` while the pointer is visible only records the target.
+- Text inputs: Left/Right move the caret until the ends; Enter submits. Virtual keyboard state is tracked (`kbVisible`).
+
+## 7. Pages
+
+Sidebar order: Home, Search, Albums, Album artists, Artists, Tracks, Playlists, Genres, Folders, Favorites, then Settings at the bottom. **No playlists in the sidebar** (the option was removed for good).
+
+- **Home:** hero banner of random albums (Play, Open album, prev / next, dots, auto-advance paused while focused), then rows: Recently played, Recently added, Most played (getAlbumList2).
+- **List pages** (Albums, Album artists, Artists, Tracks, Playlists, Genres) have controls in this order: **Sort - Ascending/Descending - Filter (with count) - Grid/List**. Sort default is Name. Prefs per page `{sort, dir, view, filters}` saved in `teledrome.sorts`. Tracks has no grid view; Genres has no filter. Tracks also has "Shuffle all".
+- **Albums:** native paged list (60 per page), virtual grid/list.
+- **Album artists / Artists:** native paged lists (60 per page), separate prefs. Sorts: Name, Most albums, Random. Filters: Favorites, Rating, Name contains.
+- **Tracks:** native, first page 50 then pages of 100, virtual table. Columns include Genre (Format was removed).
+- **Playlists / Genres:** loaded in full, filtered/sorted locally (playlists filter: Type smart/regular, Favorites, Name contains).
+- **Genre page:** Back button, Albums / Tracks tabs, Play / Shuffle, sort/filter per tab (`genre-albums`, `genre-tracks`; Genre filter hidden).
+- **Folders:** getIndexes / getMusicDirectory, breadcrumbs, subfolders list, tracks, Play / Shuffle (collects up to 500 songs through subfolders). Back button inside folders. Replaced the old Folder filter.
+- **Album / Artist / Playlist pages:** header with blurred cover background, round **Back button top-left**, actions Play (landing focus) / Shuffle / Favorite / menu. Artist page: bio clamped to 3 lines with a **More** button opening the full bio; top songs; albums; related artists. Album page track table has a Genre column.
+- **Favorites:** albums, artists, tracks rows. **Search:** search3, artists / albums / tracks.
+- **Settings:** Theme tiles, Server (address, user, Sign out), Streaming quality (Original/320/256/192/128), Transcode format (Server default/MP3/Opus/AAC), Scrobbling On/Off, Accent color, Remote shortcuts list, version line.
+- **Now playing:** big art, ratings, controls; tabs Up next / Lyrics (synced when available) / Related. **Queue drawer:** jump, remove, shuffle, clear.
+
+## 8. Lists, cards, ratings
+
+- **Virtual rendering** for big lists and all paged grids/lists: fixed row heights (track rows 76px, item rows 84px; grid row height measured), spacer elements (`.v-pad`) or padding, only visible rows + buffer drawn (tables BUFFER 14, grids 2 rows), incremental edge updates so the focused row is never replaced, focused row always kept in range. `VIRTUAL_MIN` = 120 for non-paged lists.
+- **Cards:** focus = frame + slight scale, no play icon. With the pointer on a card: dimmed cover with three icon buttons: Add next (small, left), Play (big, middle), Add to end of queue (small, right). Clicking elsewhere on the card opens its page.
+- **Ratings:** 5 stars via `setRating`; stars drawn with CSS masks. Shown in track tables, album/artist list rows, detail pages, Now playing. In lists the stars are a focusable button: OK opens the rating picker (Left/Right change, OK saves); pointer click on a star rates directly, clicking the current rating clears it.
+- Track table extra column (`c-x`, 300px): rate button, heart, ⋯ menu. Spacing: grid gap 36px/28px, row main padding-right 36px.
+- Format/bitrate badges were removed everywhere (Ted's call).
+
+## 9. Themes
+
+Six built-ins, CSS variables, optional accent override (Blue, Violet, Pink, Orange, Green, Cyan):
+
+| id | Name | Base | Accent |
+|---|---|---|---|
+| plexy | Plexy (default) | Gruvbox dark, fill `#fabd2f` (no beige buttons) | `#fabd2f` |
+| dark | Dark | near black | `#3574fc` |
+| light | Light | dark-ish Nord blue-gray (Ted wanted it darker twice) | `#5e81ac` |
+| green | Green | dark green ("Green b") | `#a3be8c` |
+| blue | Blue | Catppuccin Mocha | `#cba6f7` |
+| greyblue | GreyBlue | Dracula | `#bd93f9` |
+
+## 10. Storage keys
+
+`teledrome.auth` (server, user, password), `teledrome.settings` (maxBitRate, format, scrobble, theme, accent), `teledrome.sorts` (per-page prefs), `teledrome.queue` (queue + position).
+
+## 11. Player behaviour
+
+- Scrobbling: "now playing" at track start, submission after half the track or 4 minutes. Setting On by default.
+- **No pause when the app goes to the background.** webOS decides (Ted: Plex stops, but let the system handle it; must not interfere with screensaver / screen off).
+- Streams with `maxBitRate` / `format` from settings; FLAC plays fine on the C3.
+
+## 12. Decision log (chronological highlights)
+
+1. Feishin look and feature set as the reference for everything.
+2. Credentials and server URL remembered on the TV.
+3. Smart playlist creation on the server: discussed, left out for now.
+4. Background playback: no app-side pause, webOS decides.
+5. Moved from Subsonic-only to Navidrome's native API for lists, sorting, filtering, totals (like Feishin). Navidrome only.
+6. Name changed to Teledrome, id `theogal.teledrome`.
+7. Icon: square, `#1e2a4f`.
+8. Formats: badges removed; Genre column instead of Format on Tracks and album pages.
+9. Color keys remapped (see 6); CH hold for FF/RW; bio "More" button.
+10. Sort / direction / filter / view controls on every list; rating display and rating from lists; all Navidrome filters that apply.
+11. Folders page added; Genres page without filter; genre page with tabs.
+12. Performance: caching, smaller blurred backgrounds, virtual lists and grids, lighter stars.
+13. Artists paged by the server like Feishin, split into Album artists and Artists.
+14. Navidrome 0.65.0 minimum, all old-server fallbacks removed.
+15. Sidebar playlists removed (no option).
+16. Pointer mode, card hover buttons, Back buttons, full scroll at list edges. Play stays the landing focus on detail pages.
+
+## 13. Open items and ideas
+
+- **Ted to decide:** which columns list views show (said "we will decide later").
+- **Verify on a real server:** Navidrome album list sorts and tag filters, which tags are actually filterable, folder browsing, artists role split counts, pointer events on the TV (hide event timing vs first arrow press).
+- **Offered, not started:** switch user (saved profiles, like Plex), library selector (multi-library, like Feishin).
+- **Later:** GitHub repo README content and screenshots, release process, GitHub Actions IPK builds (only when Ted asks), webOS Homebrew Channel, LG Content Store submission.

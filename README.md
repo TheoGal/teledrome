@@ -1,0 +1,3 @@
+# Teledrome: a Navidrome client for webOS
+
+Coming soon...

@@ -1,0 +1,470 @@
+/* Pages */
+var Views = (function () {
+  var esc = UI.esc;
+  var PAGE = 60;
+
+  function setView(html) { document.getElementById('view').innerHTML = html; }
+  function $(sel) { return document.querySelector('#view ' + sel); }
+
+  var BACK = '<button class="ib back f" tabindex="-1" data-act="go-back" title="Back">' + icon('chevron-left') + '</button>';
+  // sub-pages (a genre, a folder) get a Back button next to the title
+  function pageHead(title, sub, extra, back) {
+    return '<header class="page-head"><div class="ph-t">' + (back ? BACK : '') + '<div><h1>' + esc(title) + '</h1>' +
+      (sub ? '<div class="page-sub">' + sub + '</div>' : '') + '</div></div>' + (extra || '') + '</header>';
+  }
+
+  // infinite list helper
+  function infinite(el, loader) {
+    var done = false, busy = false;
+    el.setAttribute('data-more', '');
+    el._hasMore = function () { return !done; };
+    el._loadMore = function () {
+      if (done || busy) return;
+      busy = true;
+      loader().then(function (got) { busy = false; if (!got) done = true; }).catch(function () { busy = false; done = true; });
+    };
+  }
+
+  /* Sort options per list page: [value, label, natural direction]. The first one is the default (Name).
+     Albums use Navidrome's own sort keys. */
+  var SORTS = {
+    albums: [['name', 'Name', 'asc'], ['artist', 'Artist', 'asc'], ['recently_added', 'Recently added', 'desc'], ['play_date', 'Recently played', 'desc'], ['play_count', 'Most played', 'desc'], ['max_year', 'Year', 'desc'], ['random', 'Random', '']],
+    artists: [['name', 'Name', 'asc'], ['albums', 'Most albums', 'desc'], ['random', 'Random', '']],
+    'album-artists': [['name', 'Name', 'asc'], ['albums', 'Most albums', 'desc'], ['random', 'Random', '']],
+    tracks: [['title', 'Name', 'asc'], ['artist', 'Artist', 'asc'], ['album', 'Album', 'asc'], ['year', 'Year', 'desc'], ['createdAt', 'Recently added', 'desc'], ['playCount', 'Most played', 'desc'], ['playDate', 'Recently played', 'desc'], ['duration', 'Duration', 'asc'], ['rating', 'Rating', 'desc']],
+    playlists: [['name', 'Name', 'asc'], ['tracks', 'Most tracks', 'desc'], ['duration', 'Longest', 'desc'], ['changed', 'Recently updated', 'desc']],
+    genres: [['name', 'Name', 'asc'], ['albums', 'Most albums', 'desc'], ['tracks', 'Most tracks', 'desc']]
+  };
+  SORTS['genre-albums'] = SORTS.albums;
+  SORTS['genre-tracks'] = SORTS.tracks;
+  var GRID_PAGES = { albums: 1, artists: 1, 'album-artists': 1, playlists: 1, genres: 1, 'genre-albums': 1 };
+
+  // per page: { sort, dir, view }, kept between launches
+  function prefsAll() { try { return JSON.parse(localStorage.getItem('teledrome.sorts') || '{}'); } catch (e) { return {}; } }
+  function prefs(page, p) {
+    var saved = prefsAll()[page];
+    if (typeof saved !== 'object' || !saved) saved = {};
+    var sort = p.sort || saved.sort;
+    var opt = SORTS[page].filter(function (o) { return o[0] === sort; })[0] || SORTS[page][0];
+    var dir = p.dir || (saved.sort === opt[0] ? saved.dir : null) || opt[2];
+    var view = p.view || saved.view || 'grid';
+    var filters = p.filters || saved.filters || {};
+    return { sort: opt[0], label: opt[1], natural: opt[2], dir: opt[2] ? dir : '', view: view, filters: filters };
+  }
+  function savePrefs(page, o) {
+    var all = prefsAll(), cur = (typeof all[page] === 'object' && all[page]) || {};
+    Object.keys(o).forEach(function (k) { cur[k] = o[k]; });
+    all[page] = cur;
+    try { localStorage.setItem('teledrome.sorts', JSON.stringify(all)); } catch (e) {}
+  }
+  function controls(page, pr) {
+    var html = '<button class="pill f" tabindex="-1" data-act="sort-menu" data-page="' + page + '" data-v="' + pr.sort + '">' + icon('arrow-up-down') + 'Sort: ' + esc(pr.label) + '</button>';
+    if (pr.dir) html += '<button class="pill f" tabindex="-1" data-act="sort-dir" data-page="' + page + '" data-v="' + pr.dir + '">' +
+      icon(pr.dir === 'asc' ? 'arrow-up-narrow-wide' : 'arrow-down-wide-narrow') + (pr.dir === 'asc' ? 'Ascending' : 'Descending') + '</button>';
+    if (Filters.DEFS[page]) {
+      var n = Filters.count(pr.filters);
+      html += '<button class="pill f' + (n ? ' active' : '') + '" tabindex="-1" data-act="filter-open" data-page="' + page + '">' + icon('list-filter') + 'Filter' + (n ? ' \u2022 ' + n : '') + '</button>';
+    }
+    if (GRID_PAGES[page]) html += '<button class="pill f" tabindex="-1" data-act="view-toggle" data-page="' + page + '" data-v="' + pr.view + '">' +
+      icon(pr.view === 'list' ? 'list' : 'layout-grid') + (pr.view === 'list' ? 'List' : 'Grid') + '</button>';
+    return html;
+  }
+  // Albums list (Albums page and genre pages). fixed = filters that are always on, e.g. the genre.
+  function albumList(page, pr, fixed, ctx) {
+    var order = pr.dir === 'desc' ? 'DESC' : 'ASC', pos = 0;
+    var params = Object.assign(Filters.toParams(page, pr.filters), fixed);
+    function load(start) { return API.ndAlbums(pr.sort, order, start, start + PAGE, params); }
+    return load(0).then(function (r) {
+      if (!ctx.alive()) return;
+      pos = r.albums.length;
+      if (r.total != null) setSub(UI.plural(r.total, 'album'));
+      $('#albums-grid-wrap').innerHTML = pos ? UI.collection('album', r.albums, 'albums', pr.view, { virtual: true }) : noneMsg(pr, 'albums');
+      var g = $('#albums');
+      if (g && pr.sort !== 'random') infinite(g, function () {
+        return load(pos).then(function (m) {
+          if (!ctx.alive() || !m.albums.length) return false;
+          pos += m.albums.length; UI.appendCollection(g, 'album', m.albums); return m.albums.length === PAGE;
+        });
+      });
+    });
+  }
+  /* Artists (everyone credited on a track) and Album artists (who albums are credited to):
+     paged, sorted and filtered by Navidrome, like albums */
+  var ARTIST_SORT = { name: 'name', albums: 'album_count', random: 'random' };
+  function artistList(page, role, pr, ctx) {
+    var order = pr.dir === 'desc' ? 'DESC' : 'ASC', pos = 0, sort = ARTIST_SORT[pr.sort] || 'name';
+    var params = Object.assign({ role: role }, Filters.toParams(page, pr.filters));
+    function load(start) { return API.ndArtists(sort, order, start, start + PAGE, params); }
+    return load(0).then(function (r) {
+      if (!ctx.alive()) return;
+      pos = r.artists.length;
+      if (r.total != null) setSub(UI.plural(r.total, 'artist'));
+      $('#artists-wrap').innerHTML = pos ? UI.collection('artist', r.artists, 'artists', pr.view, { virtual: true }) : noneMsg(pr, 'artists');
+      var g = $('#artists');
+      if (g && pr.sort !== 'random' && pos === PAGE) infinite(g, function () {
+        return load(pos).then(function (m) {
+          if (!ctx.alive() || !m.artists.length) return false;
+          pos += m.artists.length; UI.appendCollection(g, 'artist', m.artists); return m.artists.length === PAGE;
+        });
+      });
+    });
+  }
+  function trackList(page, pr, fixed, ctx) {
+    // a small first page shows up fast; the rest comes in pages of 100 before you reach the end
+    var order = pr.dir === 'desc' ? 'DESC' : 'ASC', pos = 0, FIRST = 50, N = 100;
+    var fp = Object.assign(Filters.toParams(page, pr.filters), fixed);
+    return API.ndSongs(pr.sort, order, 0, FIRST, fp).then(function (r) {
+      if (!ctx.alive()) return;
+      pos = r.songs.length;
+      if (r.total != null) setSub(UI.plural(r.total, 'track'));
+      $('#tracks-wrap').innerHTML = r.songs.length ? UI.trackTable(r.songs, { genre: page === 'tracks', virtual: true }) : noneMsg(pr, 'tracks');
+      var t = $('#tracks-wrap .tt');
+      if (t && r.songs.length === FIRST) infinite(t, function () {
+        return API.ndSongs(pr.sort, order, pos, pos + N, fp).then(function (m) {
+          if (!ctx.alive() || !m.songs.length) return false;
+          pos += m.songs.length; UI.appendRows(t, m.songs); return m.songs.length === N;
+        });
+      });
+    });
+  }
+  // Subsonic genres have no id; Navidrome's own filters need it
+  function genreId(name) {
+    return API.ndGenres().then(function (list) {
+      var g = list.filter(function (x) { return x.name === name; })[0] || list.filter(function (x) { return String(x.name).toLowerCase() === String(name).toLowerCase(); })[0];
+      return g ? g.id : null;
+    }).catch(function () { return null; });
+  }
+
+  function noneMsg(pr, what) { return UI.empty(Filters.count(pr.filters) ? 'Nothing matches these filters' : 'No ' + what); }
+  function headActions(html) { return '<div class="head-actions" data-group="head-actions">' + html + '</div>'; }
+  function sortItems(list, pr, numKey) {
+    if (pr.sort === 'random') { list.sort(function () { return Math.random() - 0.5; }); return list; }
+    if (pr.sort === 'name') list.sort(byName);
+    else if (numKey) list.sort(function (a, b) { return (numKey(a) || 0) - (numKey(b) || 0) || byName(a, b); });
+    if (pr.dir === 'desc') list.reverse();
+    return list;
+  }
+  function byName(a, b) { return String(a.name || '').localeCompare(String(b.name || ''), undefined, { sensitivity: 'base', numeric: true }); }
+
+  function detailHeader(o) {
+    var bg = o.cover ? API.coverUrl(o.cover, 100) : '';
+    return '<header class="detail-head">' + '<div class="dh-back" data-group="dh-back">' + BACK + '</div>' +
+      (bg ? '<div class="dh-bg" style="background-image:url(\'' + esc(bg) + '\')"></div>' : '') +
+      '<div class="dh-shade"></div>' +
+      '<div class="dh-inner">' + UI.img(o.cover, 600, 'dh-art' + (o.round ? ' round' : '')) +
+      '<div class="dh-txt"><div class="dh-kind">' + esc(o.kind) + '</div><h1 class="' + (o.title.length > 40 ? 'long' : '') + '">' + esc(o.title) + '</h1>' +
+      '<div class="dh-meta">' + (o.meta || '') + '</div></div></div></header>' +
+      '<div class="actions" data-group="actions" data-restore>' +
+      '<button class="play-btn f autofocus" tabindex="-1" data-act="' + o.playAct + '">' + icon('play') + '</button>' +
+      (o.shuffleAct ? '<button class="ib big f" tabindex="-1" data-act="' + o.shuffleAct + '">' + icon('shuffle') + '</button>' : '') +
+      (o.starAct ? '<button class="ib big f fav' + (o.starred ? ' on' : '') + '" tabindex="-1" data-act="' + o.starAct + '">' + icon('heart') + '</button>' : '') +
+      (o.menuAct ? '<button class="ib big f" tabindex="-1" data-act="' + o.menuAct + '">' + icon('ellipsis') + '</button>' : '') +
+      '</div>';
+  }
+
+  var views = {
+    home: function (p, ctx) {
+      setView(UI.loading());
+      return Promise.all([
+        API.albumList('random', 20).catch(function () { return []; }),
+        API.albumList('recent', 20).catch(function () { return []; }),
+        API.albumList('newest', 20).catch(function () { return []; }),
+        API.albumList('frequent', 20).catch(function () { return []; })
+      ]).then(function (r) {
+        if (!ctx.alive()) return;
+        var feat = r[0].slice(0, 5), lid = UI.register(feat);
+        var hero = feat.length ? '<section class="hero" data-group="hero" data-restore>' +
+          feat.map(function (a, i) {
+            var bg = API.coverUrl(a.coverArt || a.id, 100);
+            return '<div class="hero-slide' + (i === 0 ? ' on' : '') + '" data-i="' + i + '">' +
+              '<div class="hero-bg" style="background-image:url(\'' + esc(bg) + '\')"></div><div class="hero-shade"></div>' +
+              '<div class="hero-inner">' + UI.img(a.coverArt || a.id, 600, 'hero-art') +
+              '<div class="hero-txt"><div class="dh-kind">Explore from your library</div><h1>' + esc(a.name) + '</h1>' +
+              '<div class="hero-sub">' + esc([a.artist, a.year, a.genre].filter(Boolean).join(' • ')) + '</div></div></div></div>';
+          }).join('') +
+          '<div class="hero-ctl">' +
+          '<button class="pill f primary" tabindex="-1" data-act="hero-play" data-list="' + lid + '">' + icon('play') + 'Play</button>' +
+          '<button class="pill f" tabindex="-1" data-act="hero-open" data-list="' + lid + '">' + icon('disc-3') + 'Open album</button>' +
+          '<button class="ib big f" tabindex="-1" data-act="hero-prev">' + icon('chevron-left') + '</button>' +
+          '<button class="ib big f" tabindex="-1" data-act="hero-next">' + icon('chevron-right') + '</button>' +
+          '<div class="hero-dots">' + feat.map(function (_, i) { return '<i class="' + (i === 0 ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
+          '</div></section>' : '';
+        var html = hero +
+          UI.row('Explore from your library', 'album', r[0].slice(5), { key: 'random', more: 'goto-albums-random' }) +
+          UI.row('Recently played', 'album', r[1], { key: 'recent', more: 'goto-albums-recent' }) +
+          UI.row('Recently added', 'album', r[2], { key: 'newest', more: 'goto-albums-newest' }) +
+          UI.row('Most played', 'album', r[3], { key: 'frequent', more: 'goto-albums-frequent' });
+        if (!r[0].length && !r[2].length) html = pageHead('Home') + UI.empty('Your library looks empty. Check the server connection in Settings.');
+        setView('<div class="page home">' + html + '</div>');
+        App.startHero();
+      });
+    },
+
+    albums: function (p, ctx) {
+      var pr = prefs('albums', p);
+      setView('<div class="page">' + pageHead('Albums', '', headActions(controls('albums', pr))) + '<div id="albums-grid-wrap">' + UI.loading() + '</div></div>');
+      return albumList('albums', pr, {}, ctx);
+    },
+
+    artists: function (p, ctx) {
+      var pr = prefs('artists', p);
+      setView('<div class="page">' + pageHead('Artists', '', headActions(controls('artists', pr))) + '<div id="artists-wrap">' + UI.loading() + '</div></div>');
+      return artistList('artists', 'artist', pr, ctx);
+    },
+
+    'album-artists': function (p, ctx) {
+      var pr = prefs('album-artists', p);
+      setView('<div class="page">' + pageHead('Album artists', '', headActions(controls('album-artists', pr))) + '<div id="artists-wrap">' + UI.loading() + '</div></div>');
+      return artistList('album-artists', 'albumartist', pr, ctx);
+    },
+
+    tracks: function (p, ctx) {
+      var shuffleBtn = '<button class="pill f primary" tabindex="-1" data-act="shuffle-all">' + icon('shuffle') + 'Shuffle all</button>';
+      var pr = prefs('tracks', p);
+      setView('<div class="page">' + pageHead('Tracks', '', headActions(controls('tracks', pr) + shuffleBtn)) +
+        '<div id="tracks-wrap">' + UI.loading() + '</div></div>');
+      return trackList('tracks', pr, {}, ctx);
+    },
+
+    playlists: function (p, ctx) {
+      var pr = prefs('playlists', p);
+      setView('<div class="page">' + pageHead('Playlists', '', headActions(controls('playlists', pr))) + UI.loading() + '</div>');
+      return playlistsWithSmart().then(function (list) {
+        if (!ctx.alive()) return;
+        list = Filters.applyLocal('playlists', list, pr.filters);
+        if (pr.sort === 'changed') { list.sort(function (a, b) { return String(a.changed || '').localeCompare(String(b.changed || '')); }); if (pr.dir === 'desc') list.reverse(); }
+        else sortItems(list, pr, pr.sort === 'tracks' ? function (x) { return x.songCount; } : function (x) { return x.duration; });
+        setView('<div class="page">' + pageHead('Playlists', UI.plural(list.length, 'playlist'), headActions(controls('playlists', pr))) +
+          (list.length ? UI.collection('playlist', list, 'playlists', pr.view) : noneMsg(pr, 'playlists')) + '</div>');
+      });
+    },
+
+    genres: function (p, ctx) {
+      var pr = prefs('genres', p);
+      setView('<div class="page">' + pageHead('Genres', '', headActions(controls('genres', pr))) + UI.loading() + '</div>');
+      return API.genres().then(function (list) {
+        if (!ctx.alive()) return;
+        sortItems(list, pr, pr.sort === 'albums' ? function (g) { return g.albumCount; } : function (g) { return g.songCount; });
+        setView('<div class="page">' + pageHead('Genres', UI.plural(list.length, 'genre'), headActions(controls('genres', pr))) +
+          (list.length ? UI.collection('genre', list, 'genres', pr.view) : noneMsg(pr, 'genres')) + '</div>');
+      });
+    },
+
+    genre: function (p, ctx) {
+      var tab = p.tab === 'tracks' ? 'tracks' : 'albums', page = 'genre-' + tab, pr = prefs(page, p);
+      var tabs = '<div class="tabs-row" data-group="genre-tabs" data-restore>' +
+        '<button class="tab f' + (tab === 'albums' ? ' on' : '') + '" tabindex="-1" data-act="genre-tab" data-v="albums">Albums</button>' +
+        '<button class="tab f' + (tab === 'tracks' ? ' on' : '') + '" tabindex="-1" data-act="genre-tab" data-v="tracks">Tracks</button></div>';
+      var play = '<button class="pill f primary" tabindex="-1" data-act="genre-play">' + icon('play') + 'Play</button>' +
+        '<button class="ib big f" tabindex="-1" data-act="genre-shuffle">' + icon('shuffle') + '</button>';
+      setView('<div class="page">' + pageHead(p.name, '', headActions(controls(page, pr) + play), true) + tabs +
+        '<div id="' + (tab === 'albums' ? 'albums-grid-wrap' : 'tracks-wrap') + '">' + UI.loading() + '</div></div>');
+      return genreId(p.name).then(function (gid) {
+        if (!ctx.alive()) return;
+        App.ctxGenre = { name: p.name, id: gid };
+        if (!gid) { $(tab === 'albums' ? '#albums-grid-wrap' : '#tracks-wrap').innerHTML = UI.empty('Could not find this genre on the server'); return; }
+        return tab === 'albums' ? albumList(page, pr, { genre_id: gid }, ctx) : trackList(page, pr, { genre_id: gid }, ctx);
+      });
+    },
+
+    folders: function (p, ctx) {
+      var trail = p.trail || [];
+      var sub = '<span class="crumbs">' + ['Folders'].concat(trail).map(esc).join(' <span class="dot">/</span> ') + '</span>';
+      setView('<div class="page">' + pageHead(p.name || 'Folders', sub, '', !!p.id) + UI.loading() + '</div>');
+      return (p.id ? API.musicDirectory(p.id) : API.musicFolders()).then(function (r) {
+        if (!ctx.alive()) return;
+        App.ctxFolder = p.id ? { id: p.id, name: p.name } : null;
+        var acts = p.id ? headActions('<button class="pill f primary" tabindex="-1" data-act="folder-play">' + icon('play') + 'Play</button>' +
+          '<button class="ib big f" tabindex="-1" data-act="folder-shuffle">' + icon('shuffle') + '</button>') : '';
+        var html = '';
+        if (r.dirs.length) html += UI.collection('folder', r.dirs, 'folders', 'list');
+        if (r.songs.length) html += '<section class="sec"><h2>Tracks</h2>' + UI.trackTable(r.songs) + '</section>';
+        if (!html) html = UI.empty('This folder is empty');
+        setView('<div class="page">' + pageHead(p.name || 'Folders', sub, acts, !!p.id) + html + '</div>');
+      });
+    },
+
+    favorites: function (p, ctx) {
+      setView('<div class="page">' + pageHead('Favorites') + UI.loading() + '</div>');
+      return API.starred().then(function (s) {
+        if (!ctx.alive()) return;
+        var html = pageHead('Favorites', [UI.plural(s.albums.length, 'album'), UI.plural(s.artists.length, 'artist'), UI.plural(s.songs.length, 'track')].join(' • '),
+          s.songs.length ? '<div class="head-actions" data-group="head-actions"><button class="pill f primary" tabindex="-1" data-act="play-favs">' + icon('play') + 'Play tracks</button><button class="pill f" tabindex="-1" data-act="shuffle-favs">' + icon('shuffle') + 'Shuffle</button></div>' : '');
+        html += UI.row('Albums', 'album', s.albums, { key: 'fav-albums' }) + UI.row('Artists', 'artist', s.artists, { key: 'fav-artists' });
+        if (s.songs.length) html += '<section class="sec"><h2>Tracks</h2>' + UI.trackTable(s.songs) + '</section>';
+        if (!s.albums.length && !s.artists.length && !s.songs.length) html += UI.empty('Nothing here yet. Use the heart button to add favorites.');
+        App.favSongs = s.songs;
+        setView('<div class="page">' + html + '</div>');
+      });
+    },
+
+    search: function (p, ctx) {
+      setView('<div class="page">' + pageHead('Search') +
+        '<div class="search-box" data-group="search"><span class="search-ic">' + icon('search') + '</span>' +
+        '<input id="q" class="f" tabindex="-1" type="text" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Artists, albums, tracks..." value="' + esc(p.q || '') + '"></div>' +
+        '<div id="results"></div></div>');
+      var input = $('#q'), timer;
+      function run() {
+        var q = input.value.trim();
+        App.replaceParams({ q: q });
+        if (!q) { $('#results').innerHTML = ''; return; }
+        $('#results').innerHTML = UI.loading();
+        API.search(q).then(function (r) {
+          if (!ctx.alive() || input.value.trim() !== q) return;
+          var html = UI.row('Artists', 'artist', r.artists, { key: 's-artists' }) + UI.row('Albums', 'album', r.albums, { key: 's-albums' });
+          if (r.songs.length) html += '<section class="sec"><h2>Tracks</h2>' + UI.trackTable(r.songs) + '</section>';
+          $('#results').innerHTML = html || UI.empty('No results for "' + q + '"');
+        }).catch(function (e) { $('#results').innerHTML = UI.empty(e.message); });
+      }
+      input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 450); });
+      input.addEventListener('submit-input', function () { clearTimeout(timer); run(); input.blur(); var f = $('#results .f'); if (f) Nav.focus(f); });
+      if (p.q) run();
+      ctx.focusFirst = function () { Nav.focus(input); };
+      return Promise.resolve();
+    },
+
+    album: function (p, ctx) {
+      setView(UI.loading());
+      return API.album(p.id).then(function (a) {
+        if (!ctx.alive()) return;
+        var songs = a.song || [];
+        App.ctxSongs = songs; App.ctxItem = a;
+        var discs = {};
+        songs.forEach(function (s) { discs[s.discNumber || 1] = 1; });
+        var multi = Object.keys(discs).length > 1;
+        var meta = '<button class="meta-link f" tabindex="-1" data-act="open-artist" data-id="' + esc(a.artistId) + '">' + esc(a.artist) + '</button>' +
+          [a.year, a.genre, UI.plural(a.songCount || songs.length, 'track'), UI.longDur(a.duration)].filter(Boolean).map(function (x) { return '<span class="dot">•</span><span>' + esc(x) + '</span>'; }).join('') + UI.rateBtn('album', a);
+        var body = '';
+        if (multi) {
+          Object.keys(discs).sort(function (x, y) { return x - y; }).forEach(function (d) {
+            var ds = songs.filter(function (s) { return (s.discNumber || 1) == d; });
+            body += '<div class="disc">' + icon('disc-3') + ' Disc ' + d + '</div>' + UI.trackTable(ds, { noAlbum: true, noCover: true, numbers: 'track', genre: true });
+          });
+        } else body = UI.trackTable(songs, { noAlbum: true, noCover: true, numbers: 'track', genre: true });
+        setView('<div class="page detail">' + detailHeader({
+          kind: a.releaseTypes && a.releaseTypes[0] ? a.releaseTypes[0] : 'Album', title: a.name, cover: a.coverArt || a.id, meta: meta,
+          playAct: 'play-ctx', shuffleAct: 'shuffle-ctx', starAct: 'star-album', starred: !!a.starred, menuAct: 'menu-ctx'
+        }) + '<div class="detail-body">' + body + '</div><div id="more-by"></div></div>');
+        API.artist(a.artistId).then(function (ar) {
+          if (!ctx.alive() || !ar) return;
+          var others = (ar.album || []).filter(function (x) { return x.id !== a.id; });
+          if (others.length) $('#more-by').innerHTML = UI.row('More from ' + ar.name, 'album', others, { key: 'more-by' });
+        }).catch(function () {});
+      });
+    },
+
+    playlist: function (p, ctx) {
+      setView(UI.loading());
+      var smartIds = {};
+      return API.ndSmartPlaylists().catch(function () { return {}; }).then(function (ids) {
+        smartIds = ids;
+        return API.playlist(p.id);
+      }).then(function (pl) {
+        if (!ctx.alive()) return;
+        var songs = pl.entry || [];
+        App.ctxSongs = songs; App.ctxItem = pl;
+        var meta = [pl.owner, UI.plural(pl.songCount || songs.length, 'track'), UI.longDur(pl.duration)].filter(Boolean).map(function (x, i) {
+          return (i ? '<span class="dot">•</span>' : '') + '<span>' + esc(x) + '</span>';
+        }).join('') + (pl.comment ? '<div class="dh-desc">' + esc(pl.comment) + '</div>' : '');
+        setView('<div class="page detail">' + detailHeader({
+          kind: smartIds[pl.id] ? 'Smart playlist' : 'Playlist', title: pl.name, cover: pl.coverArt || pl.id, meta: meta,
+          playAct: 'play-ctx', shuffleAct: 'shuffle-ctx', menuAct: 'menu-ctx'
+        }) + '<div class="detail-body">' + (songs.length ? UI.trackTable(songs) : UI.empty('This playlist is empty')) + '</div></div>');
+      });
+    },
+
+    artist: function (p, ctx) {
+      setView(UI.loading());
+      return API.artist(p.id).then(function (ar) {
+        if (!ctx.alive()) return;
+        App.ctxItem = ar; App.ctxSongs = null;
+        var albums = (ar.album || []).slice().sort(function (x, y) { return (y.year || 0) - (x.year || 0); });
+        var meta = '<span>' + UI.plural(ar.albumCount || albums.length, 'album') + '</span>' + UI.rateBtn('artist', ar);
+        setView('<div class="page detail">' + detailHeader({
+          kind: 'Artist', title: ar.name, cover: ar.coverArt || ar.id, round: true, meta: meta + '<div class="dh-desc" id="bio"></div>',
+          playAct: 'play-artist', shuffleAct: 'shuffle-artist', starAct: 'star-artist', starred: !!ar.starred
+        }) + '<div class="detail-body"><div id="top-songs"></div>' +
+          UI.row('Discography', 'album', albums, { key: 'disco' }) + '<div id="similar"></div></div></div>');
+        API.topSongs(ar.name).then(function (top) {
+          if (!ctx.alive() || !top.length) return;
+          $('#top-songs').innerHTML = '<section class="sec"><h2>Top songs</h2>' + UI.trackTable(top.slice(0, 10)) + '</section>';
+        });
+        API.artistInfo(ar.id).then(function (info) {
+          if (!ctx.alive()) return;
+          if (info.biography) {
+            var d = document.createElement('div'); d.innerHTML = info.biography;
+            var txt = (d.textContent || '').replace(/\s*Read more on Last\.fm.*$/i, '').trim();
+            var bio = $('#bio');
+            if (txt && bio) {
+              bio.textContent = txt;
+              App.ctxBio = { name: ar.name, text: txt };
+              // longer than the 3 visible lines: offer the full text
+              if (bio.scrollHeight > bio.clientHeight + 2) bio.insertAdjacentHTML('afterend', '<button class="link more-btn f" tabindex="-1" data-act="bio-more">More</button>');
+            }
+          }
+          var sim = (info.similarArtist || []).filter(function (x) { return x.id; });
+          if (sim.length) $('#similar').innerHTML = UI.row('Related artists', 'artist', sim, { key: 'similar' });
+        });
+      });
+    },
+
+    settings: function (p, ctx) {
+      var s = App.settings;
+      function opt(key, val, label) {
+        return '<button class="chip f' + (String(s[key]) === String(val) ? ' on' : '') + '" tabindex="-1" data-act="set" data-k="' + key + '" data-v="' + val + '">' + esc(label) + '</button>';
+      }
+      var accents = [['', 'Theme default'], ['#3574fc', 'Blue'], ['#8b5cf6', 'Violet'], ['#e64980', 'Pink'], ['#f76707', 'Orange'], ['#40c057', 'Green'], ['#15aabf', 'Cyan']];
+      var themes = '<div class="theme-grid" data-group="set-t">' + THEMES.map(function (t) {
+        var c = t.c;
+        return '<button class="theme f' + (s.theme === t.id ? ' on' : '') + '" tabindex="-1" data-act="set" data-k="theme" data-v="' + t.id + '">' +
+          '<div class="theme-pv" style="background:' + c.bg + '"><div class="s" style="background:' + c.side + '"></div>' +
+          '<div class="m"><i style="background:' + c.text + ';width:70%"></i><i style="background:' + c.text3 + ';width:45%"></i><b style="background:' + t.accent + '"></b></div>' +
+          '<div style="background:' + c.side + ';border-top:1px solid ' + c.border + '"></div></div>' +
+          '<div class="theme-name"><span>' + esc(t.name) + '</span>' + icon('check') + '</div></button>';
+      }).join('') + '</div>';
+      setView('<div class="page settings">' + pageHead('Settings') +
+        '<section class="set"><h3>Theme</h3>' + themes + '</section>' +
+        '<section class="set"><h3>Server</h3><div class="set-row"><div class="set-info"><div>' + esc(API.cfg.server) + '</div><div class="muted">Signed in as ' + esc(API.cfg.user) + '</div></div>' +
+        '<div class="chips" data-group="set-srv"><button class="pill f" tabindex="-1" data-act="logout">' + icon('log-out') + 'Sign out</button></div></div></section>' +
+        '<section class="set"><h3>Streaming quality</h3><div class="chips" data-group="set-q">' +
+        opt('maxBitRate', 0, 'Original') + opt('maxBitRate', 320, '320 kbps') + opt('maxBitRate', 256, '256 kbps') + opt('maxBitRate', 192, '192 kbps') + opt('maxBitRate', 128, '128 kbps') + '</div></section>' +
+        '<section class="set"><h3>Transcode format</h3><div class="muted small">Used when a bitrate limit is set or the TV cannot play the original file.</div><div class="chips" data-group="set-f">' +
+        opt('format', 'raw', 'Server default') + opt('format', 'mp3', 'MP3') + opt('format', 'opus', 'Opus') + opt('format', 'aac', 'AAC') + '</div></section>' +
+        '<section class="set"><h3>Scrobbling</h3><div class="chips" data-group="set-s">' + opt('scrobble', true, 'On') + opt('scrobble', false, 'Off') + '</div></section>' +
+        '<section class="set"><h3>Accent color</h3><div class="chips" data-group="set-a">' + accents.map(function (a) {
+          return '<button class="chip swatch f' + ((s.accent || '') === a[0] ? ' on' : '') + '" tabindex="-1" data-act="set" data-k="accent" data-v="' + a[0] + '"><i style="background:' + (a[0] || 'conic-gradient(#3574fc, #bd93f9, #fabd2f, #88c0d0, #3574fc)') + '"></i>' + a[1] + '</button>';
+        }).join('') + '</div></section>' +
+        '<section class="set"><h3>Remote shortcuts</h3><div class="keys">' +
+        '<div><b>Red</b> play / pause</div><div><b>Blue</b> open now playing</div>' +
+        '<div><b>Green</b> play focused item next</div><div><b>Yellow</b> add focused item to the end of the queue</div>' +
+        '<div><b>CH +/-</b> tap: next / previous track</div><div><b>CH +/-</b> hold: fast forward / rewind</div>' +
+        '<div><b>Play</b> on a card plays it directly (remotes with a Play key)</div></div></section>' +
+        '<div class="muted small about">Teledrome ' + App.version + ' • Navidrome client for LG webOS</div></div>');
+      return Promise.resolve();
+    }
+  };
+
+  function setSub(text) {
+    var head = $('.page-head > div'); if (!head) return;
+    var sub = head.querySelector('.page-sub');
+    if (!sub) { head.insertAdjacentHTML('beforeend', '<div class="page-sub"></div>'); sub = head.querySelector('.page-sub'); }
+    sub.textContent = text;
+  }
+
+  function playlistsWithSmart() {
+    return Promise.all([API.playlists(), API.ndPlaylists().catch(function () { return []; })])
+      .then(function (r) {
+        var nd = {};
+        r[1].forEach(function (p) { nd[p.id] = p; });
+        r[0].forEach(function (p) { var n = nd[p.id] || {}; p.smart = !!n.rules; p.starred = n.starred ? true : undefined; p.userRating = n.rating || undefined; });
+        return r[0];
+      });
+  }
+
+
+  views.playlistsWithSmart = playlistsWithSmart;
+  views.SORTS = SORTS;
+  views.prefs = prefs;
+  views.savePrefs = savePrefs;
+  return views;
+})();

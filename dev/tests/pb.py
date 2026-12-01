@@ -1,0 +1,56 @@
+import asyncio
+from playwright.async_api import async_playwright
+from common import APP_URL, CHROME
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1920,'height':1080})
+        errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
+        await pg.goto(APP_URL)
+        await pg.evaluate("localStorage.clear();localStorage.setItem('teledrome.auth', JSON.stringify({server:'http://localhost:4533',user:'ted',pass:'pw'}))")
+        await pg.reload(); await pg.wait_for_timeout(1800)
+        cur = "(()=>{const a=document.activeElement;return a===document.body?'NOTHING':(a.dataset.act||a.tagName)+(a.dataset.i!=null?' #'+a.dataset.i:'')})()"
+        st = "document.querySelector('#main').scrollTop+'/'+(document.querySelector('#main').scrollHeight-document.querySelector('#main').clientHeight)"
+        ptr = lambda v: pg.evaluate(f"document.dispatchEvent(new CustomEvent('cursorStateChange',{{detail:{{visibility:{v}}}}}))")
+        print('home start focus', await pg.evaluate(cur))
+        for i in range(6): await pg.keyboard.press('ArrowDown'); await pg.wait_for_timeout(250)
+        print('home after down x6:', await pg.evaluate(cur), 'scroll', await pg.evaluate(st))
+        for i in range(8): await pg.keyboard.press('ArrowUp'); await pg.wait_for_timeout(250)
+        await pg.wait_for_timeout(700); print('home after up x8:', await pg.evaluate(cur), 'scroll', await pg.evaluate(st))
+        await pg.evaluate("document.querySelector('.nav-item[data-v=settings]').click()"); await pg.wait_for_timeout(900)
+        await pg.evaluate("Nav.focus(document.querySelector('#view .f'))")
+        for i in range(25): await pg.keyboard.press('ArrowDown'); await pg.wait_for_timeout(120)
+        await pg.wait_for_timeout(800); print('settings bottom:', await pg.evaluate(cur), 'scroll', await pg.evaluate(st))
+        await pg.screenshot(path='/tmp/teledrome-shots/pb-settings.png')
+        # albums: d-pad focus shows no buttons
+        await pg.evaluate("document.querySelector('.nav-item[data-v=albums]').click()"); await pg.wait_for_timeout(1200)
+        await pg.evaluate("Nav.focus(document.querySelectorAll('#view .card')[1])"); await pg.wait_for_timeout(300)
+        print('dpad card acts opacity:', await pg.evaluate("getComputedStyle(document.activeElement.querySelector('.card-acts')).opacity"))
+        await ptr('true')
+        box = await pg.evaluate("(()=>{const r=document.querySelectorAll('#view .card')[1].querySelector('.card-art').getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()")
+        cx, cy = box[0]+box[2]/2, box[1]+box[3]/2
+        await pg.mouse.move(cx, cy); await pg.wait_for_timeout(300)
+        print('pointer card acts opacity:', await pg.evaluate("getComputedStyle(document.activeElement.querySelector('.card-acts')).opacity"))
+        await pg.screenshot(path='/tmp/teledrome-shots/pb-card.png')
+        await pg.mouse.click(cx, cy); await pg.wait_for_timeout(1200)
+        print('big play click -> playing:', await pg.evaluate("Player.current&&Player.current.album"), '| still on albums page:', await pg.evaluate("document.querySelector('.page-head h1').textContent"))
+        await pg.mouse.click(cx-80, cy); await pg.wait_for_timeout(600)
+        print('queue after add-next:', await pg.evaluate("Player.queue.length"))
+        await pg.mouse.click(cx+80, cy); await pg.wait_for_timeout(600)
+        print('queue after add-last:', await pg.evaluate("Player.queue.length"))
+        await pg.mouse.click(cx, box[1]+box[3]+40); await pg.wait_for_timeout(1200)
+        print('click title -> page:', await pg.evaluate("(document.querySelector('.detail-head h1')||{}).textContent"))
+        await ptr('false'); await pg.wait_for_timeout(200)
+        # reopen album via keyboard to check landing focus
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(1200)
+        await pg.keyboard.press('Enter'); await pg.wait_for_timeout(1300)
+        print('album landing focus:', await pg.evaluate(cur))
+        await pg.keyboard.press('ArrowUp'); await pg.wait_for_timeout(300); print('up from play:', await pg.evaluate(cur))
+        await pg.keyboard.press('ArrowUp'); await pg.wait_for_timeout(300); print('up again:', await pg.evaluate(cur))
+        await pg.screenshot(path='/tmp/teledrome-shots/pb-album.png')
+        await pg.keyboard.press('Enter'); await pg.wait_for_timeout(1300); print('after back button:', await pg.evaluate("document.querySelector('.page-head h1').textContent"), await pg.evaluate(cur))
+        await pg.evaluate("document.querySelector('.nav-item[data-v=genres]').click()"); await pg.wait_for_timeout(1000)
+        await pg.evaluate("document.querySelector('#view [data-act=open-genre]').click()"); await pg.wait_for_timeout(1300)
+        print('genre landing:', await pg.evaluate(cur), '| has back:', await pg.evaluate("!!document.querySelector('.page-head .back')"))
+        await pg.screenshot(path='/tmp/teledrome-shots/pb-genre.png')
+        print(errs or 'no errors'); await b.close()
+asyncio.run(main())

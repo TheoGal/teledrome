@@ -1,0 +1,62 @@
+import asyncio
+from playwright.async_api import async_playwright
+from common import APP_URL, CHROME
+OUT='/tmp/teledrome-shots/'
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path=CHROME, args=['--autoplay-policy=no-user-gesture-required'])
+        pg = await b.new_page(viewport={'width':1920,'height':1080})
+        errs=[]
+        pg.on('console', lambda m: errs.append(m.type+': '+m.text) if m.type in ('error',) else None)
+        pg.on('pageerror', lambda e: errs.append('PAGEERROR '+str(e)))
+        await pg.goto(APP_URL)
+        await pg.evaluate("localStorage.setItem('teledrome.auth', JSON.stringify({server:'http://localhost:4533',user:'ted',pass:'pw'}))")
+        await pg.reload(); await pg.wait_for_timeout(1500)
+        async def key(k, n=1):
+            for _ in range(n):
+                if isinstance(k,int):
+                    await pg.evaluate("c=>{const e=new KeyboardEvent('keydown',{bubbles:true,cancelable:true});Object.defineProperty(e,'keyCode',{get:()=>c});document.activeElement.dispatchEvent(e)}", k)
+                else: await pg.keyboard.press(k)
+                await pg.wait_for_timeout(150)
+        async def shot(n): await pg.wait_for_timeout(700); await pg.screenshot(path=OUT+n+'.png')
+        async def active(): return await pg.evaluate("(()=>{const a=document.activeElement;return a.className+' | '+(a.getAttribute('data-act')||'')+' | '+(a.textContent||'').trim().slice(0,30)})()")
+        print('start', await active())
+        await key('ArrowLeft'); print('L', await active())
+        await key('ArrowDown',2); print('D2', await active()); await key('Enter'); await pg.wait_for_timeout(1200); print('albums nav', await active())
+        await key('ArrowRight'); print('R', await active())
+        await key('ArrowDown'); print('D', await active())
+        for i in range(6): await key('ArrowDown')
+        await pg.wait_for_timeout(1000)
+        print('cards', await pg.evaluate("document.querySelectorAll('#albums .card').length"), await active())
+        await shot('30-albums-scrolled')
+        await key(415); await pg.wait_for_timeout(1000); print('playing', await pg.evaluate("Player.current && Player.current.title"), await pg.evaluate("Player.paused"))
+        await shot('31-playing')
+        await key('Enter'); await pg.wait_for_timeout(1200); print('album', await active())
+        await key('ArrowDown'); print(await active()); await key('ArrowDown'); print(await active())
+        await key('ArrowRight'); print('R', await active()); await key('ArrowRight'); print('R', await active()); await key('Enter'); await pg.wait_for_timeout(300); print('menu', await active()); await shot('32-menu')
+        await key('ArrowDown'); await key('Enter'); await pg.wait_for_timeout(300); print('queue len', await pg.evaluate("Player.queue.length"))
+        await key('ArrowLeft',2); print('L2', await active())
+        for i in range(8): await key('ArrowDown')
+        print('bottom', await active())
+        await key('ArrowDown'); print('bar', await active())
+        await shot('33-bar')
+        await key(406); await pg.wait_for_timeout(1200); print('np', await active()); await shot('34-np')
+        await key('ArrowUp'); print('U', await active()); await key('ArrowRight'); print('R', await active())
+        await key('ArrowLeft'); await key('ArrowLeft'); print(await active())
+        await key('ArrowRight',3); print('R3', await active())
+        await pg.evaluate("document.querySelector('.tab[data-v=lyrics]').click()"); await pg.wait_for_timeout(1500); await shot('35-lyrics')
+        await pg.evaluate("document.querySelector('.tab[data-v=related]').click()"); await pg.wait_for_timeout(1000); await shot('36-related')
+        await key(461); await pg.wait_for_timeout(300); print('closed np', await active())
+        await key(405); await pg.wait_for_timeout(700); print('queue', await active()); await shot('37-queue')
+        await key('ArrowRight'); await key('Enter'); await pg.wait_for_timeout(300); print('removed, len', await pg.evaluate("Player.queue.length"), await active())
+        await key(461)
+        for v in ['artists','genres','playlists','favorites','settings','tracks']:
+            await pg.evaluate(f"document.querySelector('.nav-item[data-v={v}]').click()"); await pg.wait_for_timeout(1200); await shot('40-'+v)
+        await pg.evaluate("document.querySelector('.nav-item[data-v=artists]').click()"); await pg.wait_for_timeout(800)
+        await pg.evaluate("document.querySelector('#view .card').click()"); await pg.wait_for_timeout(1500); await shot('41-artist'); print('artist', await active())
+        await pg.evaluate("document.querySelector('.nav-item[data-v=search]').click()"); await pg.wait_for_timeout(500)
+        await pg.evaluate("document.querySelector('#q').focus()"); await pg.keyboard.type('bo'); await pg.wait_for_timeout(1200); await shot('42-search')
+        await key(461); await key(461); await pg.wait_for_timeout(500); print('back x2', await active())
+        print('\n'.join(errs) or 'no errors')
+        await b.close()
+asyncio.run(main())
