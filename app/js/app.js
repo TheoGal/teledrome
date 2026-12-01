@@ -87,7 +87,7 @@ var App = (function () {
   function back() {
     var a = document.activeElement;
     if (a && a.tagName === 'INPUT' && kbVisible) { a.blur(); Nav.focus(a); return; }
-    if (UI.hasOverlay('login')) { exitApp(); return; }
+    if (UI.hasOverlay('login')) { if (loginAdding) UI.closeOverlay(); else exitApp(); return; }
     if (UI.closeOverlay()) return;
     if (stack.length > 1) {
       stack.pop();
@@ -642,10 +642,25 @@ var App = (function () {
       Nav.scrollTo(document.activeElement);
     },
     'nav-reset': function () { settings.navOrder = null; saveSettings(); buildSidebar(); relist({}, 'nav-reset', null, true); },
-    logout: function () {
-      API.clear(); Player.clear();
-      try { localStorage.removeItem('teledrome.queue'); } catch (e) {}
-      showLogin();
+    /* Settings > Accounts */
+    'acct-switch': function (el) { API.switchTo(el.getAttribute('data-v')); location.reload(); },
+    'acct-add': function () { showLogin(null, { add: true }); },
+    'acct-remove': function (el) {
+      var id = el.getAttribute('data-v'), current = API.cfg && API.cfg.id === id;
+      if (current) Player.clear();
+      API.removeAccount(id);
+      if (!current) { relist({}, 'acct-add', null, true); return; }
+      if (API.accounts().length) { location.reload(); return; }
+      API.clear(); showLogin();
+    },
+    /* Settings > Libraries: All, or any mix of the user's libraries */
+    'lib-all': function () { API.setLibs(null); relist({}, 'lib-all', null, true); },
+    'lib-toggle': function (el) {
+      var id = el.getAttribute('data-v'), all = document.querySelectorAll('#view [data-act="lib-toggle"]').length;
+      var sel = (API.libs || []).slice(), i = sel.indexOf(id);
+      if (i >= 0) sel.splice(i, 1); else sel.push(id);
+      API.setLibs(sel.length >= all ? null : sel);
+      relist({}, 'lib-toggle', '#view [data-act="lib-toggle"][data-v="' + id + '"]', true);
     }
   };
 
@@ -768,10 +783,14 @@ var App = (function () {
   document.addEventListener('keyboardStateChange', function (e) { kbVisible = !!(e.detail && e.detail.visibility); });
 
   /* ---------- Login ---------- */
-  function showLogin(err) {
-    document.body.classList.add('logged-out');
+  // opts.add: adding another account from Settings (Cancel / Back returns to the app)
+  var loginAdding = false;
+  function showLogin(err, opts) {
+    opts = opts || {};
+    loginAdding = !!opts.add;
     closeAll();
-    var c = API.load() || {};
+    if (!loginAdding) document.body.classList.add('logged-out');
+    var c = loginAdding ? { server: API.cfg ? API.cfg.server : '' } : (API.load() || {});
     var el = UI.openOverlay(
       '<div class="login"><div class="login-card">' +
       '<div class="brand big"><div class="logo">' + icon('disc-3') + '</div><span>Teledrome</span></div>' +
@@ -780,7 +799,9 @@ var App = (function () {
       '<label>Username</label><input class="f" tabindex="-1" id="lg-user" type="text" autocomplete="off" value="' + esc(c.user || '') + '">' +
       '<label>Password</label><input class="f" tabindex="-1" id="lg-pass" type="password" value="' + esc(c.pass || '') + '">' +
       '<div class="login-err" id="lg-err">' + esc(err || '') + '</div>' +
-      '<button class="pill f primary wide" tabindex="-1" id="lg-go">Connect</button></div></div>', 'login');
+      '<button class="pill f primary wide" tabindex="-1" id="lg-go">' + (loginAdding ? 'Add account' : 'Connect') + '</button>' +
+      (loginAdding ? '<button class="pill f wide lg-cancel" tabindex="-1" data-act="close-overlay">Cancel</button>' : '') + '</div></div>', 'login');
+    if (loginAdding) el.querySelector('.login-card > p').textContent = 'Add another account';
     var ids = ['lg-server', 'lg-user', 'lg-pass'];
     ids.forEach(function (id, i) {
       el.querySelector('#' + id).addEventListener('submit-input', function () {
@@ -796,7 +817,8 @@ var App = (function () {
       API.ndLogin(cfg).then(function (res) {
         if (!res.ok) { errEl.textContent = LOGIN_ERRORS[res.reason]; return; }
         return API.ping(cfg).then(function () {
-          API.save(cfg);
+          API.save(cfg); // becomes the account used from now on, also at the next launch
+          if (loginAdding) { location.reload(); return; }
           UI.closeOverlay(el);
           start();
         });

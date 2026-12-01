@@ -20,12 +20,15 @@ var Player = (function () {
     return a;
   }
 
+  // each saved account keeps its own queue
+  function queueKey() { return 'teledrome.queue.' + (API.cfg ? API.cfg.id : ''); }
+
   function persist() {
     if (radio) return;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
       try {
-        localStorage.setItem('teledrome.queue', JSON.stringify({
+        localStorage.setItem(queueKey(), JSON.stringify({
           queue: queue.slice(0, 2000), index: index, time: audio.currentTime || 0,
           shuffle: shuffle, repeat: repeat, original: original ? original.slice(0, 2000) : null
         }));
@@ -35,7 +38,7 @@ var Player = (function () {
 
   function restore() {
     try {
-      var s = JSON.parse(localStorage.getItem('teledrome.queue') || 'null');
+      var s = JSON.parse(localStorage.getItem(queueKey()) || 'null');
       if (!s || !s.queue || !s.queue.length) return;
       queue = s.queue; index = Math.min(s.index || 0, queue.length - 1);
       shuffle = !!s.shuffle; repeat = s.repeat || 'off'; original = s.original || null;

@@ -18,12 +18,14 @@ for(let i=4;i<=16;i++)playlists.push({id:'pl'+i,name:'Mix '+i,owner:'ted',songCo
 function wav(){const sr=8000,secs=2,n=sr*secs,b=Buffer.alloc(44+n*2);b.write('RIFF',0);b.writeUInt32LE(36+n*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(sr,24);b.writeUInt32LE(sr*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);for(let i=0;i<n;i++)b.writeInt16LE(Math.round(Math.sin(i/sr*2*Math.PI*220)*2000),44+i*2);return b}
 const moods=['Calm','Dark','Happy','Dreamy'];
 songs.forEach((x,i)=>{x.userRating=i%7===0?(i%5)+1:undefined;x.mood=moods[i%4];x.path=x.artist+'/'+x.album+'/'+String(x.track).padStart(2,'0')+'.'+x.suffix;x.playCount=i%3===0?0:(i%17)});
-albums.forEach((a,i)=>{a.userRating=i%6===0?(i%5)+1:undefined;a.compilation=i%10===0;a.playCount=i%4===0?0:i;a.mood=moods[i%4]});
+albums.forEach((a,i)=>{a.libraryId=i%3===0?'2':'1';songs.filter(x=>x.albumId===a.id).forEach(x=>x.libraryId=a.libraryId);a.userRating=i%6===0?(i%5)+1:undefined;a.compilation=i%10===0;a.playCount=i%4===0?0:i;a.mood=moods[i%4]});
 artists.forEach((a,i)=>{a.userRating=i%3===0?4:undefined});
 playlists.forEach((p,i)=>{p.starred=i%2===0});
 const gid=g=>'g'+genres.indexOf(g), tid=m=>'t'+moods.indexOf(m);
+const inLib=(x,v)=>{if(!v||!x.libraryId)return true;const L=[].concat(v).map(String);return L.includes(x.libraryId)};
 function natFilter(l,q,kind){
  return l.filter(x=>{
+  if(!inLib(x,q.library_id))return false;
   if(q.starred==='true'&&!x.starred)return false;
   if(q.has_rating==='true'&&!x.userRating)return false; if(q.has_rating==='false'&&x.userRating)return false;
   if(q.played==='true'&&!x.playCount)return false; if(q.played==='false'&&x.playCount)return false;
@@ -66,7 +68,8 @@ http.createServer((req,res)=>{const u=url.parse(req.url,true),q=u.query,ep=u.pat
  const size=+q.size||30,off=+q.offset||0;
  switch(ep){
  case 'ping':return ok(res,{});
- case 'getAlbumList2':{let l=albums.slice();if(q.type==='random')l.sort(()=>Math.random()-.5);if(q.type==='alphabeticalByName')l.sort((a,b)=>a.name.localeCompare(b.name));if(q.type==='byGenre')l=l.filter(a=>a.genre===q.genre);if(q.type==='starred')l=l.filter(a=>a.starred);return ok(res,{albumList2:{album:l.slice(off,off+size)}})}
+ case 'getMusicFolders':return ok(res,{musicFolders:{musicFolder:[{id:1,name:'Music'},{id:2,name:'Classical'}]}});
+ case 'getAlbumList2':{let l=albums.filter(a=>inLib(a,q.musicFolderId));if(q.type==='random')l.sort(()=>Math.random()-.5);if(q.type==='alphabeticalByName')l.sort((a,b)=>a.name.localeCompare(b.name));if(q.type==='byGenre')l=l.filter(a=>a.genre===q.genre);if(q.type==='starred')l=l.filter(a=>a.starred);return ok(res,{albumList2:{album:l.slice(off,off+size)}})}
  case 'getAlbum':{const a=albums.find(x=>x.id===q.id);return ok(res,{album:Object.assign({},a,{song:songs.filter(s=>s.albumId===a.id)})})}
  case 'getArtists':return ok(res,{artists:{index:[{name:'A',artist:artists}]}});
  case 'getArtist':{const a=artists.find(x=>x.id===q.id);return ok(res,{artist:Object.assign({},a,{album:albums.filter(x=>x.artistId===a.id)})})}
@@ -77,13 +80,13 @@ http.createServer((req,res)=>{const u=url.parse(req.url,true),q=u.query,ep=u.pat
  case 'getPlaylists':return ok(res,{playlists:{playlist:playlists.map(p=>({id:p.id,name:p.name,owner:p.owner,songCount:p.songCount,duration:p.duration,coverArt:p.coverArt}))}});
  case 'getPlaylist':{const p=playlists.find(x=>x.id===q.id);return ok(res,{playlist:Object.assign({},p,{entry:p.ids,ids:undefined})})}
  case 'getGenres':return ok(res,{genres:{genre:genres.map(g=>({value:g,songCount:songs.filter(s=>s.genre===g).length,albumCount:albums.filter(a=>a.genre===g).length}))}});
- case 'search3':{const t=(q.query||'').toLowerCase().replace(/"/g,'');const m=x=>!t||(x.name||x.title).toLowerCase().includes(t);return ok(res,{searchResult3:{artist:artists.filter(m).slice(+q.artistOffset||0,(+q.artistOffset||0)+(+q.artistCount)),album:albums.filter(m).slice(0,+q.albumCount),song:songs.filter(m).slice(+q.songOffset||0,(+q.songOffset||0)+(+q.songCount))}})}
- case 'getStarred2':return ok(res,{starred2:{artist:artists.filter(a=>a.starred),album:albums.filter(a=>a.starred),song:songs.filter(s=>s.starred)}});
+ case 'search3':{const t=(q.query||'').toLowerCase().replace(/"/g,'');const m=x=>!t||(x.name||x.title).toLowerCase().includes(t);return ok(res,{searchResult3:{artist:artists.filter(m).slice(+q.artistOffset||0,(+q.artistOffset||0)+(+q.artistCount)),album:albums.filter(x=>m(x)&&inLib(x,q.musicFolderId)).slice(0,+q.albumCount),song:songs.filter(x=>m(x)&&inLib(x,q.musicFolderId)).slice(+q.songOffset||0,(+q.songOffset||0)+(+q.songCount))}})}
+ case 'getStarred2':return ok(res,{starred2:{artist:artists.filter(a=>a.starred),album:albums.filter(a=>a.starred&&inLib(a,q.musicFolderId)),song:songs.filter(s=>s.starred&&inLib(s,q.musicFolderId))}});
  case 'star':case 'unstar':return ok(res,{});
  case 'setRating':{const all=[...songs,...albums,...artists];const o=all.find(x=>x.id===q.id);if(o)o.userRating=+q.rating||undefined;return ok(res,{})}
  case 'getIndexes':return ok(res,{indexes:{index:[{name:'#',artist:artists.map(a=>({id:'d-'+a.id,name:a.name}))}]}});
  case 'getMusicDirectory':{const id=q.id;if(id.startsWith('d-al')){const al=albums.find(a=>'d-'+a.id===id);return ok(res,{directory:{id,child:songs.filter(x=>al&&x.albumId===al.id).map(x=>Object.assign({isDir:false},x))}})}const ar=artists.find(a=>'d-'+a.id===id);return ok(res,{directory:{id,child:albums.filter(a=>ar&&a.artistId===ar.id).map(a=>({id:'d-'+a.id,title:a.name,isDir:true}))}})}
- case 'getRandomSongs':return ok(res,{randomSongs:{song:songs.slice().sort(()=>Math.random()-.5).slice(0,size)}});
+ case 'getRandomSongs':return ok(res,{randomSongs:{song:songs.filter(x=>inLib(x,q.musicFolderId)).sort(()=>Math.random()-.5).slice(0,size)}});
  case 'scrobble':return ok(res,{});
  case 'getLyricsBySongId':return ok(res,{lyricsList:{structuredLyrics:[{synced:true,line:Array.from({length:30},(_,i)=>({start:i*400,value:['Floating through the static','Μέσα στη νύχτα','Signals in the dark','We fade into the light','','Over and over again'][i%6]}))}]}});
  default:return ok(res,{});

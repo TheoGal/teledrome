@@ -430,8 +430,14 @@ var Views = (function () {
       }).join('') + '</div>';
       setView('<div class="page settings">' + pageHead('Settings') +
         '<section class="set"><h3>Theme</h3>' + themes + '</section>' +
-        '<section class="set"><h3>Server</h3><div class="set-row"><div class="set-info"><div>' + esc(API.cfg.server) + '</div><div class="muted">Signed in as ' + esc(API.cfg.user) + '</div></div>' +
-        '<div class="chips" data-group="set-srv"><button class="pill f" tabindex="-1" data-act="logout">' + icon('log-out') + 'Sign out</button></div></div></section>' +
+        '<section class="set"><h3>Accounts</h3><div class="muted small">Teledrome opens with the account used last.</div><div class="acct-list">' +
+        API.accounts().map(function (a) {
+          var cur = API.cfg && a.id === API.cfg.id;
+          return '<div class="set-row acct' + (cur ? ' cur' : '') + '" data-group="acct-' + a.id + '"><div class="set-info"><div>' + esc(a.user) + '</div><div class="muted">' + esc(a.server) + '</div></div>' +
+            (cur ? '<span class="acct-on">' + icon('check') + 'In use</span>' : '<button class="pill f" tabindex="-1" data-act="acct-switch" data-v="' + a.id + '">' + icon('log-in') + 'Switch</button>') +
+            '<button class="pill f" tabindex="-1" data-act="acct-remove" data-v="' + a.id + '">' + icon(cur ? 'log-out' : 'trash-2') + (cur ? 'Sign out' : 'Remove') + '</button></div>';
+        }).join('') + '</div><div class="chips"><button class="pill f" tabindex="-1" data-act="acct-add">' + icon('plus') + 'Add account</button></div></section>' +
+        '<section class="set" id="set-libs" hidden></section>' +
         '<section class="set"><h3>Streaming quality</h3><div class="chips" data-group="set-q">' +
         opt('maxBitRate', 0, 'Original') + opt('maxBitRate', 320, '320 kbps') + opt('maxBitRate', 256, '256 kbps') + opt('maxBitRate', 192, '192 kbps') + opt('maxBitRate', 128, '128 kbps') + '</div></section>' +
         '<section class="set"><h3>Transcode format</h3><div class="muted small">Used when a bitrate limit is set or the TV cannot play the original file.</div><div class="chips" data-group="set-f">' +
@@ -454,12 +460,22 @@ var Views = (function () {
         '<div><b>CH +/-</b> tap: next / previous track</div><div><b>CH +/-</b> hold: fast forward / rewind</div>' +
         '<div><b>Play</b> on a card plays it directly (remotes with a Play key)</div></div></section>' +
         '<div class="muted small about">Teledrome ' + App.version + ' • Navidrome client for LG webOS</div></div>');
-      return Promise.resolve();
+      // Libraries: only when the user can see more than one
+      return API.libraries().then(function (list) {
+        var box = $('#set-libs'); if (!ctx.alive() || !box || list.length < 2) return;
+        var sel = API.libs;
+        box.hidden = false;
+        box.innerHTML = '<h3>Libraries</h3><div class="muted small">Albums, artists, tracks, Home, search and favorites only show music from the picked libraries.</div>' +
+          '<div class="chips" data-group="set-lib"><button class="chip f' + (sel ? '' : ' on') + '" tabindex="-1" data-act="lib-all">All libraries</button>' +
+          list.map(function (l) {
+            return '<button class="chip f' + (sel && sel.indexOf(l.id) >= 0 ? ' on' : '') + '" tabindex="-1" data-act="lib-toggle" data-v="' + esc(l.id) + '">' + esc(l.name) + '</button>';
+          }).join('') + '</div>';
+      }).catch(function () {});
     }
   };
 
   function setSub(text) {
-    var head = $('.page-head > div'); if (!head) return;
+    var head = $('.page-head .ph-t > div:last-child'); if (!head) return;
     var sub = head.querySelector('.page-sub');
     if (!sub) { head.insertAdjacentHTML('beforeend', '<div class="page-sub"></div>'); sub = head.querySelector('.page-sub'); }
     sub.textContent = text;

@@ -1,14 +1,71 @@
 /* Navidrome client: Navidrome's own API + its Subsonic API */
 var API = (function () {
   var CLIENT = 'Teledrome-webOS';
-  var cfg = null; // {server, user, pass}
+  var cfg = null; // the account in use: {id, server, user, pass}
 
+  /* ---------- Saved accounts ----------
+     teledrome.accounts = [{id, server, user, pass}], teledrome.current = id of the last one used (opened at launch).
+     Queue and library choice are kept per account (keys end in .<id>). */
+  function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function accountId(c) { return md5(String(c.server).toLowerCase() + '|' + String(c.user).toLowerCase()).slice(0, 10); }
+  function accounts() { return lsGet('teledrome.accounts', []); }
+  function migrate() {
+    var old = lsGet('teledrome.auth', null);
+    if (!old || !old.server || accounts().length) return;
+    old.id = accountId(old);
+    lsSet('teledrome.accounts', [old]); lsSet('teledrome.current', old.id);
+    try { var q = localStorage.getItem('teledrome.queue'); if (q) localStorage.setItem('teledrome.queue.' + old.id, q); } catch (e) {}
+    lsSet('teledrome.auth', null); lsSet('teledrome.queue', null);
+  }
   function load() {
-    try { cfg = JSON.parse(localStorage.getItem('teledrome.auth') || 'null'); } catch (e) { cfg = null; }
+    migrate();
+    var list = accounts(), cur = lsGet('teledrome.current', null);
+    cfg = list.filter(function (a) { return a.id === cur; })[0] || list[0] || null;
+    libSel = cfg ? lsGet('teledrome.libs.' + cfg.id, null) : null;
     return cfg;
   }
-  function save(c) { cfg = c; clearCache(); try { localStorage.setItem('teledrome.auth', JSON.stringify(c)); } catch (e) {} }
-  function clear() { cfg = null; clearCache(); nd.token = null; nd.ok = false; try { localStorage.removeItem('teledrome.auth'); } catch (e) {} }
+  // add or update an account (same server + user = same account) and make it the current one
+  function save(c) {
+    c = { id: accountId(c), server: c.server, user: c.user, pass: c.pass };
+    var list = accounts().filter(function (a) { return a.id !== c.id; });
+    list.unshift(c);
+    lsSet('teledrome.accounts', list); lsSet('teledrome.current', c.id);
+    cfg = c; libSel = lsGet('teledrome.libs.' + c.id, null); clearCache();
+  }
+  function switchTo(id) { lsSet('teledrome.current', id); }
+  function removeAccount(id) {
+    var list = accounts().filter(function (a) { return a.id !== id; });
+    lsSet('teledrome.accounts', list);
+    lsSet('teledrome.queue.' + id, null); lsSet('teledrome.libs.' + id, null);
+    if (lsGet('teledrome.current', null) === id) lsSet('teledrome.current', list[0] ? list[0].id : null);
+  }
+  function clear() { cfg = null; clearCache(); nd.token = null; nd.ok = false; }
+
+  // Subsonic album list types -> Navidrome sort, order, filters (used when several libraries are picked)
+  var NATIVE_LIST = {
+    random: ['random', 'ASC'], newest: ['recently_added', 'DESC'], recent: ['play_date', 'DESC', { recently_played: 'true' }],
+    frequent: ['play_count', 'DESC', { played: 'true' }], alphabeticalByName: ['name', 'ASC'], starred: ['starred_at', 'DESC', { starred: 'true' }]
+  };
+  // run a Subsonic call once per picked library (musicFolderId) and merge, or once for all
+  function perLib(fn, merge) {
+    var L = libs();
+    if (!L) return fn({});
+    if (L.length === 1) return fn({ musicFolderId: L[0] });
+    return Promise.all(L.map(function (id) { return fn({ musicFolderId: id }); })).then(merge);
+  }
+  function mergeById(rs, key) {
+    var seen = {}, out = [];
+    rs.forEach(function (r) { (r[key] || []).forEach(function (x) { if (!seen[x.id]) { seen[x.id] = 1; out.push(x); } }); });
+    return out;
+  }
+  function mergeLists(rs) { return { artists: mergeById(rs, 'artists'), albums: mergeById(rs, 'albums'), songs: mergeById(rs, 'songs') }; }
+
+  /* ---------- Libraries (Navidrome multi-library) ----------
+     libSel = null for all libraries, or the ids picked in Settings. Native lists get library_id (like Navidrome's
+     own web UI); Subsonic calls get musicFolderId for one library, or are merged / sent to the native API for several. */
+  var libSel = null;
+  function libs() { return libSel && libSel.length ? libSel : null; }
 
   function normServer(s) {
     s = (s || '').trim().replace(/\/+$/, '');
@@ -33,7 +90,7 @@ var API = (function () {
   /* Short-lived memory cache, so going back to a page doesn't fetch it all again (Feishin does the same).
      Random lists are never cached; favorites changes clear it. */
   var CACHE_MS = 5 * 60 * 1000, memo = {};
-  var CACHEABLE = { getIndexes: 1, getMusicDirectory: 1, getAlbumList2: 1, getAlbum: 1, getArtists: 1, getArtist: 1, getArtistInfo2: 1, getTopSongs: 1, getPlaylists: 1, getPlaylist: 1, getGenres: 1, search3: 1, getStarred2: 1, getInternetRadioStations: 1, getLyricsBySongId: 1 };
+  var CACHEABLE = { getIndexes: 1, getMusicDirectory: 1, getAlbumList2: 1, getAlbum: 1, getArtists: 1, getArtist: 1, getArtistInfo2: 1, getTopSongs: 1, getPlaylists: 1, getPlaylist: 1, getGenres: 1, search3: 1, getStarred2: 1, getInternetRadioStations: 1, getMusicFolders: 1, getLyricsBySongId: 1 };
   function cached(key, ok, fn) {
     if (!ok) return fn();
     var hit = memo[key];
@@ -116,13 +173,15 @@ var API = (function () {
     });
   }
 
+  var LIB_SCOPED = { album: 1, song: 1, artist: 1, tag: 1 };
   function ndGet(path, params, retried) {
+    if (LIB_SCOPED[path] && libs() && !(params && params.library_id)) params = Object.assign({ library_id: libs() }, params);
     var ok = !retried && !(params && params._sort === 'random');
     return cached('n:' + path + JSON.stringify(params || {}), ok, function () { return ndFetch(path, params, retried); });
   }
   function ndFetch(path, params, retried) {
     if (!nd.ok) return Promise.reject(new Error('Navidrome API not available'));
-    var q = Object.keys(params || {}).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
+    var q = qs(params).slice(1); // arrays become repeated parameters (library_id=1&library_id=2)
     return fetch(cfg.server + '/api/' + path + (q ? '?' + q : ''), { headers: { 'x-nd-authorization': 'Bearer ' + nd.token } })
       .then(function (r) {
         if (r.status === 401 && !retried) return ndLogin().then(function (res) { if (!res.ok) throw new Error('Session expired'); return ndFetch(path, params, true); });
@@ -164,6 +223,12 @@ var API = (function () {
 
   return {
     load: load, save: save, clear: clear, normServer: normServer,
+    accounts: accounts, switchTo: switchTo, removeAccount: removeAccount,
+    get libs() { return libs(); },
+    setLibs: function (ids) { libSel = ids && ids.length ? ids : null; lsSet('teledrome.libs.' + cfg.id, libSel); clearCache(); },
+    libraries: function () {
+      return call('getMusicFolders').then(function (r) { return arr(r.musicFolders && r.musicFolders.musicFolder).map(function (f) { return { id: String(f.id), name: f.name }; }); });
+    },
     get cfg() { return cfg; },
     clearCache: clearCache,
     get native() { return nd.ok; },
@@ -196,11 +261,13 @@ var API = (function () {
     },
     ndPlaylists: function () { return ndGet('playlist', { _start: 0, _end: 1000 }).then(function (r) { return r.data || []; }); },
     musicFolders: function () {
-      return call('getIndexes').then(function (r) {
-        var dirs = [];
-        arr(r.indexes && r.indexes.index).forEach(function (ix) { arr(ix.artist).forEach(function (a) { dirs.push({ id: a.id, name: a.name }); }); });
-        return { dirs: dirs, songs: arr(r.indexes && r.indexes.child).filter(function (c) { return !c.isDir; }) };
-      });
+      return perLib(function (extra) {
+        return call('getIndexes', extra).then(function (r) {
+          var dirs = [];
+          arr(r.indexes && r.indexes.index).forEach(function (ix) { arr(ix.artist).forEach(function (a) { dirs.push({ id: a.id, name: a.name }); }); });
+          return { dirs: dirs, songs: arr(r.indexes && r.indexes.child).filter(function (c) { return !c.isDir; }) };
+        });
+      }, function (rs) { return { dirs: mergeById(rs, 'dirs'), songs: mergeById(rs, 'songs') }; });
     },
     musicDirectory: function (id) {
       return call('getMusicDirectory', { id: id }).then(function (r) {
@@ -239,8 +306,13 @@ var API = (function () {
       return url('stream', p);
     },
     albumList: function (type, size, offset, extra) {
-      return call('getAlbumList2', Object.assign({ type: type, size: size || 30, offset: offset || 0 }, extra || {}))
-        .then(function (r) { return arr(r.albumList2 && r.albumList2.album); });
+      size = size || 30; offset = offset || 0;
+      var L = libs(), nat = NATIVE_LIST[type];
+      // several libraries: Subsonic takes only one, so ask Navidrome's own API (it takes a list)
+      if (L && L.length > 1 && nat) return API.ndAlbums(nat[0], nat[1], offset, offset + size, nat[2] || {}).then(function (r) { return r.albums; });
+      var p = Object.assign({ type: type, size: size, offset: offset }, extra || {});
+      if (L) p.musicFolderId = L[0];
+      return call('getAlbumList2', p).then(function (r) { return arr(r.albumList2 && r.albumList2.album); });
     },
     radioStations: function () {
       return call('getInternetRadioStations').then(function (r) { return arr(r.internetRadioStations && r.internetRadioStations.internetRadioStation); });
@@ -274,19 +346,23 @@ var API = (function () {
     },
     search: function (q, counts) {
       counts = counts || {};
-      return call('search3', {
-        query: q, artistCount: counts.artist || 20, albumCount: counts.album || 30, songCount: counts.song || 50,
-        songOffset: counts.songOffset || 0, albumOffset: counts.albumOffset || 0, artistOffset: counts.artistOffset || 0
-      }).then(function (r) {
-        var s = r.searchResult3 || {};
-        return { artists: arr(s.artist), albums: arr(s.album), songs: arr(s.song) };
-      });
+      return perLib(function (extra) {
+        return call('search3', Object.assign({
+          query: q, artistCount: counts.artist || 20, albumCount: counts.album || 30, songCount: counts.song || 50,
+          songOffset: counts.songOffset || 0, albumOffset: counts.albumOffset || 0, artistOffset: counts.artistOffset || 0
+        }, extra)).then(function (r) {
+          var s = r.searchResult3 || {};
+          return { artists: arr(s.artist), albums: arr(s.album), songs: arr(s.song) };
+        });
+      }, mergeLists);
     },
     starred: function () {
-      return call('getStarred2').then(function (r) {
-        var s = r.starred2 || {};
-        return { artists: arr(s.artist), albums: arr(s.album), songs: arr(s.song) };
-      });
+      return perLib(function (extra) {
+        return call('getStarred2', extra).then(function (r) {
+          var s = r.starred2 || {};
+          return { artists: arr(s.artist), albums: arr(s.album), songs: arr(s.song) };
+        });
+      }, mergeLists);
     },
     star: function (id, on, kind) {
       var p = {}; p[kind === 'album' ? 'albumId' : kind === 'artist' ? 'artistId' : 'id'] = id;
@@ -294,7 +370,10 @@ var API = (function () {
       return call(on ? 'star' : 'unstar', p);
     },
     randomSongs: function (size, extra) {
-      return call('getRandomSongs', Object.assign({ size: size || 50 }, extra || {})).then(function (r) { return arr(r.randomSongs && r.randomSongs.song); });
+      var L = libs(), p = Object.assign({ size: size || 50 }, extra || {});
+      if (L && L.length > 1 && !(extra && extra.genre)) return API.ndSongs('random', 'ASC', 0, size || 50, {}).then(function (r) { return r.songs; });
+      if (L) p.musicFolderId = L[0];
+      return call('getRandomSongs', p).then(function (r) { return arr(r.randomSongs && r.randomSongs.song); });
     },
     scrobble: function (id, submission) {
       return call('scrobble', { id: id, submission: submission ? 'true' : 'false', time: Date.now() }).catch(function () {});
