@@ -282,7 +282,6 @@ var App = (function () {
       '<button class="tab f' + (npTab === 'lyrics' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="lyrics">Lyrics</button>' +
       '<button class="tab f' + (npTab === 'related' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="related">Related</button>' +
       '</div><div class="np-qbar" id="np-qbar" data-group="np-qbar"' + (npTab === 'queue' ? '' : ' hidden') + '><span class="muted" id="np-qcount"></span>' +
-      '<button class="pill f" tabindex="-1" data-act="q-shuffle">' + icon('shuffle') + 'Shuffle</button>' +
       '<button class="pill f" tabindex="-1" data-act="q-clear">' + icon('x') + 'Clear</button></div>' +
       '<div class="np-panel vscroll" id="np-panel"></div></div>';
     bindSlider(np.querySelector('#np-slider'));
@@ -522,11 +521,11 @@ var App = (function () {
   }
   function stopHero() { clearInterval(heroTimer); heroTimer = null; }
 
-  // Play / Shuffle on a genre page: up to 500 of the genre's tracks, in the Tracks tab's sort order
-  function genreSongs(shuffle) {
+  // Play on a genre page: up to 500 of the genre's tracks in the Tracks tab's sort order (a random 500 in shuffle mode)
+  function genreSongs() {
     var g = App.ctxGenre; if (!g || !g.id) return;
     var pr = Views.prefs('genre-tracks', {});
-    API.ndSongs(shuffle ? 'random' : pr.sort, pr.dir === 'desc' ? 'DESC' : 'ASC', 0, 500, { genre_id: g.id }).then(function (r) {
+    API.ndSongs(Player.shuffle ? 'random' : pr.sort, pr.dir === 'desc' ? 'DESC' : 'ASC', 0, 500, { genre_id: g.id }).then(function (r) {
       if (r.songs.length) Player.playList(r.songs, 0); else UI.toast('No tracks');
     }).catch(function (e) { UI.toast(e.message); });
   }
@@ -565,13 +564,11 @@ var App = (function () {
       go('folders', { id: f.id, name: f.name, trail: trail });
     },
     'folder-play': function () { var f = App.ctxFolder; if (f) withSongs('folder', f, function (s) { Player.playList(s, 0); }); },
-    'folder-shuffle': function () { var f = App.ctxFolder; if (f) withSongs('folder', f, function (s) { Player.playList(s, 0, { shuffle: true, random: true }); }); },
     'genre-tab': function (el) {
       var v = el.getAttribute('data-v');
       relist({ tab: v, sort: undefined, dir: undefined, view: undefined, filters: undefined }, 'genre-tab', '#view .tab[data-v="' + v + '"]');
     },
     'genre-play': function () { genreSongs(false); },
-    'genre-shuffle': function () { genreSongs(true); },
     'filter-open': function (el) { Filters.open(el.getAttribute('data-page')); },
     'fl-row': function (el) { Filters.rowAction(el); },
     'fl-done': function () { UI.closeOverlay(); },
@@ -604,7 +601,6 @@ var App = (function () {
     'star-song': function (el) { toggleStar(item(el), 'song', el); },
     'menu-song': function (el) { songMenu(item(el)); },
     'play-ctx': function () { if (App.ctxSongs && App.ctxSongs.length) Player.playList(App.ctxSongs, 0); },
-    'shuffle-ctx': function () { if (App.ctxSongs && App.ctxSongs.length) Player.playList(App.ctxSongs, 0, { shuffle: true, random: true }); },
     'star-album': function (el) { toggleStar(App.ctxItem, 'album', el); },
     'star-artist': function (el) { toggleStar(App.ctxItem, 'artist', el); },
     'next-ctx': function () { if (App.ctxSongs && App.ctxSongs.length) Player.playNext(App.ctxSongs); },
@@ -612,8 +608,6 @@ var App = (function () {
     'next-artist': function () { withSongs('artist', App.ctxItem, function (s) { Player.playNext(s); }); },
     'last-artist': function () { withSongs('artist', App.ctxItem, function (s) { Player.addToQueue(s); }); },
     'play-artist': function () { withSongs('artist', App.ctxItem, function (s) { Player.playList(s, 0); }); },
-    'shuffle-artist': function () { withSongs('artist', App.ctxItem, function (s) { Player.playList(s, 0, { shuffle: true, random: true }); }); },
-    'shuffle-all': function () { API.randomSongs(200).then(function (s) { Player.playList(s, 0); }); },
     'genre-radio': function (el) { API.randomSongs(200, { genre: el.getAttribute('data-v') }).then(function (s) { if (s.length) Player.playList(s, 0); }); },
     'fav-tab': function (el) {
       var v = el.getAttribute('data-v');
@@ -621,8 +615,15 @@ var App = (function () {
       relist({ tab: v, sort: undefined, dir: undefined, view: undefined, filters: undefined }, 'fav-tab', '#view .tab[data-v="' + v + '"]');
     },
     // favorite tracks (up to 500, newest favorites first), whichever Favorites tab is open
-    'play-favs': function () { favSongs('starredAt', function (s) { Player.playList(s, 0); }); },
-    'shuffle-favs': function () { favSongs('random', function (s) { Player.playList(s, 0, { shuffle: true, random: true }); }); },
+    'play-favs': function () { favSongs(Player.shuffle ? 'random' : 'starredAt', function (s) { Player.playList(s, 0); }); },
+    // Tracks > Play all: as sorted and filtered, up to 500 (a random 500 of them in shuffle mode)
+    'play-all-tracks': function () {
+      var pr = Views.prefs('tracks', {});
+      var fp = Object.assign(Filters.toParams('tracks', pr.filters), pr.sort === 'rating' ? { has_rating: 'true' } : {});
+      API.ndSongs(Player.shuffle ? 'random' : pr.sort, pr.dir === 'desc' ? 'DESC' : 'ASC', 0, 500, fp).then(function (r) {
+        if (r.songs.length) Player.playList(r.songs, 0); else UI.toast('No tracks');
+      }).catch(function (e) { UI.toast(e.message); });
+    },
     toggle: function () { Player.toggle(); },
     next: function () { Player.next(); },
     prev: function () { Player.prev(); },
@@ -659,7 +660,6 @@ var App = (function () {
     'q-go': function (el) { Player.go(+el.getAttribute('data-i')); },
     'q-remove': function (el) { Player.remove(+el.getAttribute('data-i')); },
     'q-clear': function () { Player.clearOthers(); },
-    'q-shuffle': function () { Player.shuffleUpcoming(); },
     set: function (el) {
       var k = el.getAttribute('data-k'), v = el.getAttribute('data-v');
       settings[k] = k === 'maxBitRate' ? +v : (k === 'scrobble' || k === 'showRadio') ? v === 'true' : v;

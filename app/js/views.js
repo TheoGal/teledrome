@@ -171,7 +171,6 @@ var Views = (function () {
       '<div class="dh-meta">' + (o.meta || '') + '</div></div></div></header>' +
       '<div class="actions" data-group="actions" data-restore>' +
       '<button class="play-btn f autofocus" tabindex="-1" data-act="' + o.playAct + '">' + icon('play') + '</button>' +
-      (o.shuffleAct ? '<button class="ib big f" tabindex="-1" data-act="' + o.shuffleAct + '">' + icon('shuffle') + '</button>' : '') +
       (o.starAct ? '<button class="ib big f fav' + (o.starred ? ' on' : '') + '" tabindex="-1" data-act="' + o.starAct + '">' + icon('heart') + '</button>' : '') +
       // what used to be in the ... menu, as buttons (the artist name above is already a link)
       (o.nextAct ? '<button class="pill f" tabindex="-1" data-act="' + o.nextAct + '">' + icon('list-start') + 'Play next</button>' : '') +
@@ -233,9 +232,10 @@ var Views = (function () {
     },
 
     tracks: function (p, ctx) {
-      var shuffleBtn = '<button class="pill f primary" tabindex="-1" data-act="shuffle-all">' + icon('shuffle') + 'Shuffle all</button>';
+      // Play all: the list as sorted and filtered (up to 500); in shuffle mode a random 500 from it
+      var playBtn = '<button class="pill f primary" tabindex="-1" data-act="play-all-tracks">' + icon('play') + 'Play all</button>';
       var pr = prefs('tracks', p);
-      setView('<div class="page">' + pageHead('Tracks', '', headActions(controls('tracks', pr) + shuffleBtn)) +
+      setView('<div class="page">' + pageHead('Tracks', '', headActions(controls('tracks', pr) + playBtn)) +
         '<div id="tracks-wrap">' + UI.loading() + '</div></div>');
       return trackList('tracks', pr, {}, ctx);
     },
@@ -270,7 +270,7 @@ var Views = (function () {
         '<button class="tab f' + (tab === 'albums' ? ' on' : '') + '" tabindex="-1" data-act="genre-tab" data-v="albums">Albums</button>' +
         '<button class="tab f' + (tab === 'tracks' ? ' on' : '') + '" tabindex="-1" data-act="genre-tab" data-v="tracks">Tracks</button></div>';
       var play = '<button class="pill f primary" tabindex="-1" data-act="genre-play">' + icon('play') + 'Play</button>' +
-        '<button class="ib big f" tabindex="-1" data-act="genre-shuffle">' + icon('shuffle') + '</button>';
+        '';
       setView('<div class="page">' + pageHead(p.name, '', headActions(controls(page, pr) + play), true) + tabs +
         '<div id="' + (tab === 'albums' ? 'albums-grid-wrap' : 'tracks-wrap') + '">' + UI.loading() + '</div></div>');
       return genreId(p.name).then(function (gid) {
@@ -289,7 +289,7 @@ var Views = (function () {
         if (!ctx.alive()) return;
         App.ctxFolder = p.id ? { id: p.id, name: p.name } : null;
         var acts = p.id ? headActions('<button class="pill f primary" tabindex="-1" data-act="folder-play">' + icon('play') + 'Play</button>' +
-          '<button class="ib big f" tabindex="-1" data-act="folder-shuffle">' + icon('shuffle') + '</button>') : '';
+          '') : '';
         var html = '';
         if (r.dirs.length) html += UI.collection('folder', r.dirs, 'folders', 'list');
         if (r.songs.length) html += '<section class="sec"><h2>Tracks</h2>' + UI.trackTable(r.songs) + '</section>';
@@ -315,7 +315,7 @@ var Views = (function () {
       var tab = p.tab || saved || 'albums'; if (['albums', 'artists', 'tracks'].indexOf(tab) < 0) tab = 'albums';
       var page = 'fav-' + tab, pr = prefs(page, p), fixed = { starred: 'true' };
       var play = '<button class="pill f primary" tabindex="-1" data-act="play-favs">' + icon('play') + 'Play tracks</button>' +
-        '<button class="ib big f" tabindex="-1" data-act="shuffle-favs">' + icon('shuffle') + '</button>';
+        '';
       var tabs = '<div class="tabs-row" data-group="fav-tabs" data-restore>' + [['albums', 'Albums'], ['artists', 'Artists'], ['tracks', 'Tracks']].map(function (t) {
         return '<button class="tab f' + (tab === t[0] ? ' on' : '') + '" tabindex="-1" data-act="fav-tab" data-v="' + t[0] + '">' + t[1] + '</button>';
       }).join('') + '</div>';
@@ -369,7 +369,7 @@ var Views = (function () {
         } else body = UI.trackTable(songs, { noAlbum: true, noCover: true, numbers: 'track', genre: true });
         setView('<div class="page detail">' + detailHeader({
           kind: a.releaseTypes && a.releaseTypes[0] ? a.releaseTypes[0] : 'Album', title: a.name, cover: a.coverArt || a.id, meta: meta,
-          playAct: 'play-ctx', shuffleAct: 'shuffle-ctx', nextAct: 'next-ctx', lastAct: 'last-ctx', starAct: 'star-album', starred: !!a.starred
+          playAct: 'play-ctx', nextAct: 'next-ctx', lastAct: 'last-ctx', starAct: 'star-album', starred: !!a.starred
         }) + '<div class="detail-body">' + body + '</div><div id="more-by"></div></div>');
         API.artist(a.artistId).then(function (ar) {
           if (!ctx.alive() || !ar) return;
@@ -394,7 +394,7 @@ var Views = (function () {
         }).join('') + (pl.comment ? '<div class="dh-desc">' + esc(pl.comment) + '</div>' : '');
         setView('<div class="page detail">' + detailHeader({
           kind: smartIds[pl.id] ? 'Smart playlist' : 'Playlist', title: pl.name, cover: pl.coverArt || pl.id, meta: meta,
-          playAct: 'play-ctx', shuffleAct: 'shuffle-ctx', nextAct: 'next-ctx', lastAct: 'last-ctx'
+          playAct: 'play-ctx', nextAct: 'next-ctx', lastAct: 'last-ctx'
         }) + '<div class="detail-body">' + (songs.length ? UI.trackTable(songs) : UI.empty('This playlist is empty')) + '</div></div>');
       });
     },
@@ -408,7 +408,7 @@ var Views = (function () {
         var meta = '<span>' + UI.plural(ar.albumCount || albums.length, 'album') + '</span>' + UI.rateBtn('artist', ar);
         setView('<div class="page detail">' + detailHeader({
           kind: 'Artist', title: ar.name, cover: ar.coverArt || ar.id, round: true, meta: meta + '<div class="dh-desc" id="bio"></div>',
-          playAct: 'play-artist', shuffleAct: 'shuffle-artist', nextAct: 'next-artist', lastAct: 'last-artist', starAct: 'star-artist', starred: !!ar.starred
+          playAct: 'play-artist', nextAct: 'next-artist', lastAct: 'last-artist', starAct: 'star-artist', starred: !!ar.starred
         }) + '<div class="detail-body"><div id="top-songs"></div>' +
           UI.row('Discography', 'album', albums, { key: 'disco' }) + '<div id="similar"></div></div></div>');
         API.topSongs(ar.name).then(function (top) {

@@ -78,22 +78,17 @@ var Player = (function () {
     emit('track', radio);
   }
 
-  function playList(songs, start, opts) {
+  // Play a whole list (Play buttons). Shuffle is only a mode (player bar): when it is on, the list plays in random
+  // order and switching it off goes back to the list's own order.
+  function playList(songs, start) {
     if (!songs || !songs.length) return;
-    opts = opts || {};
     queue = songs.slice();
     original = null;
     index = start || 0;
-    if (opts.shuffle) {
-      // a Shuffle button (album, artist, favorites...): play this list once in random order.
-      // It does not switch the player's shuffle mode on; that is only the shuffle button in the player bar.
-      queue = shuffleArr(queue);
-      index = 0;
-    } else if (shuffle) {
-      // keep shuffle mode on: shuffle the rest after the chosen track
+    if (shuffle) {
       original = queue.slice();
-      var chosen = queue.splice(index, 1)[0];
-      queue = [chosen].concat(shuffleArr(queue));
+      var chosen = start ? queue.splice(index, 1) : [];
+      queue = chosen.concat(shuffleArr(queue));
       index = 0;
     }
     errors = 0;
@@ -177,13 +172,6 @@ var Player = (function () {
     else { emit('queue'); persist(); }
   }
 
-  // Shuffle in the queue: mix up the tracks after the one playing now, once
-  function shuffleUpcoming() {
-    if (radio || index < 0 || index >= queue.length - 2) return;
-    queue = queue.slice(0, index + 1).concat(shuffleArr(queue.slice(index + 1)));
-    emit('queue'); persist();
-  }
-
   // Clear in the queue: keep only the track playing now (it keeps playing), drop everything before and after it
   function clearOthers() {
     var cur = queue[index];
@@ -230,7 +218,7 @@ var Player = (function () {
     playNow: playNow,
     playNext: function (songs) { insert(songs, true); UI.toast(songs.length > 1 ? songs.length + ' tracks will play next' : 'Playing next'); },
     addToQueue: function (songs) { insert(songs, false); UI.toast(songs.length > 1 ? songs.length + ' tracks added to queue' : 'Added to queue'); },
-    next: function () { next(false); }, prev: prev, toggle: toggle, go: go, remove: remove, clear: clear, clearOthers: clearOthers, shuffleUpcoming: shuffleUpcoming,
+    next: function () { next(false); }, prev: prev, toggle: toggle, go: go, remove: remove, clear: clear, clearOthers: clearOthers,
     play: function () { if (current() && audio.paused) toggle(); },
     pause: function () { audio.pause(); },
     stop: function () { audio.pause(); audio.currentTime = 0; },
