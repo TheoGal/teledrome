@@ -4,7 +4,7 @@ var THEMES = [
   { id: 'dark', name: 'Dark', accent: '#3574fc', c: { bg: '#111113', side: '#070708', surface: '#1b1b1e', surface2: '#252529', border: '#26262a', text: '#ececee', text2: '#a1a1aa', text3: '#6b6b73' } },
   { id: 'light', name: 'Light', light: true, accent: '#5e81ac', c: { bg: '#c8d0dc', side: '#bcc5d2', surface: '#b2bbc9', surface2: '#a4aebe', border: '#adb7c5', text: '#252b36', text2: '#3f4859', text3: '#646e82' } },
   { id: 'green', name: 'Green', accent: '#a3be8c', c: { bg: '#26332d', side: '#1f2a25', surface: '#2f3e37', surface2: '#3a4b43', border: '#2f3e37', text: '#e5eee8', text2: '#b0c1b6', text3: '#74867b' } },
-  { id: 'blue', name: 'Blue', accent: '#cba6f7', c: { bg: '#1e1e2e', side: '#181825', surface: '#313244', surface2: '#45475a', border: '#313244', text: '#cdd6f4', text2: '#a6adc8', text3: '#7f849c' } },
+  { id: 'blue', name: 'PurpleBlue', accent: '#cba6f7', c: { bg: '#1e1e2e', side: '#181825', surface: '#313244', surface2: '#45475a', border: '#313244', text: '#cdd6f4', text2: '#a6adc8', text3: '#7f849c' } },
   { id: 'greyblue', name: 'GreyBlue', accent: '#bd93f9', c: { bg: '#282a36', side: '#21222c', surface: '#343746', surface2: '#44475a', border: '#343746', text: '#f8f8f2', text2: '#b9bbd0', text3: '#6272a4' } }
 ];
 

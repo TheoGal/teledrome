@@ -120,9 +120,11 @@ var Nav = (function () {
     // left/right only moves to things on the same line
     if (dir === 'left' || dir === 'right') return run(true);
     // up/down: go to the nearest row in that direction, then the closest item on it
-    var rows = [], minMain = Infinity;
+    var rows = [], minMain = Infinity, curRow = cur.closest('.hscroll');
     list.forEach(function (el) {
       if (el === cur) return;
+      // never up / down within the same row of covers (the shorter View all tile would look 'above')
+      if (curRow && curRow.contains(el)) return;
       var r = el.getBoundingClientRect();
       if (score(cr, r, dir) === Infinity) return;
       var main = Math.max(0, dir === 'down' ? r.top - cr.bottom : cr.top - r.bottom);
@@ -176,25 +178,30 @@ var Nav = (function () {
     }
     if (!bestEl) return null;
     // entering another group: restore its remembered element
-    var g1 = groupOf(cur), g2 = groupOf(bestEl);
+    var g1 = groupOf(cur), g2 = groupOf(bestEl), vert = dir === 'up' || dir === 'down';
+    // rows of covers: moving up / down always lands on the row's first cover (row scrolled back to the start),
+    // and the row being left resets to its start too
+    if (vert && g2 && g1 !== g2 && g2.classList.contains('hscroll')) {
+      var first = list.filter(function (c) { return g2.contains(c) && !c.closest('.card-acts'); })[0];
+      if (first) { resetRow(g1); if (g2.scrollLeft) g2.scrollTo({ left: 0, behavior: 'auto' }); return first; }
+    }
+    if (vert && g1 && g1 !== g2) resetRow(g1);
     if (g2 && g1 !== g2) {
       var mem = groupMemory[g2.getAttribute('data-group')];
       if (mem && mem !== bestEl && g2.contains(mem) && visible(mem) && list.indexOf(mem) >= 0) {
         var preferMem = g2.hasAttribute('data-restore') || (dir === 'left' || dir === 'right') !== g2.classList.contains('hscroll');
         if (preferMem) return mem;
       }
-      // moving up / down into a row of covers for the first time: start at its first visible cover
-      if ((dir === 'up' || dir === 'down') && g2.classList.contains('hscroll')) {
-        var gr = g2.getBoundingClientRect(), first = null, fl = Infinity;
-        list.forEach(function (c) {
-          if (!g2.contains(c)) return;
-          var r = c.getBoundingClientRect();
-          if (r.left >= gr.left - 2 && r.left < fl) { fl = r.left; first = c; }
-        });
-        if (first) return first;
-      }
     }
     return bestEl;
+  }
+
+  function resetRow(g) {
+    if (!g || !g.classList.contains('hscroll') || !g.scrollLeft) return;
+    g.scrollTo({ left: 0, behavior: 'auto' });
+    // a smooth scroll still running can nudge it back: settle it once more unless focus came back meanwhile
+    setTimeout(function () { if (!g.contains(document.activeElement)) g.scrollLeft = 0; }, 450);
+    delete groupMemory[g.getAttribute('data-group')];
   }
 
   function move(dir) {
