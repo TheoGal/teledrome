@@ -6,7 +6,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1920,'height':1080})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(APP_URL)
-        await pg.evaluate("localStorage.clear();localStorage.setItem('teledrome.auth', JSON.stringify({server:'http://localhost:4533',user:'ted',pass:'pw'}))")
+        await pg.evaluate("localStorage.clear();localStorage.setItem('teledrome.accounts', JSON.stringify([{id:'t1',server:'http://localhost:4533',user:'ted',pass:'pw'}]));localStorage.setItem('teledrome.current', JSON.stringify('t1'))")
         await pg.reload(); await pg.wait_for_timeout(1500)
         cur = "(()=>{const a=document.activeElement;return a===document.body?'NOTHING':(a.dataset.i!=null?(a.dataset.act+' #'+a.dataset.i):(a.dataset.act||a.id||a.tagName)+(a.dataset.v?' '+a.dataset.v:''))})()"
         ptr = lambda v: pg.evaluate(f"document.dispatchEvent(new CustomEvent('cursorStateChange',{{detail:{{visibility:{v}}}}}))")

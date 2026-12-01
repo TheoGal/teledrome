@@ -166,7 +166,10 @@ var Nav = (function () {
     if (!cur || list.indexOf(cur) < 0) return list[0];
     var reg = regionOf(cur), pool = list;
     if (reg) pool = list.filter(function (el) { return regionOf(el) === reg; });
-    var bestEl = pick(cur, pool, dir);
+    // columns (data-col, e.g. Now playing's left and right halves): Up / Down stay inside the column when they can
+    var col = cur.closest('[data-col]');
+    var bestEl = (col && (dir === 'up' || dir === 'down')) ? pick(cur, pool.filter(function (el) { return col.contains(el); }), dir) : null;
+    if (!bestEl) bestEl = pick(cur, pool, dir);
     if (!bestEl && reg) {
       var target = REGION_MOVES[reg] && REGION_MOVES[reg][dir];
       return target ? enterRegion(target, cur, dir, list) : null;

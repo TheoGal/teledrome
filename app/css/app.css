@@ -488,6 +488,9 @@ body.radio-on #pb-d { color: var(--primary); font-weight: 700; letter-spacing: 1
 .tab .tab-n { opacity: .6; font-weight: 500; margin-left: 4px; }
 
 /* rows: View all tile, pointer arrows */
+/* the tile is a button: keep its square at the top, level with the covers (they have titles under them) */
+.more-tile { display: flex; flex-direction: column; justify-content: flex-start; align-self: flex-start; text-align: left; }
+.more-tile .more-art { width: 100%; }
 .more-art { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: var(--surface); color: var(--text-2); font-weight: 700; font-size: 21px; }
 .more-art .ic { font-size: 46px; }
 .more-tile:focus .more-art { color: var(--text); }
@@ -508,3 +511,8 @@ body.pointer .hs-wrap:hover .hs-arrow.can { display: flex; }
 .np-qbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .np-qbar .muted { margin-right: auto; font-size: 19px; }
 .np-qbar[hidden] { display: none; }
+
+/* Now playing: Back button, same place and look as on album / artist pages */
+.np-back { position: absolute; top: 34px; left: 48px; z-index: 3; }
+.np-back .back { background: rgba(0, 0, 0, .35); color: #fff; }
+.np-back .back .ic { font-size: 34px; }

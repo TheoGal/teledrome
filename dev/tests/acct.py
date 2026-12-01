@@ -6,10 +6,9 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1920,'height':1080})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(APP_URL)
-        # old single-login storage + old queue key: must migrate
-        await pg.evaluate("localStorage.clear();localStorage.setItem('teledrome.auth', JSON.stringify({server:'http://localhost:4533',user:'ted',pass:'pw'}));localStorage.setItem('teledrome.queue', JSON.stringify({queue:[{id:'s1',title:'Old queue song',artist:'x',duration:100}],index:0,time:0}))")
+        await pg.evaluate("localStorage.clear();localStorage.setItem('teledrome.accounts', JSON.stringify([{id:'t1',server:'http://localhost:4533',user:'ted',pass:'pw'}]));localStorage.setItem('teledrome.current', JSON.stringify('t1'));localStorage.setItem('teledrome.queue.t1', JSON.stringify({queue:[{id:'s1',title:'Saved queue song',artist:'x',duration:100}],index:0,time:0}))")
         await pg.reload(); await pg.wait_for_timeout(1500)
-        print('migrated:', await pg.evaluate("JSON.stringify(API.accounts().map(a=>a.user))+' cur '+API.cfg.user+' | queue: '+(Player.current&&Player.current.title)+' | old keys gone: '+(!localStorage.getItem('teledrome.auth')&&!localStorage.getItem('teledrome.queue'))"))
+        print('start:', await pg.evaluate("API.cfg.user+' | queue: '+(Player.current&&Player.current.title)"))
         await pg.evaluate("document.querySelector('.nav-item[data-v=settings]').click()"); await pg.wait_for_timeout(1200)
         await pg.screenshot(path='/tmp/teledrome-shots/acct1.png')
         print('libraries section:', await pg.evaluate("(document.querySelector('#set-libs')||{}).innerText||'hidden'").__await__() if False else await pg.evaluate("document.querySelector('#set-libs').hidden?'hidden':document.querySelector('#set-libs').innerText.replace(/\\n/g,' | ')"))

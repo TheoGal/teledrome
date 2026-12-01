@@ -9,7 +9,7 @@ async def main():
         pg = await b.new_page(viewport={'width':1920,'height':1080})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(APP_URL)
-        await pg.evaluate("localStorage.clear();localStorage.setItem('teledrome.auth', JSON.stringify({server:'http://localhost:4533',user:'ted',pass:'pw'}))")
+        await pg.evaluate("localStorage.clear();localStorage.setItem('teledrome.accounts', JSON.stringify([{id:'t1',server:'http://localhost:4533',user:'ted',pass:'pw'}]));localStorage.setItem('teledrome.current', JSON.stringify('t1'))")
         await pg.reload(); await pg.wait_for_timeout(1500)
         names = "[...document.querySelectorAll('#view .card-title, #view .ir .t1, #view .tr .t1, #view .g-name')].slice(0,3).map(e=>e.textContent.trim()).join(', ')"
         btns = "[...document.querySelectorAll('.head-actions .pill')].map(e=>e.textContent.trim()).join(' | ')"

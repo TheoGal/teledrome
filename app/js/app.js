@@ -261,7 +261,7 @@ var App = (function () {
     if (npTab === 'stations') npTab = 'queue';
     np.innerHTML =
       '<div class="np-bg" style="background-image:url(\'' + esc(API.coverUrl(s.coverArt || s.albumId, 100)) + '\')"></div><div class="np-shade"></div>' +
-      '<div class="np-left">' + UI.img(s.coverArt || s.albumId, 800, 'np-art') +
+      '<div class="np-left" data-col><div class="np-back" data-group="np-back"><button class="ib back f" tabindex="-1" data-act="close-overlay" title="Back">' + icon('chevron-left') + '</button></div>' + UI.img(s.coverArt || s.albumId, 800, 'np-art') +
       '<div class="np-meta"><div class="np-title">' + esc(s.title) + '</div>' +
       '<div class="np-sub"><button class="meta-link f" tabindex="-1" data-act="np-artist">' + esc(s.artist || '') + '</button>' +
       (s.album ? '<span class="dot">•</span><button class="meta-link f" tabindex="-1" data-act="np-album">' + esc(s.album) + '</button>' : '') +
@@ -277,7 +277,7 @@ var App = (function () {
       '<button class="ib big f np-repeat' + (Player.repeat !== 'off' ? ' on' : '') + '" tabindex="-1" data-act="repeat">' + icon(Player.repeat === 'one' ? 'repeat-1' : 'repeat') + '</button>' +
       '<button class="ib big f fav' + (s.starred ? ' on' : '') + '" tabindex="-1" data-act="star-current">' + icon('heart') + '</button>' +
       '</div></div>' +
-      '<div class="np-right"><div class="np-tabs" data-group="np-tabs" data-restore>' +
+      '<div class="np-right" data-col><div class="np-tabs" data-group="np-tabs" data-restore>' +
       '<button class="tab f' + (npTab === 'queue' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="queue">Up next</button>' +
       '<button class="tab f' + (npTab === 'lyrics' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="lyrics">Lyrics</button>' +
       '<button class="tab f' + (npTab === 'related' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="related">Related</button>' +
@@ -292,13 +292,13 @@ var App = (function () {
   // Now playing for an internet radio station: name, play / pause, and the other stations to switch to
   function renderRadioNP(np, s, first, focusAct) {
     np.innerHTML = '<div class="np-shade"></div>' +
-      '<div class="np-left"><div class="ph np-art fold">' + icon('radio') + '</div>' +
+      '<div class="np-left" data-col><div class="np-back" data-group="np-back"><button class="ib back f" tabindex="-1" data-act="close-overlay" title="Back">' + icon('chevron-left') + '</button></div><div class="ph np-art fold">' + icon('radio') + '</div>' +
       '<div class="np-meta"><div class="np-title">' + esc(s.title) + '</div>' +
       '<div class="np-sub"><span>Internet radio</span>' + (s.homePageUrl ? '<span class="dot">•</span><span>' + esc(s.homePageUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) + '</span>' : '') + '</div></div>' +
       '<div class="np-ctl" data-group="np-ctl" data-restore><span class="live-badge">LIVE</span>' +
       '<button class="np-play f" tabindex="-1" data-act="toggle">' + icon(Player.paused ? 'play' : 'pause') + '</button></div></div>' +
       // Stations to switch to, and the music queue (kept while the radio plays; picking a track there resumes it)
-      '<div class="np-right"><div class="np-tabs" data-group="np-tabs" data-restore>' +
+      '<div class="np-right" data-col><div class="np-tabs" data-group="np-tabs" data-restore>' +
       '<button class="tab f' + (npTab !== 'queue' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="stations">Stations</button>' +
       '<button class="tab f' + (npTab === 'queue' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="queue">Up next</button></div>' +
       '<div class="np-qbar" id="np-qbar" data-group="np-qbar" hidden><span class="muted" id="np-qcount"></span>' +

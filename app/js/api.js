@@ -10,16 +10,7 @@ var API = (function () {
   function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function accountId(c) { return md5(String(c.server).toLowerCase() + '|' + String(c.user).toLowerCase()).slice(0, 10); }
   function accounts() { return lsGet('teledrome.accounts', []); }
-  function migrate() {
-    var old = lsGet('teledrome.auth', null);
-    if (!old || !old.server || accounts().length) return;
-    old.id = accountId(old);
-    lsSet('teledrome.accounts', [old]); lsSet('teledrome.current', old.id);
-    try { var q = localStorage.getItem('teledrome.queue'); if (q) localStorage.setItem('teledrome.queue.' + old.id, q); } catch (e) {}
-    lsSet('teledrome.auth', null); lsSet('teledrome.queue', null);
-  }
   function load() {
-    migrate();
     var list = accounts(), cur = lsGet('teledrome.current', null);
     cfg = list.filter(function (a) { return a.id === cur; })[0] || list[0] || null;
     libSel = cfg ? lsGet('teledrome.libs.' + cfg.id, null) : null;

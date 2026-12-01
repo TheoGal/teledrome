@@ -10,7 +10,7 @@ async def main():
         pg.on('console', lambda m: errs.append(m.type+': '+m.text) if m.type in ('error',) else None)
         pg.on('pageerror', lambda e: errs.append('PAGEERROR '+str(e)))
         await pg.goto(APP_URL)
-        await pg.evaluate("localStorage.setItem('teledrome.auth', JSON.stringify({server:'http://localhost:4533',user:'ted',pass:'pw'}))")
+        await pg.evaluate("localStorage.setItem('teledrome.accounts', JSON.stringify([{id:'t1',server:'http://localhost:4533',user:'ted',pass:'pw'}]));localStorage.setItem('teledrome.current', JSON.stringify('t1'))")
         await pg.reload(); await pg.wait_for_timeout(1500)
         async def key(k, n=1):
             for _ in range(n):

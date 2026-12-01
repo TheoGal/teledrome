@@ -30,7 +30,7 @@ var Player = (function () {
       try {
         localStorage.setItem(queueKey(), JSON.stringify({
           queue: queue.slice(0, 2000), index: index, time: audio.currentTime || 0,
-          shuffle: shuffle, repeat: repeat, original: original ? original.slice(0, 2000) : null, v2: true
+          shuffle: shuffle, repeat: repeat, original: original ? original.slice(0, 2000) : null
         }));
       } catch (e) {}
     }, 500);
@@ -42,8 +42,6 @@ var Player = (function () {
       if (!s || !s.queue || !s.queue.length) return;
       queue = s.queue; index = Math.min(s.index || 0, queue.length - 1);
       shuffle = !!s.shuffle; repeat = s.repeat || 'off'; original = s.original || null;
-      // older builds switched shuffle mode on with every Shuffle button: start once with it off (queue order kept)
-      if (!s.v2) { shuffle = false; original = null; }
       load(false, s.time || 0);
     } catch (e) {}
   }

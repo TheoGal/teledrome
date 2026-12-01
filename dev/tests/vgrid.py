@@ -9,7 +9,7 @@ async def main():
         pg = await b.new_page(viewport={'width':1920,'height':1080})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None)
         await pg.goto(APP_URL)
-        await pg.evaluate("localStorage.clear();localStorage.setItem('teledrome.auth', JSON.stringify({server:'http://localhost:4533',user:'ted',pass:'pw'}))")
+        await pg.evaluate("localStorage.clear();localStorage.setItem('teledrome.accounts', JSON.stringify([{id:'t1',server:'http://localhost:4533',user:'ted',pass:'pw'}]));localStorage.setItem('teledrome.current', JSON.stringify('t1'))")
         await pg.reload(); await pg.wait_for_timeout(1500)
         st = "(()=>{const g=document.querySelector('#view .grid[data-virtual]');if(!g)return 'no virtual grid';return 'loaded '+UI.list(g.dataset.list).length+', cards in page '+g.children.length+', window '+g._v.first+'-'+g._v.last+', cols '+(g._m&&g._m.cols)+', rowH '+(g._m&&g._m.rowH)})()"
         await pg.evaluate("document.querySelector('.nav-item[data-v=albums]').click()"); await pg.wait_for_timeout(1300)
