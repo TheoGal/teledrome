@@ -130,6 +130,7 @@ Default sidebar order: Home, Search, Favorites, Albums, Artists, Tracks, Genres,
 - **Virtual rendering** for big lists and all paged grids/lists: fixed row heights (track rows 76px, item rows 84px; grid row height measured), spacer elements (`.v-pad`) or padding, only visible rows + buffer drawn (tables BUFFER 14, grids 2 rows), incremental edge updates so the focused row is never replaced, focused row always kept in range. `VIRTUAL_MIN` = 120 for non-paged lists.
 - **Focus style (Ted's rule):** buttons keep their own background when focused and get the accent ring (`--focus`, accent = `--primary`) plus a slight zoom. Accent-filled buttons (Play pills, round play buttons, selected chips) turn plain (`--surface-2`) while focused, so nothing is ever "filled yellow because focused". Exceptions with their own look: sidebar items, cards (frame), track/item rows (band), menu and filter-panel rows.
 - **Rows (Home, artist page...):** "View all" is only a last tile at the end of the row (no header link, Ted removed it); the tile's square is top-aligned with the covers. Up/Down into a row lands on its first visible cover (or the remembered one). With the pointer, arrows appear at the row ends where it can scroll: hover keeps scrolling, click jumps ~80% of a screen. No screen-edge scrolling (sidebar/player bar sit on the edges; the remote wheel scrolls vertically).
+- **Active shuffle / repeat** buttons (player bar, Now playing) are filled with the accent so they stand out; plain while focused like every filled button.
 - **Cards:** focus = frame + slight scale, no play icon. With the pointer on a card: dimmed cover with three round icon buttons (48/76/48px, fixed size, never squeezed): Add next (left), Play (middle), Add to end of queue (right). Clicking elsewhere on the card opens its page.
 - **Ratings:** 5 stars via `setRating`; stars drawn with CSS masks. Shown in track tables, album/artist list rows, detail pages, Now playing. In lists the stars are a focusable button: OK opens the rating picker (Left/Right change, OK saves); pointer click on a star rates directly, clicking the current rating clears it.
 - Track table extra column (`c-x`, 300px): rate button, heart, ⋯ menu. Spacing: grid gap 36px/28px, row main padding-right 36px.
@@ -137,11 +138,11 @@ Default sidebar order: Home, Search, Favorites, Albums, Artists, Tracks, Genres,
 
 ## 9. Themes
 
-Six built-ins, CSS variables, optional accent override (Blue, Violet, Pink, Orange, Green, Cyan):
+Six built-ins, CSS variables, optional accent override (Blue, Violet, Pink, Orange, Green, Cyan, White). In every theme the accent (the theme's own or the override) is the fill of filled buttons (Play, selected chips, active shuffle/repeat): `--fill` = `--primary`, text on it computed from luminance.
 
 | id | Name | Base | Accent |
 |---|---|---|---|
-| default | Default (formerly "Default") | Gruvbox dark backgrounds, white text (`#fff`, secondary 70% / 45% white, like Now playing), fill `#fabd2f` | `#fabd2f` |
+| default | Default (formerly "Plexy") | Gruvbox dark backgrounds, white text (`#fff`, secondary 70% / 45% white, like Now playing) | `#fabd2f` |
 | dark | Dark | near black | `#3574fc` |
 | light | Light | dark-ish Nord blue-gray (Ted wanted it darker twice) | `#5e81ac` |
 | green | Green | dark green ("Green b") | `#a3be8c` |
