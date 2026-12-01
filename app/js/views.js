@@ -36,7 +36,11 @@ var Views = (function () {
   };
   SORTS['genre-albums'] = SORTS.albums;
   SORTS['genre-tracks'] = SORTS.tracks;
-  var GRID_PAGES = { albums: 1, artists: 1, playlists: 1, genres: 1, 'genre-albums': 1 };
+  // Favorites tabs: the normal lists with "favorites only" fixed on; default sort = most recently favorited
+  SORTS['fav-albums'] = [['starred_at', 'Recently favorited', 'desc']].concat(SORTS.albums);
+  SORTS['fav-artists'] = [['favorited', 'Recently favorited', 'desc']].concat(SORTS.artists);
+  SORTS['fav-tracks'] = [['starredAt', 'Recently favorited', 'desc']].concat(SORTS.tracks);
+  var GRID_PAGES = { albums: 1, artists: 1, playlists: 1, genres: 1, 'genre-albums': 1, 'fav-albums': 1, 'fav-artists': 1 };
 
   // per page: { sort, dir, view }, kept between launches
   function prefsAll() { try { return JSON.parse(localStorage.getItem('teledrome.sorts') || '{}'); } catch (e) { return {}; } }
@@ -89,17 +93,20 @@ var Views = (function () {
   }
   /* Artists: paged, sorted and filtered by Navidrome, like albums. The Role filter picks which credits count
      (Album Artists by default, All = no role filter); album counts follow the role. */
-  var ARTIST_SORT = { name: 'name', albums: 'album_count', random: 'random' };
-  function artistList(pr, ctx) {
+  var ARTIST_SORT = { name: 'name', albums: 'album_count', random: 'random', favorited: 'starred_at' };
+  // page 'artists' or 'fav-artists'; on Favorites the default role ('') is All instead of Album Artists
+  function artistList(pr, ctx, page, fixed) {
+    page = page || 'artists';
     var order = pr.dir === 'desc' ? 'DESC' : 'ASC', pos = 0, sort = ARTIST_SORT[pr.sort] || 'name';
     var role = (pr.filters && pr.filters.role) || '';
-    var params = Filters.toParams('artists', pr.filters);
-    if (!role) params.role = 'albumartist'; else if (role === 'all') delete params.role;
+    var params = Object.assign(Filters.toParams(page, pr.filters), fixed || {});
+    if (!role) { if (page === 'artists') params.role = 'albumartist'; else delete params.role; }
+    else if (role === 'all') delete params.role;
     function load(start) { return API.ndArtists(sort, order, start, start + PAGE, params); }
     return load(0).then(function (r) {
       if (!ctx.alive()) return;
       pos = r.artists.length;
-      if (r.total != null) setSub(UI.plural(r.total, 'artist') + ' • ' + esc(Filters.label('artists', 'role', role)));
+      if (r.total != null) setSub(UI.plural(r.total, 'artist') + ' • ' + esc(Filters.label(page, 'role', role)));
       $('#artists-wrap').innerHTML = pos ? UI.collection('artist', r.artists, 'artists', pr.view, { virtual: true }) : noneMsg(pr, 'artists');
       var g = $('#artists');
       if (g && pr.sort !== 'random' && pos === PAGE) infinite(g, function () {
@@ -118,7 +125,7 @@ var Views = (function () {
       if (!ctx.alive()) return;
       pos = r.songs.length;
       if (r.total != null) setSub(UI.plural(r.total, 'track'));
-      $('#tracks-wrap').innerHTML = r.songs.length ? UI.trackTable(r.songs, { genre: page === 'tracks', virtual: true }) : noneMsg(pr, 'tracks');
+      $('#tracks-wrap').innerHTML = r.songs.length ? UI.trackTable(r.songs, { genre: page === 'tracks' || page === 'fav-tracks', virtual: true }) : noneMsg(pr, 'tracks');
       var t = $('#tracks-wrap .tt');
       if (t && r.songs.length === FIRST) infinite(t, function () {
         return API.ndSongs(pr.sort, order, pos, pos + N, fp).then(function (m) {
@@ -290,30 +297,19 @@ var Views = (function () {
       });
     },
 
+    // Favorites: the Albums / Artists / Tracks lists with "favorites only" fixed on, one tab at a time
     favorites: function (p, ctx) {
-      function lsTab() { try { return localStorage.getItem('teledrome.favtab'); } catch (e) { return null; } }
-      setView('<div class="page">' + pageHead('Favorites') + UI.loading() + '</div>');
-      return API.starred().then(function (s) {
-        if (!ctx.alive()) return;
-        // one list at a time, picked with the tabs (remembered between visits)
-        var tab = p.tab || lsTab() || 'albums';
-        var html = pageHead('Favorites', '',
-          s.songs.length ? '<div class="head-actions" data-group="head-actions"><button class="pill f primary" tabindex="-1" data-act="play-favs">' + icon('play') + 'Play tracks</button><button class="pill f" tabindex="-1" data-act="shuffle-favs">' + icon('shuffle') + 'Shuffle</button></div>' : '');
-        html += '<div class="tabs-row" data-group="fav-tabs" data-restore>' + [['albums', 'Albums', s.albums], ['artists', 'Artists', s.artists], ['tracks', 'Tracks', s.songs]].map(function (t) {
-          return '<button class="tab f' + (tab === t[0] ? ' on' : '') + '" tabindex="-1" data-act="fav-tab" data-v="' + t[0] + '">' + t[1] + ' <span class="tab-n">' + t[2].length + '</span></button>';
-        }).join('');
-        // Albums and Artists: Grid / List, remembered per tab like the other pages
-        var vpage = 'fav-' + tab, view = p.view || (prefsAll()[vpage] || {}).view || 'grid';
-        if (tab !== 'tracks') html += '<button class="pill f tabs-end" tabindex="-1" data-act="view-toggle" data-page="' + vpage + '" data-v="' + view + '">' +
-          icon(view === 'list' ? 'list' : 'layout-grid') + (view === 'list' ? 'List' : 'Grid') + '</button>';
-        html += '</div>';
-        var list = tab === 'artists' ? s.artists : tab === 'tracks' ? s.songs : s.albums;
-        if (!list.length) html += UI.empty('No favorite ' + tab + ' yet. Use the heart button to add some.');
-        else if (tab === 'tracks') html += UI.trackTable(s.songs);
-        else html += UI.collection(tab === 'artists' ? 'artist' : 'album', list, 'fav-' + tab, view, { virtual: true });
-        App.favSongs = s.songs;
-        setView('<div class="page">' + html + '</div>');
-      });
+      var saved; try { saved = localStorage.getItem('teledrome.favtab'); } catch (e) {}
+      var tab = p.tab || saved || 'albums'; if (['albums', 'artists', 'tracks'].indexOf(tab) < 0) tab = 'albums';
+      var page = 'fav-' + tab, pr = prefs(page, p), fixed = { starred: 'true' };
+      var play = '<button class="pill f primary" tabindex="-1" data-act="play-favs">' + icon('play') + 'Play tracks</button>' +
+        '<button class="ib big f" tabindex="-1" data-act="shuffle-favs">' + icon('shuffle') + '</button>';
+      var tabs = '<div class="tabs-row" data-group="fav-tabs" data-restore>' + [['albums', 'Albums'], ['artists', 'Artists'], ['tracks', 'Tracks']].map(function (t) {
+        return '<button class="tab f' + (tab === t[0] ? ' on' : '') + '" tabindex="-1" data-act="fav-tab" data-v="' + t[0] + '">' + t[1] + '</button>';
+      }).join('') + '</div>';
+      var wrap = tab === 'albums' ? 'albums-grid-wrap' : tab === 'artists' ? 'artists-wrap' : 'tracks-wrap';
+      setView('<div class="page">' + pageHead('Favorites', '', headActions(controls(page, pr) + play)) + tabs + '<div id="' + wrap + '">' + UI.loading() + '</div></div>');
+      return tab === 'albums' ? albumList(page, pr, fixed, ctx) : tab === 'artists' ? artistList(pr, ctx, page, fixed) : trackList(page, pr, fixed, ctx);
     },
 
     search: function (p, ctx) {

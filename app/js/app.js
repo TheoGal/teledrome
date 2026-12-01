@@ -79,6 +79,11 @@ var App = (function () {
     });
   }
 
+  function favSongs(sort, fn) {
+    API.ndSongs(sort, sort === 'random' ? 'ASC' : 'DESC', 0, 500, { starred: 'true' }).then(function (r) {
+      if (r.songs.length) fn(r.songs); else UI.toast('No favorite tracks yet');
+    }).catch(function () { UI.toast('Could not load favorite tracks'); });
+  }
   function cardSongs(btn, fn) {
     var card = btn.closest('.card'), obj = card && item(card);
     if (obj) withSongs(card.getAttribute('data-play'), obj, fn);
@@ -584,10 +589,11 @@ var App = (function () {
     'fav-tab': function (el) {
       var v = el.getAttribute('data-v');
       try { localStorage.setItem('teledrome.favtab', v); } catch (e) {}
-      relist({ tab: v, view: undefined }, 'fav-tab', '#view .tab[data-v="' + v + '"]');
+      relist({ tab: v, sort: undefined, dir: undefined, view: undefined, filters: undefined }, 'fav-tab', '#view .tab[data-v="' + v + '"]');
     },
-    'play-favs': function () { Player.playList(App.favSongs || [], 0); },
-    'shuffle-favs': function () { Player.playList(App.favSongs || [], 0, { shuffle: true, random: true }); },
+    // favorite tracks (up to 500, newest favorites first), whichever Favorites tab is open
+    'play-favs': function () { favSongs('starredAt', function (s) { Player.playList(s, 0); }); },
+    'shuffle-favs': function () { favSongs('random', function (s) { Player.playList(s, 0, { shuffle: true, random: true }); }); },
     toggle: function () { Player.toggle(); },
     next: function () { Player.next(); },
     prev: function () { Player.prev(); },

@@ -8,7 +8,7 @@ async def main():
         await pg.goto(APP_URL)
         await pg.evaluate("localStorage.clear();localStorage.setItem('teledrome.auth', JSON.stringify({server:'http://localhost:4533',user:'ted',pass:'pw'}))")
         await pg.reload(); await pg.wait_for_timeout(1500)
-        st = "[...document.querySelectorAll('#view .tab')].map(t=>(t.classList.contains('on')?'*':'')+t.textContent).join(' | ')+' || cards '+document.querySelectorAll('#view .card').length+', rows '+document.querySelectorAll('#view .tr').length+' | focus '+(document.activeElement.dataset.act||'')+' '+(document.activeElement.dataset.v||'')"
+        st = "[...document.querySelectorAll('#view .tab')].map(t=>(t.classList.contains('on')?'*':'')+t.textContent).join(' | ')+' || '+document.querySelector('.page-sub').textContent+' | '+[...document.querySelectorAll('#view .head-actions .pill')].map(b=>b.textContent.trim()).join(',')+' || cards '+document.querySelectorAll('#view .card').length+', rows '+document.querySelectorAll('#view .tr').length+' | focus '+(document.activeElement.dataset.act||'')+' '+(document.activeElement.dataset.v||'')"
         await pg.evaluate("document.querySelector('.nav-item[data-v=favorites]').click()"); await pg.wait_for_timeout(1200)
         print('open:', await pg.evaluate(st))
         await pg.evaluate("Nav.focus(document.querySelector('#view .tab[data-v=tracks]'))"); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(900)
