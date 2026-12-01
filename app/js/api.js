@@ -173,7 +173,7 @@ var API = (function () {
     });
   }
 
-  var LIB_SCOPED = { album: 1, song: 1, artist: 1, tag: 1 };
+  var LIB_SCOPED = { album: 1, song: 1, artist: 1, tag: 1, genre: 1 };
   function ndGet(path, params, retried) {
     if (LIB_SCOPED[path] && libs() && !(params && params.library_id)) params = Object.assign({ library_id: libs() }, params);
     var ok = !retried && !(params && params._sort === 'random');
@@ -252,6 +252,14 @@ var API = (function () {
       });
     },
     // lists for the filter pickers
+    // Genres page: genres are tags in Navidrome; /api/tag gives album and song counts for the picked libraries
+    // (/api/genre has no counts, Subsonic getGenres ignores libraries)
+    genreList: function () {
+      return ndGet('tag', { tag_name: 'genre', _sort: 'name', _order: 'ASC', _start: 0, _end: 5000 }).then(function (r) {
+        return (r.data || []).filter(function (t) { return t.tagName === 'genre' && (t.songCount || t.albumCount); })
+          .map(function (t) { return { id: t.id, name: t.tagValue, albumCount: t.albumCount || 0, songCount: t.songCount || 0 }; });
+      });
+    },
     ndGenres: function () { return ndGet('genre', { _sort: 'name', _order: 'ASC', _start: 0, _end: 2000 }).then(function (r) { return r.data || []; }); },
     ndTags: function () { return ndGet('tag', { _sort: 'name', _order: 'ASC', _start: 0, _end: 20000 }).then(function (r) { return r.data || []; }); },
     ndArtistSearch: function (q) {

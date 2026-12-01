@@ -59,7 +59,7 @@ async def main():
         print('back up:', await pg.evaluate(sub))
         await pg.evaluate("document.querySelector('[data-act=folder-play]').click()"); await pg.wait_for_timeout(1500)
         print('folder play (recursive):', await pg.evaluate("Player.queue.length"))
-        await pg.evaluate("document.querySelectorAll('#view .ir-main')[1].focus()"); await key(pg, 405); await pg.wait_for_timeout(1200)
+        await pg.evaluate("document.querySelectorAll('#view .ir-main')[0].focus()"); await key(pg, 405); await pg.wait_for_timeout(1200)
         print('yellow on folder:', await pg.evaluate("document.querySelector('#toast').textContent"))
         print(errs or 'no errors')
         await b.close()

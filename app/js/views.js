@@ -237,7 +237,7 @@ var Views = (function () {
     genres: function (p, ctx) {
       var pr = prefs('genres', p);
       setView('<div class="page">' + pageHead('Genres', '', headActions(controls('genres', pr))) + UI.loading() + '</div>');
-      return API.genres().then(function (list) {
+      return API.genreList().then(function (list) {
         if (!ctx.alive()) return;
         sortItems(list, pr, pr.sort === 'albums' ? function (g) { return g.albumCount; } : function (g) { return g.songCount; });
         setView('<div class="page">' + pageHead('Genres', UI.plural(list.length, 'genre'), headActions(controls('genres', pr))) +

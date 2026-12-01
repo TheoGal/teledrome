@@ -54,8 +54,10 @@ http.createServer((req,res)=>{const u=url.parse(req.url,true),q=u.query,ep=u.pat
    if(k==='random')l.sort(()=>Math.random()-.5);else if(key)l.sort((a,b)=>{const x=key(a),y=key(b);return (x>y?1:x<y?-1:0)*(q._order==='DESC'?-1:1)});else if(k){res.writeHead(400,CORS);return res.end()}
    return nd(res,l.slice(st,en).map(a=>({id:a.id,name:a.name,albumArtist:a.artist,albumArtistId:a.artistId,maxYear:a.year,songCount:a.songCount,duration:a.duration,genre:a.genre,starred:!!a.starred,rating:a.userRating})),l.length)}
   if(r==='playlist')return nd(res,playlists.map(p=>({id:p.id,name:p.name,starred:p.starred,rules:p.id==='pl3'?{all:[{is:{loved:true}}]}:null})),playlists.length);
-  if(r==='genre')return nd(res,genres.map(g=>({id:gid(g),name:g})),genres.length);
-  if(r==='tag'){const t=genres.map(g=>({id:gid(g),tagName:'genre',tagValue:g})).concat(moods.map(m=>({id:tid(m),tagName:'mood',tagValue:m})));return nd(res,t,t.length)}
+  if(r==='genre'){const g=genres.filter(g=>albums.some(a=>a.genre===g&&inLib(a,q.library_id)));return nd(res,g.map(g=>({id:gid(g),name:g})),g.length)}
+  if(r==='tag'){const cnt=g=>({albumCount:albums.filter(a=>a.genre===g&&inLib(a,q.library_id)).length,songCount:songs.filter(s=>s.genre===g&&inLib(s,q.library_id)).length});
+   let t=genres.map(g=>Object.assign({id:gid(g),tagName:'genre',tagValue:g},cnt(g))).filter(x=>x.albumCount).concat(moods.map(m=>({id:tid(m),tagName:'mood',tagValue:m})));
+   if(q.tag_name)t=t.filter(x=>x.tagName.startsWith(q.tag_name));return nd(res,t,t.length)}
   if(r==='artist'){artistLog.push(req.url);const n=(q.name||'').toLowerCase();const roleOk=a=>!q.role||q.role==='artist'||(q.role==='albumartist'?a.albumCount>0:q.role==='composer'?a.name.length%3===0:false);let l=artists.filter(a=>roleOk(a)&&(!n||a.name.toLowerCase().includes(n))&&(q.starred!=='true'||a.starred)&&(q.has_rating!=='true'||a.userRating)&&(q.has_rating!=='false'||!a.userRating));
    const k=q._sort;if(k==='random')l.sort(()=>Math.random()-.5);else if(k==='album_count')l.sort((a,b)=>((a.albumCount-b.albumCount)||a.name.localeCompare(b.name))*(q._order==='DESC'?-1:1));else if(k==='name')l.sort((a,b)=>a.name.localeCompare(b.name)*(q._order==='DESC'?-1:1));else if(k){res.writeHead(400,CORS);return res.end()}
    return nd(res,l.slice(st,en).map(a=>({id:a.id,name:a.name,albumCount:a.albumCount,starred:!!a.starred,rating:a.userRating})),l.length)}
