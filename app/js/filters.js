@@ -18,8 +18,11 @@ var Filters = (function () {
       { k: 'artist_id', label: 'Artist', type: 'artist' },
       { k: 'tag', label: 'Tag', type: 'tag' },
       { k: 'name', label: 'Name contains', type: 'text' }],
-    artists: [FAV, RATED, { k: 'name', label: 'Name contains', type: 'text' }],
-    'album-artists': [FAV, RATED, { k: 'name', label: 'Name contains', type: 'text' }],
+    // Navidrome artist roles; '' (the default) = Album Artists, 'all' = no role filter
+    artists: [{ k: 'role', label: 'Role', type: 'list', opts: [['', 'Album Artists'], ['all', 'All'], ['artist', 'Artists'], ['composer', 'Composers'],
+      ['lyricist', 'Lyricists'], ['arranger', 'Arrangers'], ['conductor', 'Conductors'], ['performer', 'Performers'], ['producer', 'Producers'],
+      ['engineer', 'Engineers'], ['mixer', 'Mixers'], ['remixer', 'Remixers'], ['djmixer', 'DJ Mixers'], ['director', 'Directors']] },
+      FAV, RATED, { k: 'name', label: 'Name contains', type: 'text' }],
     playlists: [{ k: 'smart', label: 'Type', type: 'choice', opts: [['', 'Any'], ['true', 'Smart'], ['false', 'Regular']] }, FAV,
       { k: 'name', label: 'Name contains', type: 'text' }]
   };
@@ -31,6 +34,7 @@ var Filters = (function () {
   function count(f) { return Object.keys(f || {}).filter(function (k) { return isSet(f[k]); }).length; }
 
   function valueLabel(def, v) {
+    if (def.type === 'list') { var l = def.opts.filter(function (x) { return x[0] === (v || ''); })[0]; return l ? l[1] : v; }
     if (!isSet(v)) return def.type === 'toggle' ? 'Off' : 'Any';
     if (def.type === 'toggle') return 'On';
     if (def.type === 'choice') { var o = def.opts.filter(function (x) { return x[0] === v; })[0]; return o ? o[1] : v; }
@@ -129,6 +133,7 @@ var Filters = (function () {
     else if (d.type === 'artist') pickArtist(set);
     else if (d.type === 'tag') pickTag(set);
     else if (d.type === 'year') pickYear(set);
+    else if (d.type === 'list') pickList(d, draft[k] || '', set);
   }
 
   function clearAll() {
@@ -208,6 +213,12 @@ var Filters = (function () {
       });
     }, { done: set });
   }
+  // a fixed list of choices, too long to cycle through with OK
+  function pickList(d, cur, set) {
+    picker(d.label, function () {
+      return Promise.resolve(d.opts.map(function (o) { return { label: o[1], value: o[0], icon: o[0] === cur ? 'check' : '' }; }));
+    }, { done: set });
+  }
   function closePickers() { while (UI.hasOverlay('pick-ov')) UI.closeOverlay(); }
   function pickYear(set) {
     var now = new Date().getFullYear(), decades = [];
@@ -227,5 +238,7 @@ var Filters = (function () {
     }, { done: set });
   }
 
-  return { DEFS: DEFS, count: count, toParams: toParams, applyLocal: applyLocal, open: open, rowAction: rowAction, clearAll: clearAll };
+  function label(page, k, v) { var d = (DEFS[page] || []).filter(function (x) { return x.k === k; })[0]; return d ? valueLabel(d, v) : v; }
+
+  return { DEFS: DEFS, count: count, label: label, toParams: toParams, applyLocal: applyLocal, open: open, rowAction: rowAction, clearAll: clearAll };
 })();

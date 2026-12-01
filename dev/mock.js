@@ -54,7 +54,7 @@ http.createServer((req,res)=>{const u=url.parse(req.url,true),q=u.query,ep=u.pat
   if(r==='playlist')return nd(res,playlists.map(p=>({id:p.id,name:p.name,starred:p.starred,rules:p.id==='pl3'?{all:[{is:{loved:true}}]}:null})),playlists.length);
   if(r==='genre')return nd(res,genres.map(g=>({id:gid(g),name:g})),genres.length);
   if(r==='tag'){const t=genres.map(g=>({id:gid(g),tagName:'genre',tagValue:g})).concat(moods.map(m=>({id:tid(m),tagName:'mood',tagValue:m})));return nd(res,t,t.length)}
-  if(r==='artist'){artistLog.push(req.url);const n=(q.name||'').toLowerCase();let l=artists.filter(a=>(q.role!=='albumartist'||a.albumCount>0)&&(!n||a.name.toLowerCase().includes(n))&&(q.starred!=='true'||a.starred)&&(q.has_rating!=='true'||a.userRating)&&(q.has_rating!=='false'||!a.userRating));
+  if(r==='artist'){artistLog.push(req.url);const n=(q.name||'').toLowerCase();const roleOk=a=>!q.role||q.role==='artist'||(q.role==='albumartist'?a.albumCount>0:q.role==='composer'?a.name.length%3===0:false);let l=artists.filter(a=>roleOk(a)&&(!n||a.name.toLowerCase().includes(n))&&(q.starred!=='true'||a.starred)&&(q.has_rating!=='true'||a.userRating)&&(q.has_rating!=='false'||!a.userRating));
    const k=q._sort;if(k==='random')l.sort(()=>Math.random()-.5);else if(k==='album_count')l.sort((a,b)=>((a.albumCount-b.albumCount)||a.name.localeCompare(b.name))*(q._order==='DESC'?-1:1));else if(k==='name')l.sort((a,b)=>a.name.localeCompare(b.name)*(q._order==='DESC'?-1:1));else if(k){res.writeHead(400,CORS);return res.end()}
    return nd(res,l.slice(st,en).map(a=>({id:a.id,name:a.name,albumCount:a.albumCount,starred:!!a.starred,rating:a.userRating})),l.length)}
   if(r==='_artistlog')return nd(res,artistLog,artistLog.length);

@@ -45,7 +45,7 @@ SPECS.md, README.md, LICENSE, THIRD_PARTY_NOTICES.md
 - **Build:** `ares-package app -o <outdir>` (from `@webos-tools/cli`; in Claude's sandbox it lives in `/home/claude/deps/node_modules/.bin/ares-package`). Output: `theogal.teledrome_1.0.0_all.ipk`. Install with webOS Dev Manager or `ares-install`.
 - **Claude's sandbox:** `/home/claude/teledrome` is a symlink to `/home/claude/repo/app`; builds go to `/home/claude/outNN` (last one: out22). Never package `dev/` into the IPK.
 - **Mock server:** `cd dev && node mock.js`. It dies now and then; restart it. Env: `NDVER='0.64.1 (x)'` to test the version refusal. Data: 16 named artists + 300 "Test Artist NNN", 90 albums, genres incl. Greek names, moods (tags), ratings, favorites, playlists (pl3 is smart), folders. `/api/_artistlog` returns the artist requests it received (test helper). `role=albumartist` only returns artists with albums.
-- **Tests:** `cd dev/tests && python3 <name>.py` with the mock running. They print state lines and end with `no errors` (page errors are collected). Needs Chrome (`CHROME` env, default `/usr/bin/google-chrome`). Screenshots go to `/tmp/teledrome-shots/`. Key scripts: `test2` (general flow), `sort`, `filt`, `genre`, `gf`, `views2`, `virt` (virtual lists), `vgrid` (virtual grids), `vart` and `aa` (artists pages), `ptr` (pointer mode), `pb` (scroll edges, card buttons, Back), `ver` (version check), `radio`, `navset`, `navset2` (sidebar settings), `spacing`, `themes2`, `perf`. Some scripts set localStorage to log in as `ted`/`pw` against `http://localhost:4533`.
+- **Tests:** `cd dev/tests && python3 <name>.py` with the mock running. They print state lines and end with `no errors` (page errors are collected). Needs Chrome (`CHROME` env, default `/usr/bin/google-chrome`). Screenshots go to `/tmp/teledrome-shots/`. Key scripts: `test2` (general flow), `sort`, `filt`, `genre`, `gf`, `views2`, `virt` (virtual lists), `vgrid` (virtual grids), `vart` (artists paging), `role` (role filter), `ptr` (pointer mode), `pb` (scroll edges, card buttons, Back), `ver` (version check), `radio`, `navset`, `navset2` (sidebar settings), `spacing`, `themes2`, `perf`. Some scripts set localStorage to log in as `ted`/`pw` against `http://localhost:4533`.
 - Remote keys in tests: dispatch `keydown` with `keyCode` (Back = 461). Pointer: dispatch `CustomEvent('cursorStateChange', {detail: {visibility: true|false}})`.
 
 ## 4. Architecture
@@ -78,7 +78,7 @@ Conventions: focusable elements have class `f` and `tabindex="-1"`; clicks are h
 - **Songs filters:** `starred`, `has_rating`, `genre_id`, `artists_id`, any tag name with the tag id as value, `path`, `title`.
 - **Albums filters:** `starred`, `has_rating`, `played`, `compilation`, `year` (single year only), `genre_id`, `artist_id`, tag filters, `name`.
 - **Albums sorts used:** `name`, `artist`, `recently_added`, `play_date`, `play_count`, `max_year`, `random`.
-- **Artists:** filters `name` (full text), `starred`, `has_rating`, `role`, `missing`, `library_id`. Sorts `name` (order_artist_name, ignores "The"), `album_count`, `song_count`, `size`, `starred_at`, `rated_at`, plus `random`. `role=albumartist` -> Album artists page, `role=artist` -> Artists page. Counts follow the role.
+- **Artists:** filters `name` (full text), `starred`, `has_rating`, `role` (artist, albumartist, composer, conductor, lyricist, arranger, producer, director, engineer, mixer, remixer, djmixer, performer, maincredit), `missing`, `library_id`. Sorts `name` (order_artist_name, ignores "The"), `album_count`, `song_count`, `size`, `starred_at`, `rated_at`, plus `random`. Counts and album_count sorting follow the role.
 - **Playlists:** `smart`, `starred`, `q`. Smart = has `rules`.
 - Picker sources: `/api/genre`, `/api/tag` (`tagName` / `tagValue`), `/api/artist?name=`.
 - Multi-library (Navidrome 0.58+): users only see libraries they are granted; Teledrome currently shows everything the user can access (no selector yet).
@@ -106,12 +106,12 @@ Conventions: focusable elements have class `f` and `tabindex="-1"`; clicks are h
 
 ## 7. Pages
 
-Default sidebar order: Home, Search, Favorites, Albums, Album Artists, Artists, Tracks, Genres, Folders, Radio Stations, Playlists, then Settings at the bottom (fixed). The user can reorder the entries and hide some in Settings > Sidebar (see Settings below). Spelling is US "Favorites" (Ted's choice). **No individual playlists in the sidebar** (that option was removed for good).
+Default sidebar order: Home, Search, Favorites, Albums, Artists, Tracks, Genres, Folders, Radio Stations, Playlists, then Settings at the bottom (fixed). The user can reorder the entries and hide some in Settings > Sidebar (see Settings below). Spelling is US "Favorites" (Ted's choice). **No individual playlists in the sidebar** (that option was removed for good).
 
 - **Home:** hero banner of random albums (Play, Open album, prev / next, dots, auto-advance paused while focused), then rows: Recently played, Recently added, Most played (getAlbumList2).
 - **List pages** (Albums, Album artists, Artists, Tracks, Playlists, Genres) have controls in this order: **Sort - Ascending/Descending - Filter (with count) - Grid/List**. Sort default is Name. Prefs per page `{sort, dir, view, filters}` saved in `teledrome.sorts`. Tracks has no grid view; Genres has no filter. Tracks also has "Shuffle all".
 - **Albums:** native paged list (60 per page), virtual grid/list.
-- **Album artists / Artists:** native paged lists (60 per page), separate prefs. Sorts: Name, Most albums, Random. Filters: Favorites, Rating, Name contains.
+- **Artists:** one page (like Navidrome's web UI and Feishin), native paged list (60 per page). Sorts: Name, Most albums, Random. Filters: **Role** (picker: Album Artists [default, stored as ''], All [no role param], Artists, Composers, Lyricists, Arrangers, Conductors, Performers, Producers, Engineers, Mixers, Remixers, DJ Mixers, Directors), Favorites, Rating, Name contains. Subtitle shows count and role. A non-default role counts as a filter. (Earlier there were separate Album Artists and Artists pages; merged on Ted's request.)
 - **Tracks:** native, first page 50 then pages of 100, virtual table. Columns include Genre (Format was removed).
 - **Playlists / Genres:** loaded in full, filtered/sorted locally (playlists filter: Type smart/regular, Favorites, Name contains).
 - **Genre page:** Back button, Albums / Tracks tabs, Play / Shuffle, sort/filter per tab (`genre-albums`, `genre-tracks`; Genre filter hidden).
@@ -119,7 +119,7 @@ Default sidebar order: Home, Search, Favorites, Albums, Album Artists, Artists, 
 - **Album / Artist / Playlist pages:** header with blurred cover background, round **Back button top-left**, actions Play (landing focus) / Shuffle / Favorite / menu. Artist page: bio clamped to 3 lines with a **More** button opening the full bio; top songs; albums; related artists. Album page track table has a Genre column.
 - **Radio:** Navidrome internet radio stations (`getInternetRadioStations`), list with Website column, sorted by name. OK plays the station. Stations are added/edited in Navidrome's web UI (no editing on the TV). Playback: `Player.playRadio(station)` plays the stream URL directly, outside the queue (queue untouched, not persisted while radio plays); anything from the library ends radio. While radio plays: player bar shows a radio icon, "Internet radio" and LIVE; shuffle, prev/next, repeat, seek, favorite and lyrics are hidden; CH/FF/RW do nothing; no scrobbling; a failing stream shows "Could not play <name>". Now playing shows the station, LIVE, play/pause and a Stations list to switch. Stream URLs must be something the TV plays directly (MP3/AAC/HLS); .pls/.m3u playlist links are not resolved.
 - **Favorites:** albums, artists, tracks rows. **Search:** search3, artists / albums / tracks.
-- **Settings:** Theme tiles, Server (address, user, Sign out), Streaming quality (Original/320/256/192/128), Transcode format (Server default/MP3/Opus/AAC), Scrobbling On/Off, **Sidebar** (Artists: Album Artists and Artists / Only Album Artists / Only Artists; Radio Stations: Show / Hide; Order: list with up/down buttons per entry, moving among visible entries, Reset to default order), Accent color, Remote shortcuts list, version line. Settings changes that re-render the page keep the scroll position (`relist(..., keepScroll)`).
+- **Settings:** Theme tiles, Server (address, user, Sign out), Streaming quality (Original/320/256/192/128), Transcode format (Server default/MP3/Opus/AAC), Scrobbling On/Off, **Sidebar** (Radio Stations: Show / Hide; Order: list with up/down buttons per entry, moving among visible entries, Reset to default order), Accent color, Remote shortcuts list, version line. Settings changes that re-render the page keep the scroll position (`relist(..., keepScroll)`).
 - **Now playing:** big art, ratings, controls; tabs Up next / Lyrics (synced when available) / Related. **Queue drawer:** jump, remove, shuffle, clear.
 
 ## 8. Lists, cards, ratings
@@ -145,7 +145,7 @@ Six built-ins, CSS variables, optional accent override (Blue, Violet, Pink, Oran
 
 ## 10. Storage keys
 
-`teledrome.auth` (server, user, password), `teledrome.settings` (maxBitRate, format, scrobble, theme, accent, navOrder [ids or null = default], artistsNav both|album|artist, showRadio), `teledrome.sorts` (per-page prefs), `teledrome.queue` (queue + position).
+`teledrome.auth` (server, user, password), `teledrome.settings` (maxBitRate, format, scrobble, theme, accent, navOrder [ids or null = default; unknown ids like the old `album-artists` are dropped], showRadio), `teledrome.sorts` (per-page prefs), `teledrome.queue` (queue + position).
 
 ## 11. Player behaviour
 
@@ -172,7 +172,8 @@ Six built-ins, CSS variables, optional accent override (Blue, Violet, Pink, Oran
 15. Sidebar playlists removed (no option).
 16. Pointer mode, card hover buttons, Back buttons, full scroll at list edges. Play stays the landing focus on detail pages.
 17. Radio page for Navidrome internet radio stations (like Navidrome and Feishin), play only.
-18. New default sidebar order; sidebar order and visibility (artists pages, radio) configurable in Settings.
+18. New default sidebar order; sidebar order and Radio visibility configurable in Settings.
+19. Album Artists and Artists pages merged into one Artists page with a Role filter (default Album Artists).
 
 ## 13. Open items and ideas
 

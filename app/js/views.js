@@ -30,14 +30,13 @@ var Views = (function () {
   var SORTS = {
     albums: [['name', 'Name', 'asc'], ['artist', 'Artist', 'asc'], ['recently_added', 'Recently added', 'desc'], ['play_date', 'Recently played', 'desc'], ['play_count', 'Most played', 'desc'], ['max_year', 'Year', 'desc'], ['random', 'Random', '']],
     artists: [['name', 'Name', 'asc'], ['albums', 'Most albums', 'desc'], ['random', 'Random', '']],
-    'album-artists': [['name', 'Name', 'asc'], ['albums', 'Most albums', 'desc'], ['random', 'Random', '']],
     tracks: [['title', 'Name', 'asc'], ['artist', 'Artist', 'asc'], ['album', 'Album', 'asc'], ['year', 'Year', 'desc'], ['createdAt', 'Recently added', 'desc'], ['playCount', 'Most played', 'desc'], ['playDate', 'Recently played', 'desc'], ['duration', 'Duration', 'asc'], ['rating', 'Rating', 'desc']],
     playlists: [['name', 'Name', 'asc'], ['tracks', 'Most tracks', 'desc'], ['duration', 'Longest', 'desc'], ['changed', 'Recently updated', 'desc']],
     genres: [['name', 'Name', 'asc'], ['albums', 'Most albums', 'desc'], ['tracks', 'Most tracks', 'desc']]
   };
   SORTS['genre-albums'] = SORTS.albums;
   SORTS['genre-tracks'] = SORTS.tracks;
-  var GRID_PAGES = { albums: 1, artists: 1, 'album-artists': 1, playlists: 1, genres: 1, 'genre-albums': 1 };
+  var GRID_PAGES = { albums: 1, artists: 1, playlists: 1, genres: 1, 'genre-albums': 1 };
 
   // per page: { sort, dir, view }, kept between launches
   function prefsAll() { try { return JSON.parse(localStorage.getItem('teledrome.sorts') || '{}'); } catch (e) { return {}; } }
@@ -88,17 +87,19 @@ var Views = (function () {
       });
     });
   }
-  /* Artists (everyone credited on a track) and Album artists (who albums are credited to):
-     paged, sorted and filtered by Navidrome, like albums */
+  /* Artists: paged, sorted and filtered by Navidrome, like albums. The Role filter picks which credits count
+     (Album Artists by default, All = no role filter); album counts follow the role. */
   var ARTIST_SORT = { name: 'name', albums: 'album_count', random: 'random' };
-  function artistList(page, role, pr, ctx) {
+  function artistList(pr, ctx) {
     var order = pr.dir === 'desc' ? 'DESC' : 'ASC', pos = 0, sort = ARTIST_SORT[pr.sort] || 'name';
-    var params = Object.assign({ role: role }, Filters.toParams(page, pr.filters));
+    var role = (pr.filters && pr.filters.role) || '';
+    var params = Filters.toParams('artists', pr.filters);
+    if (!role) params.role = 'albumartist'; else if (role === 'all') delete params.role;
     function load(start) { return API.ndArtists(sort, order, start, start + PAGE, params); }
     return load(0).then(function (r) {
       if (!ctx.alive()) return;
       pos = r.artists.length;
-      if (r.total != null) setSub(UI.plural(r.total, 'artist'));
+      if (r.total != null) setSub(UI.plural(r.total, 'artist') + ' • ' + esc(Filters.label('artists', 'role', role)));
       $('#artists-wrap').innerHTML = pos ? UI.collection('artist', r.artists, 'artists', pr.view, { virtual: true }) : noneMsg(pr, 'artists');
       var g = $('#artists');
       if (g && pr.sort !== 'random' && pos === PAGE) infinite(g, function () {
@@ -209,13 +210,7 @@ var Views = (function () {
     artists: function (p, ctx) {
       var pr = prefs('artists', p);
       setView('<div class="page">' + pageHead('Artists', '', headActions(controls('artists', pr))) + '<div id="artists-wrap">' + UI.loading() + '</div></div>');
-      return artistList('artists', 'artist', pr, ctx);
-    },
-
-    'album-artists': function (p, ctx) {
-      var pr = prefs('album-artists', p);
-      setView('<div class="page">' + pageHead('Album Artists', '', headActions(controls('album-artists', pr))) + '<div id="artists-wrap">' + UI.loading() + '</div></div>');
-      return artistList('album-artists', 'albumartist', pr, ctx);
+      return artistList(pr, ctx);
     },
 
     tracks: function (p, ctx) {
@@ -443,7 +438,6 @@ var Views = (function () {
         opt('format', 'raw', 'Server default') + opt('format', 'mp3', 'MP3') + opt('format', 'opus', 'Opus') + opt('format', 'aac', 'AAC') + '</div></section>' +
         '<section class="set"><h3>Scrobbling</h3><div class="chips" data-group="set-s">' + opt('scrobble', true, 'On') + opt('scrobble', false, 'Off') + '</div></section>' +
         '<section class="set"><h3>Sidebar</h3>' +
-        '<div class="set-sub">Artists</div><div class="chips" data-group="set-an">' + opt('artistsNav', 'both', 'Album Artists and Artists') + opt('artistsNav', 'album', 'Only Album Artists') + opt('artistsNav', 'artist', 'Only Artists') + '</div>' +
         '<div class="set-sub">Radio Stations</div><div class="chips" data-group="set-rs">' + opt('showRadio', true, 'Show') + opt('showRadio', false, 'Hide') + '</div>' +
         '<div class="set-sub">Order</div><div class="nav-order">' + App.navItems().map(function (n, i, all) {
           return '<div class="no-row" data-group="no-' + n[0] + '">' + icon(n[1]) + '<span>' + esc(n[2]) + '</span>' +
