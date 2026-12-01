@@ -73,6 +73,7 @@ http.createServer((req,res)=>{const u=url.parse(req.url,true),q=u.query,ep=u.pat
  case 'getArtistInfo2':return ok(res,{artistInfo2:{biography:Array(9).fill('An influential electronic musician known for intricate rhythms and textures, whose albums shaped ambient and IDM for decades.').join(' ')+' <a href="#">Read more on Last.fm</a>',similarArtist:artists.slice(3,9)}});
  case 'getTopSongs':return ok(res,{topSongs:{song:songs.filter(s=>s.artist===q.artist).slice(0,10)}});
  case 'getSimilarSongs2':return ok(res,{similarSongs2:{song:songs.slice(40,60)}});
+ case 'getInternetRadioStations':return ok(res,{internetRadioStations:{internetRadioStation:[{id:'rs1',name:'Radio Paradise',streamUrl:'http://localhost:4533/rest/stream.view?id=radio1',homePageUrl:'https://radioparadise.com'},{id:'rs2',name:'ΕΡΤ Τρίτο Πρόγραμμα',streamUrl:'http://localhost:4533/rest/stream.view?id=radio2',homePageUrl:'https://www.ertecho.gr/radio/trito/'},{id:'rs3',name:'Broken Station',streamUrl:'http://localhost:9/none.mp3'}]}});
  case 'getPlaylists':return ok(res,{playlists:{playlist:playlists.map(p=>({id:p.id,name:p.name,owner:p.owner,songCount:p.songCount,duration:p.duration,coverArt:p.coverArt}))}});
  case 'getPlaylist':{const p=playlists.find(x=>x.id===q.id);return ok(res,{playlist:Object.assign({},p,{entry:p.ids,ids:undefined})})}
  case 'getGenres':return ok(res,{genres:{genre:genres.map(g=>({value:g,songCount:songs.filter(s=>s.genre===g).length,albumCount:albums.filter(a=>a.genre===g).length}))}});

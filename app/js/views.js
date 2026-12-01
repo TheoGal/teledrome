@@ -284,6 +284,17 @@ var Views = (function () {
       });
     },
 
+    radio: function (p, ctx) {
+      setView('<div class="page">' + pageHead('Radio') + UI.loading() + '</div>');
+      return API.radioStations().then(function (list) {
+        if (!ctx.alive()) return;
+        list.sort(byName);
+        setView('<div class="page">' + pageHead('Radio', UI.plural(list.length, 'station')) +
+          (list.length ? UI.collection('radio', list, 'radio', 'list') : UI.empty('No radio stations yet. They are added in Navidrome\'s web interface.')) + '</div>');
+        UI.markPlaying();
+      });
+    },
+
     favorites: function (p, ctx) {
       setView('<div class="page">' + pageHead('Favorites') + UI.loading() + '</div>');
       return API.starred().then(function (s) {

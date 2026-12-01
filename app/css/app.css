@@ -467,3 +467,15 @@ body.pointer .card:focus .card-acts { opacity: 1; pointer-events: auto; }
 .dh-back { position: absolute; top: 34px; left: 48px; z-index: 2; }
 .dh-back .back { background: rgba(0, 0, 0, .35); color: #fff; }
 .dh-back .back:focus { background: var(--fill); color: var(--on-fill); }
+
+/* internet radio */
+body.radio-on #pb-shuffle, body.radio-on #pb-repeat, body.radio-on #pb-fav,
+body.radio-on .pb-ctl [data-act="prev"], body.radio-on .pb-ctl [data-act="next"], body.radio-on .pb-right [data-act="open-lyrics"] { visibility: hidden; }
+body.radio-on #pb-t, body.radio-on #pb-slider { display: none; }
+body.radio-on .pb-prog { justify-content: center; }
+.np-h { font-size: 26px; font-weight: 700; margin: 8px 0 20px; }
+body.radio-on #pb-d { color: var(--primary); font-weight: 700; letter-spacing: 1px; }
+.pb-art .ph.fold .ic { font-size: 40px; }
+.np-art.fold .ic { font-size: 220px; }
+.live-badge { padding: 8px 18px; border-radius: 20px; background: var(--primary); color: var(--on-primary); font-weight: 800; letter-spacing: 2px; font-size: 18px; }
+.ir-main.playing .t1 { color: var(--primary); }

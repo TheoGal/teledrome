@@ -81,19 +81,22 @@ var UI = (function () {
     artist: [['Albums', '140px', function (a) { return a.albumCount != null ? a.albumCount : ''; }]],
     playlist: [['Tracks', '120px', function (p) { return p.songCount != null ? p.songCount : ''; }], ['Duration', '150px', function (p) { return p.duration ? longDur(p.duration) : ''; }]],
     genre: [['Albums', '140px', function (g) { return g.albumCount || 0; }], ['Tracks', '140px', function (g) { return g.songCount || 0; }]],
-    folder: []
+    folder: [],
+    radio: [['Website', '460px', function (r) { return hostOf(r.homePageUrl); }]]
   };
-  var ITEM_ACT = { album: 'open-album', artist: 'open-artist', playlist: 'open-playlist', genre: 'open-genre', folder: 'open-folder' };
+  var ITEM_ACT = { album: 'open-album', artist: 'open-artist', playlist: 'open-playlist', genre: 'open-genre', folder: 'open-folder', radio: 'play-radio' };
+  function hostOf(u) { var m = /^[a-z]+:\/\/([^\/?#]+)/i.exec(u || ''); return m ? m[1].replace(/^www\./, '') : ''; }
   var RATED = { album: 1, artist: 1 };
   function itemCols(kind) { return '70px minmax(0, 1fr) ' + ITEM_COLS[kind].map(function (c) { return c[1]; }).join(' ') + (kind === 'folder' ? ' 40px' : ''); }
   function itemRow(kind, x, lid, i) {
     var sub = kind === 'album' ? x.artist : kind === 'playlist' ? (x.smart ? 'Smart playlist' : x.owner) : '';
     var thumb = kind === 'genre' ? '<div class="ph tiny g-sw" style="--h:' + (Math.abs(hashStr(x.name)) % 360) + '"></div>'
       : kind === 'folder' ? '<div class="ph tiny fold">' + icon('folder') + '</div>'
+      : kind === 'radio' ? '<div class="ph tiny fold">' + icon('radio') + '</div>'
       : img(x.coverArt || x.id, 100, 'tiny' + (kind === 'artist' ? ' round' : ''));
     var dl = ' data-list="' + lid + '" data-i="' + i + '"';
     return '<div class="ir"><div class="ir-main f" tabindex="-1" style="grid-template-columns:' + itemCols(kind) + '" data-act="' + ITEM_ACT[kind] + '"' +
-      (kind !== 'genre' ? ' data-id="' + esc(x.id) + '" data-play="' + kind + '"' : '') + ' data-list="' + lid + '" data-i="' + i + '">' +
+      (kind !== 'genre' ? ' data-id="' + esc(x.id) + '"' : '') + (kind !== 'genre' && kind !== 'radio' ? ' data-play="' + kind + '"' : '') + ' data-list="' + lid + '" data-i="' + i + '">' +
       '<div class="c-n">' + (i + 1) + '</div>' +
       '<div class="c-t">' + thumb + '<div class="tt-txt"><div class="t1">' + (x.smart ? icon('sparkles', 'smart-ic') + ' ' : '') + esc(x.name || x.title) + '</div>' +
       (sub ? '<div class="t2">' + esc(sub) + '</div>' : '') + '</div></div>' +
@@ -301,6 +304,9 @@ var UI = (function () {
       var on = cur && r.getAttribute('data-song') === cur.id;
       r.classList.toggle('playing', !!on);
       r.classList.toggle('paused', !!on && !playing);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.ir-main[data-act="play-radio"]'), function (r) {
+      r.classList.toggle('playing', !!(cur && cur.radio && r.getAttribute('data-id') === cur.id));
     });
   }
 

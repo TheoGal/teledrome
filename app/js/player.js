@@ -5,13 +5,15 @@ var Player = (function () {
   var shuffle = false, repeat = 'off'; // off | all | one
   var listeners = {};
   var scrobbled = false, errors = 0, saveTimer = null;
+  // internet radio: plays outside the queue, which stays as it was; anything from the library ends it
+  var radio = null;
 
   function emit(ev, data) { (listeners[ev] || []).forEach(function (fn) { try { fn(data); } catch (e) { console.error(e); } }); }
   function on(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); }
 
   function settings() { return App.settings; }
 
-  function current() { return queue[index] || null; }
+  function current() { return radio || queue[index] || null; }
 
   function shuffleArr(a) {
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
@@ -19,6 +21,7 @@ var Player = (function () {
   }
 
   function persist() {
+    if (radio) return;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
       try {
@@ -41,6 +44,7 @@ var Player = (function () {
   }
 
   function load(autoplay, startAt) {
+    radio = null;
     var s = current();
     scrobbled = false;
     if (!s) { audio.removeAttribute('src'); audio.load(); emit('track', null); emit('state'); return; }
@@ -57,6 +61,16 @@ var Player = (function () {
     emit('track', s);
     emit('queue');
     persist();
+  }
+
+  function playRadio(st) {
+    if (!st || !st.streamUrl) return;
+    radio = { id: st.id, title: st.name, artist: 'Internet radio', radio: true, streamUrl: st.streamUrl, homePageUrl: st.homePageUrl };
+    errors = 0;
+    audio.src = st.streamUrl;
+    var p = audio.play();
+    if (p && p.catch) p.catch(function () {});
+    emit('track', radio);
   }
 
   function playList(songs, start, opts) {
@@ -97,6 +111,7 @@ var Player = (function () {
   }
 
   function next(auto) {
+    if (radio) { if (auto) emit('state'); return; }
     if (!queue.length) return;
     if (auto && repeat === 'one') { audio.currentTime = 0; audio.play(); return; }
     if (index + 1 < queue.length) go(index + 1);
@@ -105,6 +120,7 @@ var Player = (function () {
   }
 
   function prev() {
+    if (radio) return;
     if (audio.currentTime > 4 || index === 0) { audio.currentTime = 0; return; }
     go(index - 1);
   }
@@ -155,9 +171,10 @@ var Player = (function () {
   audio.addEventListener('playing', function () {
     errors = 0;
     var s = current();
-    if (s && App.settings.scrobble && audio.currentTime < 2) API.scrobble(s.id, false);
+    if (s && !s.radio && App.settings.scrobble && audio.currentTime < 2) API.scrobble(s.id, false);
   });
   audio.addEventListener('timeupdate', function () {
+    if (radio) { emit('time', { t: audio.currentTime, d: 0, live: true }); return; }
     emit('time', { t: audio.currentTime, d: audio.duration || (current() && current().duration) || 0 });
     var s = current(), d = audio.duration || (s && s.duration) || 0;
     if (s && !scrobbled && d && (audio.currentTime > d / 2 || audio.currentTime > 240)) {
@@ -169,6 +186,7 @@ var Player = (function () {
   audio.addEventListener('ended', function () { next(true); });
   audio.addEventListener('error', function () {
     if (!audio.getAttribute('src')) return;
+    if (radio) { UI.toast('Could not play ' + radio.title); emit('state'); return; }
     errors++;
     UI.toast('Playback error' + (current() ? ': ' + current().title : ''));
     if (errors < 5 && index + 1 < queue.length) setTimeout(function () { next(true); }, 1200);
@@ -176,20 +194,21 @@ var Player = (function () {
 
   return {
     on: on, restore: restore,
-    playList: playList,
+    playList: playList, playRadio: playRadio,
+    get radio() { return radio; },
     playNext: function (songs) { insert(songs, true); UI.toast(songs.length > 1 ? songs.length + ' tracks will play next' : 'Playing next'); },
     addToQueue: function (songs) { insert(songs, false); UI.toast(songs.length > 1 ? songs.length + ' tracks added to queue' : 'Added to queue'); },
     next: function () { next(false); }, prev: prev, toggle: toggle, go: go, remove: remove, clear: clear,
     play: function () { if (current() && audio.paused) toggle(); },
     pause: function () { audio.pause(); },
     stop: function () { audio.pause(); audio.currentTime = 0; },
-    seek: function (t) { if (current() && isFinite(t)) audio.currentTime = Math.max(0, t); },
-    seekBy: function (d) { if (current()) audio.currentTime = Math.max(0, audio.currentTime + d); },
+    seek: function (t) { if (current() && !radio && isFinite(t)) audio.currentTime = Math.max(0, t); },
+    seekBy: function (d) { if (current() && !radio) audio.currentTime = Math.max(0, audio.currentTime + d); },
     setShuffle: setShuffle, cycleRepeat: cycleRepeat,
     get queue() { return queue; }, get index() { return index; }, get current() { return current(); },
     get paused() { return audio.paused; }, get shuffle() { return shuffle; }, get repeat() { return repeat; },
     get time() { return audio.currentTime || 0; },
-    get duration() { return audio.duration || (current() && current().duration) || 0; },
-    reloadSource: function () { if (current()) { var t = audio.currentTime, p = !audio.paused; load(p, t); } }
+    get duration() { return radio ? 0 : audio.duration || (current() && current().duration) || 0; },
+    reloadSource: function () { if (current() && !radio) { var t = audio.currentTime, p = !audio.paused; load(p, t); } }
   };
 })();

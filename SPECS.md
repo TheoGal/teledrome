@@ -45,7 +45,7 @@ SPECS.md, README.md, LICENSE, THIRD_PARTY_NOTICES.md
 - **Build:** `ares-package app -o <outdir>` (from `@webos-tools/cli`; in Claude's sandbox it lives in `/home/claude/deps/node_modules/.bin/ares-package`). Output: `theogal.teledrome_1.0.0_all.ipk`. Install with webOS Dev Manager or `ares-install`.
 - **Claude's sandbox:** `/home/claude/teledrome` is a symlink to `/home/claude/repo/app`; builds go to `/home/claude/outNN` (last one: out22). Never package `dev/` into the IPK.
 - **Mock server:** `cd dev && node mock.js`. It dies now and then; restart it. Env: `NDVER='0.64.1 (x)'` to test the version refusal. Data: 16 named artists + 300 "Test Artist NNN", 90 albums, genres incl. Greek names, moods (tags), ratings, favorites, playlists (pl3 is smart), folders. `/api/_artistlog` returns the artist requests it received (test helper). `role=albumartist` only returns artists with albums.
-- **Tests:** `cd dev/tests && python3 <name>.py` with the mock running. They print state lines and end with `no errors` (page errors are collected). Needs Chrome (`CHROME` env, default `/usr/bin/google-chrome`). Screenshots go to `/tmp/teledrome-shots/`. Key scripts: `test2` (general flow), `sort`, `filt`, `genre`, `gf`, `views2`, `virt` (virtual lists), `vgrid` (virtual grids), `vart` and `aa` (artists pages), `ptr` (pointer mode), `pb` (scroll edges, card buttons, Back), `ver` (version check), `spacing`, `themes2`, `perf`. Some scripts set localStorage to log in as `ted`/`pw` against `http://localhost:4533`.
+- **Tests:** `cd dev/tests && python3 <name>.py` with the mock running. They print state lines and end with `no errors` (page errors are collected). Needs Chrome (`CHROME` env, default `/usr/bin/google-chrome`). Screenshots go to `/tmp/teledrome-shots/`. Key scripts: `test2` (general flow), `sort`, `filt`, `genre`, `gf`, `views2`, `virt` (virtual lists), `vgrid` (virtual grids), `vart` and `aa` (artists pages), `ptr` (pointer mode), `pb` (scroll edges, card buttons, Back), `ver` (version check), `radio`, `spacing`, `themes2`, `perf`. Some scripts set localStorage to log in as `ted`/`pw` against `http://localhost:4533`.
 - Remote keys in tests: dispatch `keydown` with `keyCode` (Back = 461). Pointer: dispatch `CustomEvent('cursorStateChange', {detail: {visibility: true|false}})`.
 
 ## 4. Architecture
@@ -106,7 +106,7 @@ Conventions: focusable elements have class `f` and `tabindex="-1"`; clicks are h
 
 ## 7. Pages
 
-Sidebar order: Home, Search, Albums, Album artists, Artists, Tracks, Playlists, Genres, Folders, Favorites, then Settings at the bottom. **No playlists in the sidebar** (the option was removed for good).
+Sidebar order: Home, Search, Albums, Album artists, Artists, Tracks, Playlists, Genres, Folders, Radio, Favorites, then Settings at the bottom. **No playlists in the sidebar** (the option was removed for good).
 
 - **Home:** hero banner of random albums (Play, Open album, prev / next, dots, auto-advance paused while focused), then rows: Recently played, Recently added, Most played (getAlbumList2).
 - **List pages** (Albums, Album artists, Artists, Tracks, Playlists, Genres) have controls in this order: **Sort - Ascending/Descending - Filter (with count) - Grid/List**. Sort default is Name. Prefs per page `{sort, dir, view, filters}` saved in `teledrome.sorts`. Tracks has no grid view; Genres has no filter. Tracks also has "Shuffle all".
@@ -117,6 +117,7 @@ Sidebar order: Home, Search, Albums, Album artists, Artists, Tracks, Playlists, 
 - **Genre page:** Back button, Albums / Tracks tabs, Play / Shuffle, sort/filter per tab (`genre-albums`, `genre-tracks`; Genre filter hidden).
 - **Folders:** getIndexes / getMusicDirectory, breadcrumbs, subfolders list, tracks, Play / Shuffle (collects up to 500 songs through subfolders). Back button inside folders. Replaced the old Folder filter.
 - **Album / Artist / Playlist pages:** header with blurred cover background, round **Back button top-left**, actions Play (landing focus) / Shuffle / Favorite / menu. Artist page: bio clamped to 3 lines with a **More** button opening the full bio; top songs; albums; related artists. Album page track table has a Genre column.
+- **Radio:** Navidrome internet radio stations (`getInternetRadioStations`), list with Website column, sorted by name. OK plays the station. Stations are added/edited in Navidrome's web UI (no editing on the TV). Playback: `Player.playRadio(station)` plays the stream URL directly, outside the queue (queue untouched, not persisted while radio plays); anything from the library ends radio. While radio plays: player bar shows a radio icon, "Internet radio" and LIVE; shuffle, prev/next, repeat, seek, favorite and lyrics are hidden; CH/FF/RW do nothing; no scrobbling; a failing stream shows "Could not play <name>". Now playing shows the station, LIVE, play/pause and a Stations list to switch. Stream URLs must be something the TV plays directly (MP3/AAC/HLS); .pls/.m3u playlist links are not resolved.
 - **Favorites:** albums, artists, tracks rows. **Search:** search3, artists / albums / tracks.
 - **Settings:** Theme tiles, Server (address, user, Sign out), Streaming quality (Original/320/256/192/128), Transcode format (Server default/MP3/Opus/AAC), Scrobbling On/Off, Accent color, Remote shortcuts list, version line.
 - **Now playing:** big art, ratings, controls; tabs Up next / Lyrics (synced when available) / Related. **Queue drawer:** jump, remove, shuffle, clear.
@@ -170,10 +171,11 @@ Six built-ins, CSS variables, optional accent override (Blue, Violet, Pink, Oran
 14. Navidrome 0.65.0 minimum, all old-server fallbacks removed.
 15. Sidebar playlists removed (no option).
 16. Pointer mode, card hover buttons, Back buttons, full scroll at list edges. Play stays the landing focus on detail pages.
+17. Radio page for Navidrome internet radio stations (like Navidrome and Feishin), play only.
 
 ## 13. Open items and ideas
 
 - **Ted to decide:** which columns list views show (said "we will decide later").
-- **Verify on a real server:** Navidrome album list sorts and tag filters, which tags are actually filterable, folder browsing, artists role split counts, pointer events on the TV (hide event timing vs first arrow press).
+- **Verify on a real server:** radio streams of different formats on the C3 (MP3, AAC, HLS, http vs https), Navidrome album list sorts and tag filters, which tags are actually filterable, folder browsing, artists role split counts, pointer events on the TV (hide event timing vs first arrow press).
 - **Offered, not started:** switch user (saved profiles, like Plex), library selector (multi-library, like Feishin).
 - **Later:** GitHub repo README content and screenshots, release process, GitHub Actions IPK builds (only when Ted asks), webOS Homebrew Channel, LG Content Store submission.

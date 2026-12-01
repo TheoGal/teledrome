@@ -22,7 +22,7 @@ var App = (function () {
   /* ---------- Router ---------- */
   var NAV = [
     ['home', 'house', 'Home'], ['search', 'search', 'Search'], ['albums', 'disc-3', 'Albums'], ['album-artists', 'mic-vocal', 'Album artists'], ['artists', 'users', 'Artists'],
-    ['tracks', 'music', 'Tracks'], ['playlists', 'list-music', 'Playlists'], ['genres', 'tags', 'Genres'], ['folders', 'folder', 'Folders'], ['favorites', 'heart', 'Favorites']
+    ['tracks', 'music', 'Tracks'], ['playlists', 'list-music', 'Playlists'], ['genres', 'tags', 'Genres'], ['folders', 'folder', 'Folders'], ['radio', 'radio', 'Radio'], ['favorites', 'heart', 'Favorites']
   ];
 
   function snapshot() {
@@ -162,6 +162,8 @@ var App = (function () {
     $('#pb-title').textContent = s ? s.title : 'Nothing playing';
     $('#pb-artist').textContent = s ? (s.artist || '') : '';
     $('#pb-fav').classList.toggle('on', !!(s && s.starred));
+    document.body.classList.toggle('radio-on', !!(s && s.radio));
+    if (s && s.radio) { art.innerHTML = '<div class="ph fold">' + icon('radio') + '</div>'; $('#pb-d').textContent = 'LIVE'; }
     var bg = $('#bg-blur');
     bg.style.backgroundImage = s ? 'url("' + API.coverUrl(s.coverArt || s.albumId, 300) + '")' : '';
     document.body.classList.toggle('has-track', !!s);
@@ -189,8 +191,9 @@ var App = (function () {
     Array.prototype.forEach.call(document.querySelectorAll('.slider'), function (sl) {
       sl.style.setProperty('--p', pct + '%');
     });
-    $('#pb-t').textContent = UI.dur(d.t); $('#pb-d').textContent = UI.dur(d.d);
+    $('#pb-t').textContent = UI.dur(d.t); $('#pb-d').textContent = d.live ? 'LIVE' : UI.dur(d.d);
     var np = $('.np');
+    if (np && d.live) return;
     if (np) { np.querySelector('.np-t').textContent = UI.dur(d.t); np.querySelector('.np-d').textContent = UI.dur(d.d); syncLyrics(d.t); }
   }
 
@@ -208,6 +211,7 @@ var App = (function () {
     var np = $('.np'); if (!np) return;
     var s = Player.current; if (!s) { UI.closeOverlay(); return; }
     var focusAct = document.activeElement && document.activeElement.getAttribute('data-act');
+    if (s.radio) return renderRadioNP(np, s, first, focusAct);
     np.innerHTML =
       '<div class="np-bg" style="background-image:url(\'' + esc(API.coverUrl(s.coverArt || s.albumId, 100)) + '\')"></div><div class="np-shade"></div>' +
       '<div class="np-left">' + UI.img(s.coverArt || s.albumId, 800, 'np-art') +
@@ -235,6 +239,23 @@ var App = (function () {
     np.querySelector('#np-slider').style.setProperty('--p', (Player.duration ? Player.time / Player.duration * 100 : 0) + '%');
     renderNPPanel();
     if (!first && focusAct) { var f = np.querySelector('[data-act="' + focusAct + '"]' + (focusAct === 'np-tab' ? '.on' : '')); if (f) Nav.focus(f, { noScroll: true }); }
+  }
+  // Now playing for an internet radio station: name, play / pause, and the other stations to switch to
+  function renderRadioNP(np, s, first, focusAct) {
+    np.innerHTML = '<div class="np-shade"></div>' +
+      '<div class="np-left"><div class="ph np-art fold">' + icon('radio') + '</div>' +
+      '<div class="np-meta"><div class="np-title">' + esc(s.title) + '</div>' +
+      '<div class="np-sub"><span>Internet radio</span>' + (s.homePageUrl ? '<span class="dot">•</span><span>' + esc(s.homePageUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) + '</span>' : '') + '</div></div>' +
+      '<div class="np-ctl" data-group="np-ctl" data-restore><span class="live-badge">LIVE</span>' +
+      '<button class="np-play f" tabindex="-1" data-act="toggle">' + icon(Player.paused ? 'play' : 'pause') + '</button></div></div>' +
+      '<div class="np-right"><h2 class="np-h">Stations</h2><div class="np-panel vscroll" id="np-panel">' + UI.loading() + '</div></div>';
+    API.radioStations().then(function (list) {
+      var panel = $('#np-panel'); if (!panel || !Player.current || !Player.current.radio) return;
+      list = list.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+      panel.innerHTML = UI.collection('radio', list, 'np-radio', 'list');
+      UI.markPlaying();
+    });
+    if (!first && focusAct) { var f = np.querySelector('[data-act="' + focusAct + '"]'); if (f) Nav.focus(f, { noScroll: true }); }
   }
   function renderNPPanel() {
     var panel = $('#np-panel'); if (!panel) return;
@@ -516,6 +537,7 @@ var App = (function () {
     'goto-albums-newest': function () { go('albums', { sort: 'newest' }); },
     'goto-albums-frequent': function () { go('albums', { sort: 'frequent' }); },
     'go-back': function () { back(); },
+    'play-radio': function (el) { var st = item(el); if (st) Player.playRadio(st); },
     'card-play': function (el) { cardSongs(el, function (s) { Player.playList(s, 0); }); },
     'card-next': function (el) { cardSongs(el, function (s) { Player.playNext(s); }); },
     'card-last': function (el) { cardSongs(el, function (s) { Player.addToQueue(s); }); },
@@ -676,7 +698,7 @@ var App = (function () {
     return false;
   });
   function seekFeedback(d) {
-    if (!Player.current) return;
+    if (!Player.current || Player.radio) return;
     Player.seekBy(d);
     UI.toast((d > 0 ? 'Forward ' : 'Back ') + UI.dur(Player.time) + ' / ' + UI.dur(Player.duration));
   }
