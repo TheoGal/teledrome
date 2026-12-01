@@ -584,7 +584,7 @@ var App = (function () {
     'fav-tab': function (el) {
       var v = el.getAttribute('data-v');
       try { localStorage.setItem('teledrome.favtab', v); } catch (e) {}
-      relist({ tab: v }, 'fav-tab', '#view .tab[data-v="' + v + '"]');
+      relist({ tab: v, view: undefined }, 'fav-tab', '#view .tab[data-v="' + v + '"]');
     },
     'play-favs': function () { Player.playList(App.favSongs || [], 0); },
     'shuffle-favs': function () { Player.playList(App.favSongs || [], 0, { shuffle: true, random: true }); },

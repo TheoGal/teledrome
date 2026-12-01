@@ -301,11 +301,16 @@ var Views = (function () {
           s.songs.length ? '<div class="head-actions" data-group="head-actions"><button class="pill f primary" tabindex="-1" data-act="play-favs">' + icon('play') + 'Play tracks</button><button class="pill f" tabindex="-1" data-act="shuffle-favs">' + icon('shuffle') + 'Shuffle</button></div>' : '');
         html += '<div class="tabs-row" data-group="fav-tabs" data-restore>' + [['albums', 'Albums', s.albums], ['artists', 'Artists', s.artists], ['tracks', 'Tracks', s.songs]].map(function (t) {
           return '<button class="tab f' + (tab === t[0] ? ' on' : '') + '" tabindex="-1" data-act="fav-tab" data-v="' + t[0] + '">' + t[1] + ' <span class="tab-n">' + t[2].length + '</span></button>';
-        }).join('') + '</div>';
+        }).join('');
+        // Albums and Artists: Grid / List, remembered per tab like the other pages
+        var vpage = 'fav-' + tab, view = p.view || (prefsAll()[vpage] || {}).view || 'grid';
+        if (tab !== 'tracks') html += '<button class="pill f tabs-end" tabindex="-1" data-act="view-toggle" data-page="' + vpage + '" data-v="' + view + '">' +
+          icon(view === 'list' ? 'list' : 'layout-grid') + (view === 'list' ? 'List' : 'Grid') + '</button>';
+        html += '</div>';
         var list = tab === 'artists' ? s.artists : tab === 'tracks' ? s.songs : s.albums;
         if (!list.length) html += UI.empty('No favorite ' + tab + ' yet. Use the heart button to add some.');
         else if (tab === 'tracks') html += UI.trackTable(s.songs);
-        else html += UI.collection(tab === 'artists' ? 'artist' : 'album', list, 'fav-' + tab, 'grid', { virtual: true });
+        else html += UI.collection(tab === 'artists' ? 'artist' : 'album', list, 'fav-' + tab, view, { virtual: true });
         App.favSongs = s.songs;
         setView('<div class="page">' + html + '</div>');
       });

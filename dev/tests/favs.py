@@ -21,5 +21,15 @@ async def main():
         print('remembered:', await pg.evaluate(st))
         await pg.evaluate("document.querySelector('[data-act=play-favs]').click()"); await pg.wait_for_timeout(600)
         print('play tracks:', await pg.evaluate("Player.queue.length"))
+        tog = "(document.querySelector('#view [data-act=view-toggle]')||{}).textContent||'no toggle'"
+        for t in ['albums','tracks','artists']:
+            await pg.evaluate(f"document.querySelector('#view .tab[data-v={t}]').click()"); await pg.wait_for_timeout(700)
+            print(t, 'toggle:', await pg.evaluate(tog))
+        await pg.evaluate("document.querySelector('#view [data-act=view-toggle]').click()"); await pg.wait_for_timeout(700)
+        print('artists after toggle:', await pg.evaluate(tog), '| rows', await pg.evaluate("document.querySelectorAll('#view .ir').length"), 'cards', await pg.evaluate("document.querySelectorAll('#view .card').length"))
+        await pg.evaluate("document.querySelector('#view .tab[data-v=albums]').click()"); await pg.wait_for_timeout(700)
+        print('albums still:', await pg.evaluate(tog))
+        await pg.evaluate("document.querySelector('#view .tab[data-v=artists]').click()"); await pg.wait_for_timeout(700)
+        print('artists remembered:', await pg.evaluate(tog))
         print(errs or 'no errors'); await b.close()
 asyncio.run(main())

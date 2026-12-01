@@ -496,3 +496,4 @@ body.radio-on #pb-d { color: var(--primary); font-weight: 700; letter-spacing: 1
 .lg-cancel { margin-top: 12px; }
 
 .tab .tab-n { opacity: .6; font-weight: 500; margin-left: 4px; }
+.tabs-row .tabs-end { margin-left: auto; }
