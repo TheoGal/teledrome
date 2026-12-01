@@ -166,7 +166,7 @@ var Views = (function () {
     return '<header class="detail-head">' + '<div class="dh-back" data-group="dh-back">' + BACK + '</div>' +
       (bg ? '<div class="dh-bg" style="background-image:url(\'' + esc(bg) + '\')"></div>' : '') +
       '<div class="dh-shade"></div>' +
-      '<div class="dh-inner">' + UI.img(o.cover, 600, 'dh-art' + (o.round ? ' round' : '')) +
+      '<div class="dh-inner">' + (o.round ? UI.artistImg(o.cover, 600, 'dh-art round') : UI.img(o.cover, 600, 'dh-art')) +
       '<div class="dh-txt"><div class="dh-kind">' + esc(o.kind) + '</div><h1 class="' + (o.title.length > 40 ? 'long' : '') + '">' + esc(o.title) + '</h1>' +
       '<div class="dh-meta">' + (o.meta || '') + '</div></div></div></header>' +
       '<div class="actions" data-group="actions" data-restore>' +

@@ -66,7 +66,10 @@ http.createServer((req,res)=>{const u=url.parse(req.url,true),q=u.query,ep=u.pat
   return nd(res,[],0)}
  if(ep==='getCoverArt'){const k=q.id||'x';let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))|0;const c1=pal[Math.abs(h)%pal.length],c2=pal[Math.abs(h>>3)%pal.length];
   res.writeHead(200,{'Content-Type':'image/svg+xml','Access-Control-Allow-Origin':'*'});
-  return res.end(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/><circle cx="${100+Math.abs(h)%120}" cy="${90+Math.abs(h>>5)%120}" r="${40+Math.abs(h>>7)%60}" fill="rgba(255,255,255,.25)"/></svg>`)}
+  // like Navidrome: artists with no image get the fixed 300x300 light placeholder, never resized; real art follows ?size
+  if(/^ar-(ax|ar\d*[147]$)/.test(k))return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="#dcdcdc"/><path d="M150 60l26 60 64 6-48 42 14 64-56-34-56 34 14-64-48-42 64-6z" fill="#fff"/></svg>');
+  const SZ=+q.size||300;
+  return res.end(`<svg xmlns="http://www.w3.org/2000/svg" width="${SZ}" height="${SZ}" viewBox="0 0 300 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/><circle cx="${100+Math.abs(h)%120}" cy="${90+Math.abs(h>>5)%120}" r="${40+Math.abs(h>>7)%60}" fill="rgba(255,255,255,.25)"/></svg>`)}
  if(ep==='stream'){res.writeHead(200,{'Content-Type':'audio/wav','Access-Control-Allow-Origin':'*'});return res.end(W)}
  const size=+q.size||30,off=+q.offset||0;
  switch(ep){

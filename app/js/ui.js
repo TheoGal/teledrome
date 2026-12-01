@@ -29,6 +29,22 @@ var UI = (function () {
       (src ? '<img loading="lazy" decoding="async" src="' + esc(src) + '" onerror="this.remove()">' : '') + '</div>';
   }
 
+  // Artist images. With no artist image Navidrome sends its own placeholder (a light grey square with a white star,
+  // always 300 x 300, never resized), far too bright on dark themes. Artist images are never asked at 300, so an image
+  // that comes back exactly 300 x 300 is that placeholder: drop it and keep our own themed one (person icon).
+  function artistImg(id, size, cls) {
+    if (size === 300) size = 320;
+    var src = id ? API.coverUrl(id, size) : '';
+    return '<div class="ph ' + (cls || '') + '">' + icon('user', 'ph-ic') +
+      (src ? '<img class="chk" loading="lazy" decoding="async" src="' + esc(src) + '" onload="UI.artPh(this)" onerror="this.remove()">' : '') + '</div>';
+  }
+  function artPh(im) {
+    if (im.naturalWidth !== 300 || im.naturalHeight !== 300) { im.classList.remove('chk'); return; }
+    var head = im.closest('.detail-head'), bg = head && head.querySelector('.dh-bg');
+    if (bg) bg.remove(); // the artist page's blurred background is the same placeholder
+    im.remove();
+  }
+
   // internet radio station artwork (uploaded in Navidrome's web UI); the radio icon when there is none
   function radioArt(st, size, cls) {
     var src = st && st.coverArt ? API.coverUrl(st.coverArt, size) : '';
@@ -47,7 +63,7 @@ var UI = (function () {
   }
   function artistCard(a, lid, i) {
     return '<div class="card artist f" tabindex="-1" data-act="open-artist" data-id="' + esc(a.id) + '" data-play="artist" data-list="' + lid + '" data-i="' + i + '">' +
-      '<div class="card-art round">' + img(a.coverArt || a.id, 300, 'round') + CARD_ACTS + '</div>' +
+      '<div class="card-art round">' + artistImg(a.coverArt || a.id, 300, 'round') + CARD_ACTS + '</div>' +
       '<div class="card-title">' + esc(a.name) + '</div>' +
       '<div class="card-sub">' + (a.albumCount != null ? plural(a.albumCount, 'album') : 'Artist') + '</div></div>';
   }
@@ -104,7 +120,8 @@ var UI = (function () {
     var thumb = kind === 'genre' ? '<div class="ph tiny g-sw" style="--h:' + (Math.abs(hashStr(x.name)) % 360) + '"></div>'
       : kind === 'folder' ? '<div class="ph tiny fold">' + icon('folder') + '</div>'
       : kind === 'radio' ? radioArt(x, 100, 'tiny')
-      : img(x.coverArt || x.id, 100, 'tiny' + (kind === 'artist' ? ' round' : ''));
+      : kind === 'artist' ? artistImg(x.coverArt || x.id, 100, 'tiny round')
+      : img(x.coverArt || x.id, 100, 'tiny');
     var dl = ' data-list="' + lid + '" data-i="' + i + '"';
     return '<div class="ir"><div class="ir-main f" tabindex="-1" style="grid-template-columns:' + itemCols(kind) + '" data-act="' + ITEM_ACT[kind] + '"' +
       (kind !== 'genre' ? ' data-id="' + esc(x.id) + '"' : '') + (kind !== 'genre' && kind !== 'radio' ? ' data-play="' + kind + '"' : '') + ' data-list="' + lid + '" data-i="' + i + '">' +
@@ -382,7 +399,7 @@ var UI = (function () {
   return {
     vRefresh: function () { Array.prototype.forEach.call(document.querySelectorAll('#view [data-virtual]'), function (el) { vAny(el, true); }); },
     gridCols: function (el) { return el._m ? el._m.cols : 1; },
-    esc: esc, dur: dur, isVirtual: function (el) { return el && el.hasAttribute && el.hasAttribute('data-virtual'); }, stars: stars, rateBtn: rateBtn, starsStatic: starsStatic, longDur: longDur, plural: plural, img: img, radioArt: radioArt,
+    esc: esc, dur: dur, isVirtual: function (el) { return el && el.hasAttribute && el.hasAttribute('data-virtual'); }, stars: stars, rateBtn: rateBtn, starsStatic: starsStatic, longDur: longDur, plural: plural, img: img, artistImg: artistImg, artPh: artPh, radioArt: radioArt,
     register: register, list: list, resetLists: resetLists,
     cards: cards, row: row, grid: grid, collection: collection, appendCollection: appendCollection, trackTable: trackTable, appendRows: appendRows, appendCards: appendCards,
     markPlaying: markPlaying, loading: loading, empty: empty, toast: toast,
