@@ -15,7 +15,10 @@ async def main():
         # 2 down from hero play
         await pg.keyboard.press('ArrowDown'); await pg.wait_for_timeout(400); print('2 Down from Play ->', await pg.evaluate(cur))
         await pg.keyboard.press('ArrowDown'); await pg.wait_for_timeout(400); print('  Down again ->', await pg.evaluate(cur))
-        for i in range(25): await pg.keyboard.press('ArrowRight')
+        # a held key moves focus only as fast as the (speed capped) row can follow: keep pressing until the end tile
+        for i in range(60):
+            if await pg.evaluate("document.activeElement.classList.contains('more-tile')"): break
+            await pg.keyboard.press('ArrowRight'); await pg.wait_for_timeout(120)
         await pg.wait_for_timeout(500); print('  Right to end ->', await pg.evaluate(cur))
         await pg.keyboard.press('Enter'); await pg.wait_for_timeout(1200); print('  OK on tile ->', await pg.evaluate("document.querySelector('[data-act=sort-menu]').textContent.trim()+' | '+document.querySelector('.page-sub').textContent"))
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(1200)

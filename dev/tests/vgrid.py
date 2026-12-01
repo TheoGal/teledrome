@@ -16,8 +16,8 @@ async def main():
         print('albums:', await pg.evaluate(st))
         await pg.evaluate("document.querySelector('#view .card').focus()")
         seq=[]
-        for i in range(25):
-            await pg.keyboard.press('ArrowDown')
+        for i in range(12):
+            await pg.keyboard.press('ArrowDown'); await pg.wait_for_timeout(450)
             if i%4==3: seq.append(await pg.evaluate("(document.activeElement.dataset.i||document.activeElement.className.slice(0,10))"))
         await pg.wait_for_timeout(1200)
         print('down x25, focus by step:', seq, '|', await pg.evaluate(st))
@@ -27,7 +27,7 @@ async def main():
         i0 = await pg.evaluate("document.activeElement.dataset.i")
         await key(pg, 13); await pg.wait_for_timeout(1200); await key(pg, 461); await pg.wait_for_timeout(1500)
         print('back: focus', await pg.evaluate("document.activeElement.dataset.i"), '(was', i0, ')')
-        for i in range(25): await pg.keyboard.press('ArrowUp')
+        for i in range(12): await pg.keyboard.press('ArrowUp'); await pg.wait_for_timeout(450)
         await pg.wait_for_timeout(1000); print('up x25 ->', await pg.evaluate("document.activeElement.dataset.i||document.activeElement.dataset.act"), '|', await pg.evaluate(st))
         # artists: all at once
         await pg.evaluate("document.querySelector('.nav-item[data-v=artists]').click()"); await pg.wait_for_timeout(1200)

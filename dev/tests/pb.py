@@ -12,13 +12,13 @@ async def main():
         st = "document.querySelector('#main').scrollTop+'/'+(document.querySelector('#main').scrollHeight-document.querySelector('#main').clientHeight)"
         ptr = lambda v: pg.evaluate(f"document.dispatchEvent(new CustomEvent('cursorStateChange',{{detail:{{visibility:{v}}}}}))")
         print('home start focus', await pg.evaluate(cur))
-        for i in range(6): await pg.keyboard.press('ArrowDown'); await pg.wait_for_timeout(250)
+        for i in range(6): await pg.keyboard.press('ArrowDown'); await pg.wait_for_timeout(600)
         print('home after down x6:', await pg.evaluate(cur), 'scroll', await pg.evaluate(st))
-        for i in range(8): await pg.keyboard.press('ArrowUp'); await pg.wait_for_timeout(250)
+        for i in range(8): await pg.keyboard.press('ArrowUp'); await pg.wait_for_timeout(600)
         await pg.wait_for_timeout(700); print('home after up x8:', await pg.evaluate(cur), 'scroll', await pg.evaluate(st))
         await pg.evaluate("document.querySelector('.nav-item[data-v=settings]').click()"); await pg.wait_for_timeout(900)
         await pg.evaluate("Nav.focus(document.querySelector('#view .f'))")
-        for i in range(25): await pg.keyboard.press('ArrowDown'); await pg.wait_for_timeout(120)
+        for i in range(25): await pg.keyboard.press('ArrowDown'); await pg.wait_for_timeout(450)
         await pg.wait_for_timeout(800); print('settings bottom:', await pg.evaluate(cur), 'scroll', await pg.evaluate(st))
         await pg.screenshot(path='/tmp/teledrome-shots/pb-settings.png')
         # albums: d-pad focus shows no buttons

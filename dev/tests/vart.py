@@ -17,7 +17,7 @@ async def main():
         await pg.evaluate("document.querySelector('.nav-item[data-v=artists]').click()"); await pg.wait_for_timeout(1200)
         print('artists:', await pg.evaluate(st)); print('requests:', log()[-1:])
         await pg.evaluate("document.querySelector('#view .card').focus()")
-        for i in range(30): await pg.keyboard.press('ArrowDown')
+        for i in range(30): await pg.keyboard.press('ArrowDown'); await pg.wait_for_timeout(300)
         await pg.wait_for_timeout(1500); print('after down x30:', await pg.evaluate(st), 'focus', await pg.evaluate("document.activeElement.dataset.i"))
         # sort by most albums desc
         await pg.evaluate("localStorage.setItem('teledrome.sorts', JSON.stringify({artists:{sort:'albums',dir:'desc',view:'list',filters:{name:'test'}}}))")

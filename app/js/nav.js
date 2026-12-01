@@ -249,8 +249,17 @@ var Nav = (function () {
     delete groupMemory[g.getAttribute('data-group')];
   }
 
+  // focus never runs ahead of the list: while the list still has more than a short way to go (its speed is capped),
+  // key repeats are skipped, so a held key moves focus only as fast as the list can follow
+  function lagging(cur, dir) {
+    var ax = dir === 'left' || dir === 'right' ? 'x' : 'y';
+    var sc = cur.closest(ax === 'x' ? '.hscroll' : '.vscroll');
+    return !!(sc && sc._glide && Math.abs(pending(sc, ax)) > 160);
+  }
+
   function move(dir) {
     var cur = document.activeElement;
+    if (cur && cur.closest && lagging(cur, dir)) return;
     if (!cur || !cur.classList || !cur.classList.contains('f') || !layer().contains(cur)) {
       var list = candidates();
       focus(list.filter(function (el) { return el.closest('#view'); })[0] || list[0]);
