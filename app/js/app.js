@@ -581,6 +581,11 @@ var App = (function () {
     'shuffle-artist': function () { withSongs('artist', App.ctxItem, function (s) { Player.playList(s, 0, { shuffle: true, random: true }); }); },
     'shuffle-all': function () { API.randomSongs(200).then(function (s) { Player.playList(s, 0); }); },
     'genre-radio': function (el) { API.randomSongs(200, { genre: el.getAttribute('data-v') }).then(function (s) { if (s.length) Player.playList(s, 0); }); },
+    'fav-tab': function (el) {
+      var v = el.getAttribute('data-v');
+      try { localStorage.setItem('teledrome.favtab', v); } catch (e) {}
+      relist({ tab: v }, 'fav-tab', '#view .tab[data-v="' + v + '"]');
+    },
     'play-favs': function () { Player.playList(App.favSongs || [], 0); },
     'shuffle-favs': function () { Player.playList(App.favSongs || [], 0, { shuffle: true, random: true }); },
     toggle: function () { Player.toggle(); },

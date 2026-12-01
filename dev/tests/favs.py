@@ -1,0 +1,25 @@
+import asyncio
+from playwright.async_api import async_playwright
+from common import APP_URL, CHROME
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1920,'height':1080})
+        errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
+        await pg.goto(APP_URL)
+        await pg.evaluate("localStorage.clear();localStorage.setItem('teledrome.auth', JSON.stringify({server:'http://localhost:4533',user:'ted',pass:'pw'}))")
+        await pg.reload(); await pg.wait_for_timeout(1500)
+        st = "[...document.querySelectorAll('#view .tab')].map(t=>(t.classList.contains('on')?'*':'')+t.textContent).join(' | ')+' || cards '+document.querySelectorAll('#view .card').length+', rows '+document.querySelectorAll('#view .tr').length+' | focus '+(document.activeElement.dataset.act||'')+' '+(document.activeElement.dataset.v||'')"
+        await pg.evaluate("document.querySelector('.nav-item[data-v=favorites]').click()"); await pg.wait_for_timeout(1200)
+        print('open:', await pg.evaluate(st))
+        await pg.evaluate("Nav.focus(document.querySelector('#view .tab[data-v=tracks]'))"); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(900)
+        print('tracks:', await pg.evaluate(st))
+        await pg.screenshot(path='/tmp/teledrome-shots/favs.png')
+        await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(900)
+        print('artists:', await pg.evaluate(st))
+        await pg.evaluate("document.querySelector('.nav-item[data-v=home]').click()"); await pg.wait_for_timeout(800)
+        await pg.evaluate("document.querySelector('.nav-item[data-v=favorites]').click()"); await pg.wait_for_timeout(1200)
+        print('remembered:', await pg.evaluate(st))
+        await pg.evaluate("document.querySelector('[data-act=play-favs]').click()"); await pg.wait_for_timeout(600)
+        print('play tracks:', await pg.evaluate("Player.queue.length"))
+        print(errs or 'no errors'); await b.close()
+asyncio.run(main())
