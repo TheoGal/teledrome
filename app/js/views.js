@@ -214,7 +214,7 @@ var Views = (function () {
 
     'album-artists': function (p, ctx) {
       var pr = prefs('album-artists', p);
-      setView('<div class="page">' + pageHead('Album artists', '', headActions(controls('album-artists', pr))) + '<div id="artists-wrap">' + UI.loading() + '</div></div>');
+      setView('<div class="page">' + pageHead('Album Artists', '', headActions(controls('album-artists', pr))) + '<div id="artists-wrap">' + UI.loading() + '</div></div>');
       return artistList('album-artists', 'albumartist', pr, ctx);
     },
 
@@ -285,11 +285,11 @@ var Views = (function () {
     },
 
     radio: function (p, ctx) {
-      setView('<div class="page">' + pageHead('Radio') + UI.loading() + '</div>');
+      setView('<div class="page">' + pageHead('Radio Stations') + UI.loading() + '</div>');
       return API.radioStations().then(function (list) {
         if (!ctx.alive()) return;
         list.sort(byName);
-        setView('<div class="page">' + pageHead('Radio', UI.plural(list.length, 'station')) +
+        setView('<div class="page">' + pageHead('Radio Stations', UI.plural(list.length, 'station')) +
           (list.length ? UI.collection('radio', list, 'radio', 'list') : UI.empty('No radio stations yet. They are added in Navidrome\'s web interface.')) + '</div>');
         UI.markPlaying();
       });
@@ -442,6 +442,15 @@ var Views = (function () {
         '<section class="set"><h3>Transcode format</h3><div class="muted small">Used when a bitrate limit is set or the TV cannot play the original file.</div><div class="chips" data-group="set-f">' +
         opt('format', 'raw', 'Server default') + opt('format', 'mp3', 'MP3') + opt('format', 'opus', 'Opus') + opt('format', 'aac', 'AAC') + '</div></section>' +
         '<section class="set"><h3>Scrobbling</h3><div class="chips" data-group="set-s">' + opt('scrobble', true, 'On') + opt('scrobble', false, 'Off') + '</div></section>' +
+        '<section class="set"><h3>Sidebar</h3>' +
+        '<div class="set-sub">Artists</div><div class="chips" data-group="set-an">' + opt('artistsNav', 'both', 'Album Artists and Artists') + opt('artistsNav', 'album', 'Only Album Artists') + opt('artistsNav', 'artist', 'Only Artists') + '</div>' +
+        '<div class="set-sub">Radio Stations</div><div class="chips" data-group="set-rs">' + opt('showRadio', true, 'Show') + opt('showRadio', false, 'Hide') + '</div>' +
+        '<div class="set-sub">Order</div><div class="nav-order">' + App.navItems().map(function (n, i, all) {
+          return '<div class="no-row" data-group="no-' + n[0] + '">' + icon(n[1]) + '<span>' + esc(n[2]) + '</span>' +
+            '<button class="ib f" tabindex="-1" data-act="nav-move" data-v="' + n[0] + '" data-d="-1"' + (i === 0 ? ' disabled' : '') + '>' + icon('chevron-up') + '</button>' +
+            '<button class="ib f" tabindex="-1" data-act="nav-move" data-v="' + n[0] + '" data-d="1"' + (i === all.length - 1 ? ' disabled' : '') + '>' + icon('chevron-down') + '</button></div>';
+        }).join('') + '</div>' +
+        '<div class="chips"><button class="pill f" tabindex="-1" data-act="nav-reset">Reset to default order</button></div></section>' +
         '<section class="set"><h3>Accent color</h3><div class="chips" data-group="set-a">' + accents.map(function (a) {
           return '<button class="chip swatch f' + ((s.accent || '') === a[0] ? ' on' : '') + '" tabindex="-1" data-act="set" data-k="accent" data-v="' + a[0] + '"><i style="background:' + (a[0] || 'conic-gradient(#3574fc, #bd93f9, #fabd2f, #88c0d0, #3574fc)') + '"></i>' + a[1] + '</button>';
         }).join('') + '</div></section>' +

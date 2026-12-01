@@ -479,3 +479,11 @@ body.radio-on #pb-d { color: var(--primary); font-weight: 700; letter-spacing: 1
 .np-art.fold .ic { font-size: 220px; }
 .live-badge { padding: 8px 18px; border-radius: 20px; background: var(--primary); color: var(--on-primary); font-weight: 800; letter-spacing: 2px; font-size: 18px; }
 .ir-main.playing .t1 { color: var(--primary); }
+
+/* Settings > Sidebar */
+.set-sub { font-size: 18px; color: var(--text-3); text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600; margin: 22px 0 10px; }
+.nav-order { display: flex; flex-direction: column; gap: 4px; max-width: 560px; margin-bottom: 18px; }
+.no-row { display: flex; align-items: center; gap: 16px; padding: 4px 8px 4px 18px; border-radius: var(--radius); background: var(--surface); }
+.no-row > .ic { font-size: 24px; color: var(--text-2); }
+.no-row span { flex: 1; font-size: 21px; }
+.no-row .ib[disabled] { opacity: .25; }

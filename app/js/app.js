@@ -1,7 +1,7 @@
 /* App shell: router, sidebar, player bar, now playing, queue, login, remote keys */
 var App = (function () {
   var VERSION = '1.0.0';
-  var defaults = { maxBitRate: 0, format: 'raw', scrobble: true, theme: 'plexy', accent: '' };
+  var defaults = { maxBitRate: 0, format: 'raw', scrobble: true, theme: 'plexy', accent: '', navOrder: null, artistsNav: 'both', showRadio: true };
   var settings = Object.assign({}, defaults);
   try {
     var saved = JSON.parse(localStorage.getItem('teledrome.settings') || '{}');
@@ -21,8 +21,10 @@ var App = (function () {
 
   /* ---------- Router ---------- */
   var NAV = [
-    ['home', 'house', 'Home'], ['search', 'search', 'Search'], ['albums', 'disc-3', 'Albums'], ['album-artists', 'mic-vocal', 'Album artists'], ['artists', 'users', 'Artists'],
-    ['tracks', 'music', 'Tracks'], ['playlists', 'list-music', 'Playlists'], ['genres', 'tags', 'Genres'], ['folders', 'folder', 'Folders'], ['radio', 'radio', 'Radio'], ['favorites', 'heart', 'Favorites']
+    ['home', 'house', 'Home'], ['search', 'search', 'Search'], ['favorites', 'heart', 'Favorites'],
+    ['albums', 'disc-3', 'Albums'], ['album-artists', 'mic-vocal', 'Album Artists'], ['artists', 'users', 'Artists'],
+    ['tracks', 'music', 'Tracks'], ['genres', 'tags', 'Genres'], ['folders', 'folder', 'Folders'],
+    ['radio', 'radio', 'Radio Stations'], ['playlists', 'list-music', 'Playlists']
   ];
 
   function snapshot() {
@@ -49,10 +51,12 @@ var App = (function () {
     var ctx = { alive: function () { return my === token; } };
     stopHero();
     updateSidebar(entry.name);
+    var keep = opts.keepScroll ? $('#main').scrollTop : 0;
     $('#main').scrollTop = 0;
     var fn = Views[entry.name];
     if (!fn) return;
     var p = fn(entry.params, ctx);
+    if (keep) $('#main').scrollTop = keep;
     if (opts.focusSel) { var fs = $(opts.focusSel); if (fs) Nav.focus(fs, { noScroll: true }); }
     (p || Promise.resolve()).then(function () {
       if (!ctx.alive()) return;
@@ -105,10 +109,22 @@ var App = (function () {
   }
 
   /* ---------- Sidebar ---------- */
+  // sidebar entries in the user's order (Settings > Sidebar), minus the ones they hid
+  function navOrder() {
+    var ids = NAV.map(function (n) { return n[0]; }), saved = (settings.navOrder || []).filter(function (id) { return ids.indexOf(id) >= 0; });
+    ids.forEach(function (id, i) { if (saved.indexOf(id) < 0) saved.splice(Math.min(i, saved.length), 0, id); });
+    return saved;
+  }
+  function navHidden(id) {
+    return (id === 'artists' && settings.artistsNav === 'album') || (id === 'album-artists' && settings.artistsNav === 'artist') || (id === 'radio' && !settings.showRadio);
+  }
+  function navItems() {
+    return navOrder().filter(function (id) { return !navHidden(id); }).map(function (id) { return NAV.filter(function (n) { return n[0] === id; })[0]; });
+  }
   function buildSidebar() {
     $('#sidebar').innerHTML =
       '<div class="brand"><div class="logo">' + icon('disc-3') + '</div><span>Teledrome</span></div>' +
-      '<nav>' + NAV.map(function (n) {
+      '<nav>' + navItems().map(function (n) {
         return '<button class="nav-item f" tabindex="-1" data-act="nav" data-v="' + n[0] + '">' + icon(n[1]) + '<span>' + n[2] + '</span></button>';
       }).join('') + '</nav>' +
       '<div class="sb-spacer"></div>' +
@@ -483,10 +499,10 @@ var App = (function () {
   }
 
   // re-render the current list page with new sort / direction / view, keeping focus on the button used
-  function relist(params, act, sel) {
+  function relist(params, act, sel, keepScroll) {
     var top = stack[stack.length - 1];
     Object.keys(params).forEach(function (k) { top.params[k] = params[k]; });
-    render(top, { focusSel: sel || '#view [data-act="' + act + '"]' });
+    render(top, { focusSel: sel || '#view [data-act="' + act + '"]', keepScroll: keepScroll });
   }
 
   var actions = {
@@ -606,12 +622,26 @@ var App = (function () {
     'q-clear': function () { Player.clear(); UI.closeOverlay(); },
     set: function (el) {
       var k = el.getAttribute('data-k'), v = el.getAttribute('data-v');
-      settings[k] = k === 'maxBitRate' ? +v : k === 'scrobble' ? v === 'true' : v;
+      settings[k] = k === 'maxBitRate' ? +v : (k === 'scrobble' || k === 'showRadio') ? v === 'true' : v;
       saveSettings();
+      if (k === 'artistsNav' || k === 'showRadio') { buildSidebar(); relist({}, 'set', '#view [data-k="' + k + '"][data-v="' + v + '"]', true); return; }
       Array.prototype.forEach.call(el.parentNode.children, function (c) { c.classList.toggle('on', c === el); });
       if (k === 'accent' || k === 'theme') applyAccent();
       if (k === 'maxBitRate' || k === 'format') Player.reloadSource();
     },
+    // Settings > Sidebar: move an entry up / down among the visible ones
+    'nav-move': function (el) {
+      var id = el.getAttribute('data-v'), d = +el.getAttribute('data-d'), order = navOrder();
+      var vis = order.filter(function (x) { return !navHidden(x); }), i = vis.indexOf(id), other = vis[i + d];
+      if (!other) return;
+      var a = order.indexOf(id), b = order.indexOf(other);
+      order[a] = other; order[b] = id;
+      settings.navOrder = order; saveSettings(); buildSidebar();
+      var ni = i + d, fd = ni === 0 ? 1 : ni === vis.length - 1 ? -1 : d; // at an end the button just used is disabled
+      relist({}, 'nav-move', '#view [data-act="nav-move"][data-v="' + id + '"][data-d="' + fd + '"]', true);
+      Nav.scrollTo(document.activeElement);
+    },
+    'nav-reset': function () { settings.navOrder = null; saveSettings(); buildSidebar(); relist({}, 'nav-reset', null, true); },
     logout: function () {
       API.clear(); Player.clear();
       try { localStorage.removeItem('teledrome.queue'); } catch (e) {}
@@ -806,7 +836,7 @@ var App = (function () {
   }
 
   return {
-    version: VERSION, settings: settings, boot: boot, startHero: startHero,
+    version: VERSION, settings: settings, boot: boot, navItems: navItems, startHero: startHero,
     relist: relist,
     replaceParams: function (p) { var t = stack[stack.length - 1]; if (t) Object.assign(t.params, p); },
     ctxSongs: null, ctxItem: null, favSongs: null, ctxBio: null, ctxGenre: null, ctxFolder: null
