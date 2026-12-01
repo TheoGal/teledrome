@@ -23,14 +23,27 @@ var Player = (function () {
   // each saved account keeps its own queue
   function queueKey() { return 'teledrome.queue.' + (API.cfg ? API.cfg.id : ''); }
 
+  // The saved queue keeps only the song fields the app reads (the same set as API's native song shape): full Subsonic
+  // song objects made a long queue too big for the web engine's ~5 MB localStorage. While the app runs the queue keeps
+  // full objects. A new field read from queue tracks must be added here, or it is missing after a restart.
+  var KEEP = ['id', 'title', 'artist', 'artistId', 'album', 'albumId', 'coverArt', 'duration', 'track', 'discNumber',
+    'year', 'genre', 'starred', 'userRating', 'suffix', 'bitRate', 'samplingRate', 'playCount'];
+  function slim(list) {
+    return list.slice(0, 2000).map(function (s) {
+      var o = {};
+      KEEP.forEach(function (k) { if (s[k] != null && s[k] !== '') o[k] = s[k]; });
+      return o;
+    });
+  }
+
   function persist(force) {
     if (radio && !force) return;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
       try {
         localStorage.setItem(queueKey(), JSON.stringify({
-          queue: queue.slice(0, 2000), index: index, time: audio.currentTime || 0,
-          shuffle: shuffle, repeat: repeat, original: original ? original.slice(0, 2000) : null
+          queue: slim(queue), index: index, time: audio.currentTime || 0,
+          shuffle: shuffle, repeat: repeat, original: original ? slim(original) : null
         }));
       } catch (e) {}
     }, 500);
@@ -164,7 +177,7 @@ var Player = (function () {
     if (i < 0 || i >= queue.length) return;
     var wasCurrent = i === index;
     var removed = queue.splice(i, 1)[0];
-    if (original) { var oi = original.indexOf(removed); if (oi >= 0) original.splice(oi, 1); }
+    if (original) { var oi = original.indexOf(removed); if (oi < 0) oi = original.findIndex(function (s) { return s.id === removed.id; }); if (oi >= 0) original.splice(oi, 1); } // by id too: after a restart they are separate copies
     if (i < index) index--;
     if (wasCurrent) { if (index >= queue.length) index = queue.length - 1; load(!audio.paused); }
     else { emit('queue'); persist(); }
