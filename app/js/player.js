@@ -68,7 +68,7 @@ var Player = (function () {
 
   function playRadio(st) {
     if (!st || !st.streamUrl) return;
-    radio = { id: st.id, title: st.name, artist: 'Internet radio', radio: true, streamUrl: st.streamUrl, homePageUrl: st.homePageUrl };
+    radio = { id: st.id, title: st.name, artist: 'Internet radio', radio: true, streamUrl: st.streamUrl, homePageUrl: st.homePageUrl, coverArt: st.coverArt };
     errors = 0;
     audio.src = st.streamUrl;
     var p = audio.play();

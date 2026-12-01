@@ -205,9 +205,9 @@ var App = (function () {
     $('#pb-artist').textContent = s ? (s.artist || '') : '';
     $('#pb-fav').classList.toggle('on', !!(s && s.starred));
     document.body.classList.toggle('radio-on', !!(s && s.radio));
-    if (s && s.radio) { art.innerHTML = '<div class="ph fold">' + icon('radio') + '</div>'; $('#pb-d').textContent = 'LIVE'; }
-    var bg = $('#bg-blur');
-    bg.style.backgroundImage = s ? 'url("' + API.coverUrl(s.coverArt || s.albumId, 300) + '")' : '';
+    if (s && s.radio) { art.innerHTML = UI.radioArt(s, 150); $('#pb-d').textContent = 'LIVE'; }
+    var bg = $('#bg-blur'), bgId = s && (s.coverArt || (!s.radio && s.albumId));
+    bg.style.backgroundImage = bgId ? 'url("' + API.coverUrl(bgId, 300) + '")' : '';
     document.body.classList.toggle('has-track', !!s);
     UI.markPlaying();
     if (UI.hasOverlay('np-ov')) renderNP();
@@ -288,8 +288,9 @@ var App = (function () {
   }
   // Now playing for an internet radio station: name, play / pause, and the other stations to switch to
   function renderRadioNP(np, s, first, focusAct) {
-    np.innerHTML = '<div class="np-shade"></div>' +
-      '<div class="np-left" data-col><div class="np-back" data-group="np-back"><button class="ib back f" tabindex="-1" data-act="close-overlay" title="Back">' + icon('chevron-left') + '</button></div><div class="ph np-art fold">' + icon('radio') + '</div>' +
+    // with a station image: blurred like a track; without: the theme's page background
+    np.innerHTML = (s.coverArt ? '<div class="np-bg" style="background-image:url(\'' + esc(API.coverUrl(s.coverArt, 100)) + '\')"></div><div class="np-shade"></div>' : '') +
+      '<div class="np-left" data-col><div class="np-back" data-group="np-back"><button class="ib back f" tabindex="-1" data-act="close-overlay" title="Back">' + icon('chevron-left') + '</button></div>' + UI.radioArt(s, 800, 'np-art') +
       '<div class="np-meta"><div class="np-title">' + esc(s.title) + '</div>' +
       '<div class="np-sub"><span>Internet radio</span>' + (s.homePageUrl ? '<span class="dot">•</span><span>' + esc(s.homePageUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) + '</span>' : '') + '</div></div>' +
       '<div class="np-ctl" data-group="np-ctl" data-restore><span class="live-badge">LIVE</span>' +

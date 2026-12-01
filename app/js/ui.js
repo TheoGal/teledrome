@@ -29,6 +29,13 @@ var UI = (function () {
       (src ? '<img loading="lazy" decoding="async" src="' + esc(src) + '" onerror="this.remove()">' : '') + '</div>';
   }
 
+  // internet radio station artwork (uploaded in Navidrome's web UI); the radio icon when there is none
+  function radioArt(st, size, cls) {
+    var src = st && st.coverArt ? API.coverUrl(st.coverArt, size) : '';
+    return '<div class="ph fold ' + (cls || '') + '">' + icon('radio') +
+      (src ? '<img loading="lazy" decoding="async" src="' + esc(src) + '" onerror="this.remove()">' : '') + '</div>';
+  }
+
   // play buttons over the cover, shown only while the Magic Remote pointer is on the card
   var CARD_ACTS = '<div class="card-acts"><span class="ca" data-act="card-next" title="Play next">' + icon('list-start') + '</span><span class="ca big" data-act="card-play" title="Play">' + icon('play') + '</span><span class="ca" data-act="card-last" title="Add to queue">' + icon('list-plus') + '</span></div>';
   function albumCard(a, lid, i) {
@@ -96,7 +103,7 @@ var UI = (function () {
     var sub = kind === 'album' ? x.artist : kind === 'playlist' ? (x.smart ? 'Smart playlist' : x.owner) : '';
     var thumb = kind === 'genre' ? '<div class="ph tiny g-sw" style="--h:' + (Math.abs(hashStr(x.name)) % 360) + '"></div>'
       : kind === 'folder' ? '<div class="ph tiny fold">' + icon('folder') + '</div>'
-      : kind === 'radio' ? '<div class="ph tiny fold">' + icon('radio') + '</div>'
+      : kind === 'radio' ? radioArt(x, 100, 'tiny')
       : img(x.coverArt || x.id, 100, 'tiny' + (kind === 'artist' ? ' round' : ''));
     var dl = ' data-list="' + lid + '" data-i="' + i + '"';
     return '<div class="ir"><div class="ir-main f" tabindex="-1" style="grid-template-columns:' + itemCols(kind) + '" data-act="' + ITEM_ACT[kind] + '"' +
@@ -375,7 +382,7 @@ var UI = (function () {
   return {
     vRefresh: function () { Array.prototype.forEach.call(document.querySelectorAll('#view [data-virtual]'), function (el) { vAny(el, true); }); },
     gridCols: function (el) { return el._m ? el._m.cols : 1; },
-    esc: esc, dur: dur, isVirtual: function (el) { return el && el.hasAttribute && el.hasAttribute('data-virtual'); }, stars: stars, rateBtn: rateBtn, starsStatic: starsStatic, longDur: longDur, plural: plural, img: img,
+    esc: esc, dur: dur, isVirtual: function (el) { return el && el.hasAttribute && el.hasAttribute('data-virtual'); }, stars: stars, rateBtn: rateBtn, starsStatic: starsStatic, longDur: longDur, plural: plural, img: img, radioArt: radioArt,
     register: register, list: list, resetLists: resetLists,
     cards: cards, row: row, grid: grid, collection: collection, appendCollection: appendCollection, trackTable: trackTable, appendRows: appendRows, appendCards: appendCards,
     markPlaying: markPlaying, loading: loading, empty: empty, toast: toast,
