@@ -187,7 +187,6 @@ var App = (function () {
       '<div class="pb-right">' +
       '<button class="ib f fav" tabindex="-1" data-act="star-current" id="pb-fav">' + icon('heart') + '</button>' +
       '<button class="ib f" tabindex="-1" data-act="open-lyrics">' + icon('message-square-quote') + '</button>' +
-      '<button class="ib f" tabindex="-1" data-act="open-queue">' + icon('list-video') + '</button>' +
       '<button class="ib f" tabindex="-1" data-act="open-np">' + icon('maximize-2') + '</button></div>';
     bindSlider($('#pb-slider'));
   }
@@ -283,7 +282,7 @@ var App = (function () {
       '<button class="tab f' + (npTab === 'lyrics' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="lyrics">Lyrics</button>' +
       '<button class="tab f' + (npTab === 'related' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="related">Related</button>' +
       '</div><div class="np-qbar" id="np-qbar" data-group="np-qbar"' + (npTab === 'queue' ? '' : ' hidden') + '><span class="muted" id="np-qcount"></span>' +
-      '<button class="pill f" tabindex="-1" data-act="shuffle">' + icon('shuffle') + 'Shuffle</button>' +
+      '<button class="pill f" tabindex="-1" data-act="q-shuffle">' + icon('shuffle') + 'Shuffle</button>' +
       '<button class="pill f" tabindex="-1" data-act="q-clear">' + icon('x') + 'Clear</button></div>' +
       '<div class="np-panel vscroll" id="np-panel"></div></div>';
     bindSlider(np.querySelector('#np-slider'));
@@ -632,7 +631,6 @@ var App = (function () {
     'star-current': function (el) { var s = Player.current; if (s) { toggleStar(s, 'song', el); setTimeout(function () { markFav(s); }, 400); } },
     'open-np': function () { openNP(); },
     'open-lyrics': function () { openNP('lyrics'); },
-    'open-queue': function () { openNP('queue'); },
     'pb-album': function () { var s = Player.current; if (s && s.albumId) { closeAll(); go('album', { id: s.albumId }); } },
     'pb-artist': function () { var s = Player.current; if (s && s.artistId) { closeAll(); go('artist', { id: s.artistId }); } },
     'np-album': function () { actions['pb-album'](); },
@@ -661,6 +659,7 @@ var App = (function () {
     'q-go': function (el) { Player.go(+el.getAttribute('data-i')); },
     'q-remove': function (el) { Player.remove(+el.getAttribute('data-i')); },
     'q-clear': function () { Player.clearOthers(); },
+    'q-shuffle': function () { Player.shuffleUpcoming(); },
     set: function (el) {
       var k = el.getAttribute('data-k'), v = el.getAttribute('data-v');
       settings[k] = k === 'maxBitRate' ? +v : (k === 'scrobble' || k === 'showRadio') ? v === 'true' : v;

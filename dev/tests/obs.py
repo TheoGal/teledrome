@@ -19,7 +19,7 @@ async def main():
         await pg.wait_for_timeout(500); print('  Right to end ->', await pg.evaluate(cur))
         await pg.keyboard.press('Enter'); await pg.wait_for_timeout(1200); print('  OK on tile ->', await pg.evaluate("document.querySelector('[data-act=sort-menu]').textContent.trim()+' | '+document.querySelector('.page-sub').textContent"))
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(1200)
-        print('  header link focusable:', await pg.evaluate("document.querySelector('.row-head .link').classList.contains('f')"))
+        print('  header View all links:', await pg.evaluate("document.querySelectorAll('.row-head .link').length"))
         # 3 arrows in pointer mode
         await pg.evaluate("document.dispatchEvent(new CustomEvent('cursorStateChange',{detail:{visibility:true}}))")
         box = await pg.evaluate("(()=>{const r=document.querySelectorAll('.hs-wrap')[1].getBoundingClientRect();return [r.x+r.width/2,r.y+60]})()")
@@ -50,7 +50,7 @@ async def main():
         print('6 tracks:', await pg.evaluate("document.querySelector('[data-act=sort-menu]').textContent.trim()+' | '+document.querySelector('.page-sub').textContent"))
         # 7/8 queue
         await pg.evaluate("Player.next(); Player.next()"); await pg.wait_for_timeout(500)
-        await pg.evaluate("document.querySelector('[data-act=open-queue]').click()"); await pg.wait_for_timeout(900)
+        await pg.evaluate("document.querySelector('[data-act=open-np]').click(); setTimeout(()=>document.querySelector('.np-tabs [data-v=queue]').click(),300)"); await pg.wait_for_timeout(900)
         print('7 queue button ->', await pg.evaluate("UI.hasOverlay('np-ov')+' tab '+document.querySelector('.np-tabs .tab.on').textContent+' | bar: '+document.querySelector('#np-qbar').innerText.replace(/\\n/g,' ')+' | past rows '+document.querySelectorAll('#np-panel .q-item.past').length+' | focus '+document.activeElement.dataset.act+' #'+document.activeElement.dataset.i"))
         await pg.screenshot(path='/tmp/teledrome-shots/obs-np.png')
         t = await pg.evaluate("Player.current.title")

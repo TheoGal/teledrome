@@ -30,7 +30,7 @@ var Player = (function () {
       try {
         localStorage.setItem(queueKey(), JSON.stringify({
           queue: queue.slice(0, 2000), index: index, time: audio.currentTime || 0,
-          shuffle: shuffle, repeat: repeat, original: original ? original.slice(0, 2000) : null
+          shuffle: shuffle, repeat: repeat, original: original ? original.slice(0, 2000) : null, v2: true
         }));
       } catch (e) {}
     }, 500);
@@ -42,6 +42,8 @@ var Player = (function () {
       if (!s || !s.queue || !s.queue.length) return;
       queue = s.queue; index = Math.min(s.index || 0, queue.length - 1);
       shuffle = !!s.shuffle; repeat = s.repeat || 'off'; original = s.original || null;
+      // older builds switched shuffle mode on with every Shuffle button: start once with it off (queue order kept)
+      if (!s.v2) { shuffle = false; original = null; }
       load(false, s.time || 0);
     } catch (e) {}
   }
@@ -83,10 +85,9 @@ var Player = (function () {
     original = null;
     index = start || 0;
     if (opts.shuffle) {
-      shuffle = true;
-      original = queue.slice();
-      if (opts.random) queue = shuffleArr(queue);
-      else { var first = queue.splice(index, 1)[0]; queue = [first].concat(shuffleArr(queue)); }
+      // a Shuffle button (album, artist, favorites...): play this list once in random order.
+      // It does not switch the player's shuffle mode on; that is only the shuffle button in the player bar.
+      queue = shuffleArr(queue);
       index = 0;
     } else if (shuffle) {
       // keep shuffle mode on: shuffle the rest after the chosen track
@@ -165,6 +166,13 @@ var Player = (function () {
     else { emit('queue'); persist(); }
   }
 
+  // Shuffle in the queue: mix up the tracks after the one playing now, once
+  function shuffleUpcoming() {
+    if (radio || index < 0 || index >= queue.length - 2) return;
+    queue = queue.slice(0, index + 1).concat(shuffleArr(queue.slice(index + 1)));
+    emit('queue'); persist();
+  }
+
   // Clear in the queue: keep only the track playing now (it keeps playing), drop everything before and after it
   function clearOthers() {
     var cur = queue[index];
@@ -210,7 +218,7 @@ var Player = (function () {
     get radio() { return radio; },
     playNext: function (songs) { insert(songs, true); UI.toast(songs.length > 1 ? songs.length + ' tracks will play next' : 'Playing next'); },
     addToQueue: function (songs) { insert(songs, false); UI.toast(songs.length > 1 ? songs.length + ' tracks added to queue' : 'Added to queue'); },
-    next: function () { next(false); }, prev: prev, toggle: toggle, go: go, remove: remove, clear: clear, clearOthers: clearOthers,
+    next: function () { next(false); }, prev: prev, toggle: toggle, go: go, remove: remove, clear: clear, clearOthers: clearOthers, shuffleUpcoming: shuffleUpcoming,
     play: function () { if (current() && audio.paused) toggle(); },
     pause: function () { audio.pause(); },
     stop: function () { audio.pause(); audio.currentTime = 0; },

@@ -26,7 +26,7 @@ async def main():
         await pg.evaluate("document.querySelectorAll('#np-panel .ir-main')[2].click()"); await pg.wait_for_timeout(1500)
         print('broken station:', await pg.evaluate("Player.current.title"), '| toast', await pg.evaluate("document.querySelector('#toast').textContent"))
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(500)
-        await pg.evaluate("document.querySelector('[data-act=open-queue]').click()"); await pg.wait_for_timeout(800)
+        await pg.evaluate("document.querySelector('[data-act=open-np]').click(); setTimeout(()=>document.querySelector('.np-tabs [data-v=queue]').click(),300)"); await pg.wait_for_timeout(800)
         await pg.evaluate("document.querySelector('.q-main').click()"); await pg.wait_for_timeout(1000)
         print('back to queue:', await pg.evaluate("Player.queue.length+' @'+Player.index+' '+Player.current.title+' radio='+!!Player.current.radio"), '| body radio-on', await pg.evaluate("document.body.classList.contains('radio-on')"))
         print(errs or 'no errors'); await b.close()
