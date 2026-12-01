@@ -176,10 +176,12 @@ Six built-ins, CSS variables, optional accent override (Blue, Violet, Pink, Oran
 18. New default sidebar order; sidebar order and Radio visibility configurable in Settings.
 19. Album Artists and Artists pages merged into one Artists page with a Role filter (default Album Artists).
 20. Saved accounts (several users, opens with the last one used) and library selection (all or some), both in Settings.
+21. Principle (Ted): Teledrome works as close to how Navidrome itself works as possible. No client-side reinterpretation of tags: the Compilations filter uses Navidrome's compilation flag only (not release type), and the Tag filter lists the server's tags as they are (no album-level-only trimming on Albums, even though Navidrome only filters albums by album-level tags). Tag splitting, separators and compilation flags are fixed on the server / in the files, not in the app.
 
 ## 13. Open items and ideas
 
 - **Ted to decide:** which columns list views show (said "we will decide later").
+- Navidrome notes for Ted's server: album filters only exist for album-level tags (default: genre, mood, grouping, releasetype, recordlabel, media, releasecountry, releasestatus, albumversion, tracktotal, disctotal); releasetype splits on "," only by default (`Tags.releasetype.Split` in navidrome.toml); artists split on " / ", feat./ft., "; " (override per tag with `Tags.artist.Split` / `Tags.albumartist.Split`, protect names with `Scanner.ArtistSplitExceptions`); compilation = the COMPILATION/TCMP flag, album artist falls back to Various Artists only when the file has none. Plex ignores the compilation flag.
 - **Verify on a real server:** library selection with 2+ libraries (library_id on native lists, musicFolderId on Subsonic calls, the `recently_played` filter for the Home row), radio streams of different formats on the C3 (MP3, AAC, HLS, http vs https), Navidrome album list sorts and tag filters, which tags are actually filterable, folder browsing, artists role split counts, pointer events on the TV (hide event timing vs first arrow press).
 
 - **Later:** GitHub repo README content and screenshots, release process, GitHub Actions IPK builds (only when Ted asks), webOS Homebrew Channel, LG Content Store submission.
