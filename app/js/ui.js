@@ -86,10 +86,10 @@ var UI = (function () {
     return '<section class="row">' +
       '<div class="row-head"><h2>' + esc(title) + '</h2>' +
       '</div>' +
-      '<div class="hs-wrap"><button class="hs-arrow l" tabindex="-1" data-act="hs-page" data-d="-1">' + icon('chevron-left') + '</button>' +
+      '<div class="hs-wrap"><button class="hs-arrow l" tabindex="-1" data-d="-1">' + icon('chevron-left') + '</button>' +
       '<div class="hscroll" data-group="row-' + esc(opts.key || title) + '" data-restore>' + cards(kind, items) +
       (opts.more ? '<button class="card more-tile f" tabindex="-1" data-act="' + opts.more + '"><div class="card-art more-art">' + icon('arrow-right') + '<span>View all</span></div></button>' : '') +
-      '</div><button class="hs-arrow r" tabindex="-1" data-act="hs-page" data-d="1">' + icon('chevron-right') + '</button></div></section>';
+      '</div><button class="hs-arrow r" tabindex="-1" data-d="1">' + icon('chevron-right') + '</button></div></section>';
   }
 
   function cardFn(kind) { return kind === 'artist' ? artistCard : kind === 'playlist' ? playlistCard : albumCard; }

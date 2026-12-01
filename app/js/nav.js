@@ -47,7 +47,7 @@ var Nav = (function () {
 
   /* Glide scrolling: the D-pad sets a target and the list eases toward it every frame. While a key is held the
      target keeps moving ahead, so the list follows at a steady speed instead of jumping one row per key repeat. */
-  var gliding = [], glideRaf = 0;
+  var gliding = [], glideRaf = 0, MAX_SPEED = 12;
   function prop(ax) { return ax === 'x' ? 'scrollLeft' : 'scrollTop'; }
   function maxScroll(el, ax) { return ax === 'x' ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight; }
   // where the element is heading (its target while gliding, else where it is)
@@ -75,6 +75,8 @@ var Nav = (function () {
         // smoothed velocity follower: steady speed while a key is held (the target keeps moving ahead),
         // a soft ease-out with no overshoot when it stops (k / a tuned so a single row settles in ~1/3 s)
         v += (d * 0.13 - v) * 0.35;
+        // speed cap: the TV can't keep up with faster scrolling (12 px a frame, like the pointer's row arrows Ted found smooth)
+        if (v > MAX_SPEED) v = MAX_SPEED; else if (v < -MAX_SPEED) v = -MAX_SPEED;
         if (Math.abs(d) < 1 && Math.abs(v) < 0.5) { el[p] = g[ax]; g[ax] = g[vk] = g[pk] = null; return; }
         pos += v;
         el[p] = pos;

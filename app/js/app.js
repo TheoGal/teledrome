@@ -585,10 +585,6 @@ var App = (function () {
     'goto-albums-newest': function () { go('albums', { sort: 'recently_added', dir: 'desc', filters: {} }); },
     'goto-albums-recent': function () { go('albums', { sort: 'play_date', dir: 'desc', filters: {} }); },
     'goto-albums-frequent': function () { go('albums', { sort: 'play_count', dir: 'desc', filters: {} }); },
-    'hs-page': function (el) {
-      var sc = el.parentNode.querySelector('.hscroll');
-      if (sc) sc.scrollBy({ left: (+el.getAttribute('data-d')) * sc.clientWidth * 0.8, behavior: 'smooth' });
-    },
     'go-back': function () { back(); },
     'play-radio': function (el) { var st = item(el); if (st) Player.playRadio(st); },
     'card-play': function (el) { cardSongs(el, function (s) { Player.playList(s, 0); }); },
