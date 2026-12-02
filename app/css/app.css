@@ -501,12 +501,11 @@ body.radio-on #pb-d { color: var(--primary); font-weight: 700; letter-spacing: 1
 .more-art .ic { font-size: 46px; }
 .more-tile:focus .more-art { color: var(--text); }
 .hs-wrap { position: relative; }
-.hs-arrow { position: absolute; top: 0; bottom: 40px; width: 64px; z-index: 3; display: none; align-items: center; justify-content: center; color: #fff; }
-.hs-arrow .ic { font-size: 42px; width: 64px; height: 64px; border-radius: 50%; padding: 11px; background: rgba(0, 0, 0, .6); box-shadow: 0 6px 18px rgba(0, 0, 0, .5); }
-.hs-arrow.l { left: 16px; }
-.hs-arrow.r { right: 16px; }
-.hs-arrow:hover .ic { box-shadow: 0 0 0 4px var(--primary); }
-body.pointer .hs-wrap:hover .hs-arrow.can { display: flex; }
+/* invisible hover strips at the row ends (pointer only, where the row can scroll): hovering glides the row */
+.hs-arrow { position: absolute; top: 0; height: 208px; width: 100px; z-index: 3; display: none; padding: 0; border: 0; background: transparent; }
+.hs-arrow.l { left: -60px; } /* flush with where the row is cut off (the row scrolls 60px past the page padding) */
+.hs-arrow.r { right: -60px; }
+body.pointer .hs-arrow.can { display: block; }
 .link:hover { color: var(--text); }
 
 /* Filled (accent) buttons turn plain when focused, like every other button: plain background + accent ring */

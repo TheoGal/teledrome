@@ -110,13 +110,20 @@ var App = (function () {
     } catch (e) { window.close(); }
   }
 
-  /* ---------- Row arrows (pointer only): shown where the row can scroll, hover keeps scrolling ---------- */
+  /* ---------- Row hover strips (pointer only, invisible): active where the row can scroll, hover keeps scrolling ---------- */
   function hsUpdate(wrap) {
     var sc = wrap && wrap.querySelector('.hscroll'); if (!sc) return;
     var l = wrap.querySelector('.hs-arrow.l'), r = wrap.querySelector('.hs-arrow.r');
     if (l) l.classList.toggle('can', sc.scrollLeft > 4);
     if (r) r.classList.toggle('can', sc.scrollLeft + sc.clientWidth < sc.scrollWidth - 4);
   }
+  // the strips are invisible, so keep every row's strips up to date while the pointer is out (not only the hovered row)
+  var hsAllT = 0;
+  function hsAll() {
+    var now = Date.now(); if (now - hsAllT < 250) return; hsAllT = now;
+    Array.prototype.forEach.call(document.querySelectorAll('.hs-wrap'), hsUpdate);
+  }
+  document.addEventListener('mousemove', function () { if (document.body.classList.contains('pointer')) hsAll(); }, { passive: true });
   var hsRun = null;
   function hsStop() { if (hsRun) { cancelAnimationFrame(hsRun.raf); hsRun = null; } }
   document.addEventListener('mouseover', function (e) {
@@ -126,7 +133,11 @@ var App = (function () {
     hsStop();
     var sc = arrow.parentNode.querySelector('.hscroll'), d = +arrow.getAttribute('data-d');
     hsRun = { arrow: arrow };
-    (function step() { sc.scrollLeft += d * 12; hsUpdate(arrow.parentNode); if (hsRun && hsRun.arrow === arrow) hsRun.raf = requestAnimationFrame(step); })();
+    (function step() {
+      sc.scrollLeft += d * 12; hsUpdate(arrow.parentNode);
+      if (!arrow.classList.contains('can')) { hsStop(); return; } // reached the end: the strip goes, the cover under it gets the pointer
+      if (hsRun && hsRun.arrow === arrow) hsRun.raf = requestAnimationFrame(step);
+    })();
   });
   document.addEventListener('mouseout', function (e) {
     if (hsRun && e.target.closest && e.target.closest('.hs-arrow') === hsRun.arrow && !(e.relatedTarget && hsRun.arrow.contains(e.relatedTarget))) hsStop();
