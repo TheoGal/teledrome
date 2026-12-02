@@ -45,66 +45,21 @@ var Nav = (function () {
     if (!(opts && opts.noScroll)) scrollTo(el);
   }
 
-  /* Glide scrolling: the D-pad sets a target and the list eases toward it every frame. While a key is held the
-     target keeps moving ahead, so the list follows at a steady speed instead of jumping one row per key repeat. */
-  var gliding = [], glideRaf = 0, MAX_SPEED = 12;
-  function prop(ax) { return ax === 'x' ? 'scrollLeft' : 'scrollTop'; }
-  function maxScroll(el, ax) { return ax === 'x' ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight; }
-  // where the element is heading (its target while gliding, else where it is)
-  function glideTarget(el, ax) { var g = el._glide; return g && g[ax] != null ? g[ax] : el[prop(ax)]; }
-  // how far it still has to go: rectangles measured now are this much off from where they will end up
-  function pending(el, ax) { return glideTarget(el, ax) - el[prop(ax)]; } // vs the real (drawn) position, which rects reflect
-  function glideTo(el, ax, v) {
-    v = Math.max(0, Math.min(maxScroll(el, ax), Math.round(v)));
-    el._glide = el._glide || {};
-    el._glide[ax] = v;
-    if (gliding.indexOf(el) < 0) gliding.push(el);
-    if (!glideRaf) glideRaf = requestAnimationFrame(glideStep);
-  }
-  function glideStep() {
-    glideRaf = 0;
-    gliding = gliding.filter(function (el) {
-      var g = el._glide, busy = false;
-      if (!g || !el.isConnected) { el._glide = null; return false; }
-      ['x', 'y'].forEach(function (ax) {
-        if (g[ax] == null) return;
-        var p = prop(ax), real = el[p], vk = 'v' + ax, pk = 'p' + ax;
-        // our own (fractional) position, unless something else moved the list meanwhile
-        var pos = g[pk] != null && Math.abs(g[pk] - real) < 2 ? g[pk] : real;
-        var d = g[ax] - pos, v = g[vk] || 0;
-        // smoothed velocity follower: steady speed while a key is held (the target keeps moving ahead),
-        // a soft ease-out with no overshoot when it stops (k / a tuned so a single row settles in ~1/3 s)
-        v += (d * 0.13 - v) * 0.35;
-        // speed cap: the TV can't keep up with faster scrolling (12 px a frame, like the pointer's row arrows Ted found smooth)
-        if (v > MAX_SPEED) v = MAX_SPEED; else if (v < -MAX_SPEED) v = -MAX_SPEED;
-        if (Math.abs(d) < 1 && Math.abs(v) < 0.5) { el[p] = g[ax]; g[ax] = g[vk] = g[pk] = null; return; }
-        pos += v;
-        el[p] = pos;
-        if (Math.abs(el[p] - real) < 0.01 && Math.abs(v) >= 1) { g[ax] = g[vk] = g[pk] = null; return; } // blocked at an edge
-        g[vk] = v; g[pk] = pos;
-        busy = true;
-      });
-      if (!busy) el._glide = null;
-      return busy;
-    });
-    if (gliding.length) glideRaf = requestAnimationFrame(glideStep);
-  }
-  // stop a glide (the row was reset, the wheel or pointer took over)
-  function stopGlide(el) { if (el) el._glide = null; }
-  document.addEventListener('wheel', function (e) { var sc = e.target.closest && e.target.closest('.vscroll, .hscroll'); stopGlide(sc); }, { passive: true, capture: true });
-
+  var lastMove = 0;
   function scrollTo(el) {
+    // smooth for single presses, instant while a key is held / pressed quickly so the list keeps up
+    var now = Date.now(), behavior = now - lastMove < 180 ? 'auto' : 'smooth';
+    lastMove = now;
     // horizontal rows
     var row = el.closest('.hscroll');
     if (row) {
-      var rr = row.getBoundingClientRect(), er = el.getBoundingClientRect(), pad = 60, px = pending(row, 'x');
-      var l = er.left - px, rt = er.right - px; // where the cover will be once the row arrives
-      if (l < rr.left + pad) glideTo(row, 'x', glideTarget(row, 'x') + l - rr.left - pad);
-      else if (rt > rr.right - pad) glideTo(row, 'x', glideTarget(row, 'x') + rt - rr.right + pad);
+      var rr = row.getBoundingClientRect(), er = el.getBoundingClientRect(), pad = 60;
+      if (er.left < rr.left + pad) row.scrollBy({ left: er.left - rr.left - pad, behavior: behavior });
+      else if (er.right > rr.right - pad) row.scrollBy({ left: er.right - rr.right + pad, behavior: behavior });
     }
     var sc = el.closest('.vscroll');
     if (sc) {
-      var sr = sc.getBoundingClientRect(), r = el.getBoundingClientRect(), py = pending(sc, 'y');
+      var sr = sc.getBoundingClientRect(), r = el.getBoundingClientRect();
       // first / last focusable row: show everything up to the top / down to the bottom (banners, notes under the last control)
       var above = false, below = false, all = sc.querySelectorAll('.f');
       for (var i = 0; i < all.length && !(above && below); i++) {
@@ -115,12 +70,11 @@ var Nav = (function () {
         if (cr.bottom <= r.top + 8) above = true;
         if (cr.top >= r.bottom - 8) below = true;
       }
-      if (!above) { if (glideTarget(sc, 'y') > 0) glideTo(sc, 'y', 0); return; }
-      if (!below) { glideTo(sc, 'y', maxScroll(sc, 'y')); return; }
+      if (!above) { if (sc.scrollTop > 0) sc.scrollTo({ top: 0, behavior: behavior }); return; }
+      if (!below) { sc.scrollTo({ top: sc.scrollHeight, behavior: behavior }); return; }
       var m = Math.min(140, sr.height / 3), top = sr.top + m, bottom = sr.bottom - m;
-      var t = r.top - py, b = r.bottom - py;
-      if (t < top) glideTo(sc, 'y', glideTarget(sc, 'y') + t - top);
-      else if (b > bottom) glideTo(sc, 'y', glideTarget(sc, 'y') + b - bottom);
+      if (r.top < top) sc.scrollBy({ top: r.top - top, behavior: behavior });
+      else if (r.bottom > bottom) sc.scrollBy({ top: r.bottom - bottom, behavior: behavior });
     }
   }
 
@@ -229,7 +183,7 @@ var Nav = (function () {
     // and the row being left resets to its start too
     if (vert && g2 && g1 !== g2 && g2.classList.contains('hscroll')) {
       var first = list.filter(function (c) { return g2.contains(c) && !c.closest('.card-acts'); })[0];
-      if (first) { resetRow(g1); stopGlide(g2); g2.scrollLeft = 0; return first; }
+      if (first) { resetRow(g1); if (g2.scrollLeft) g2.scrollTo({ left: 0, behavior: 'auto' }); return first; }
     }
     if (vert && g1 && g1 !== g2) resetRow(g1);
     if (g2 && g1 !== g2) {
@@ -243,23 +197,15 @@ var Nav = (function () {
   }
 
   function resetRow(g) {
-    if (!g || !g.classList.contains('hscroll') || (!g.scrollLeft && !g._glide)) return;
-    stopGlide(g);
-    g.scrollLeft = 0;
+    if (!g || !g.classList.contains('hscroll') || !g.scrollLeft) return;
+    g.scrollTo({ left: 0, behavior: 'auto' });
+    // a smooth scroll still running can nudge it back: settle it once more unless focus came back meanwhile
+    setTimeout(function () { if (!g.contains(document.activeElement)) g.scrollLeft = 0; }, 450);
     delete groupMemory[g.getAttribute('data-group')];
-  }
-
-  // focus never runs ahead of the list: while the list still has more than a short way to go (its speed is capped),
-  // key repeats are skipped, so a held key moves focus only as fast as the list can follow
-  function lagging(cur, dir) {
-    var ax = dir === 'left' || dir === 'right' ? 'x' : 'y';
-    var sc = cur.closest(ax === 'x' ? '.hscroll' : '.vscroll');
-    return !!(sc && sc._glide && Math.abs(pending(sc, ax)) > 160);
   }
 
   function move(dir) {
     var cur = document.activeElement;
-    if (cur && cur.closest && lagging(cur, dir)) return;
     if (!cur || !cur.classList || !cur.classList.contains('f') || !layer().contains(cur)) {
       var list = candidates();
       focus(list.filter(function (el) { return el.closest('#view'); })[0] || list[0]);
