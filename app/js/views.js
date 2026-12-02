@@ -173,8 +173,8 @@ var Views = (function () {
       '<button class="play-btn f autofocus" tabindex="-1" data-act="' + o.playAct + '">' + icon('play') + '</button>' +
       (o.starAct ? '<button class="ib big f fav' + (o.starred ? ' on' : '') + '" tabindex="-1" data-act="' + o.starAct + '">' + icon('heart') + '</button>' : '') +
       // what used to be in the ... menu, as buttons (the artist name above is already a link)
-      (o.nextAct ? '<button class="pill f" tabindex="-1" data-act="' + o.nextAct + '">' + icon('list-start') + 'Play next</button>' : '') +
-      (o.lastAct ? '<button class="pill f" tabindex="-1" data-act="' + o.lastAct + '">' + icon('list-plus') + 'Add to queue</button>' : '') +
+      (o.nextAct ? '<button class="pill f" tabindex="-1" data-act="' + o.nextAct + '">' + icon('queue-next') + 'Play next</button>' : '') +
+      (o.lastAct ? '<button class="pill f" tabindex="-1" data-act="' + o.lastAct + '">' + icon('queue-last') + 'Add to queue</button>' : '') +
       '</div>';
   }
 

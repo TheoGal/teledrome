@@ -53,7 +53,7 @@ var UI = (function () {
   }
 
   // play buttons over the cover, shown only while the Magic Remote pointer is on the card
-  var CARD_ACTS = '<div class="card-acts"><span class="ca" data-act="card-next" title="Play next">' + icon('list-start') + '</span><span class="ca big" data-act="card-play" title="Play">' + icon('play') + '</span><span class="ca" data-act="card-last" title="Add to queue">' + icon('list-plus') + '</span></div>';
+  var CARD_ACTS = '<div class="card-acts"><span class="ca" data-act="card-next" title="Play next">' + icon('queue-next') + '</span><span class="ca big" data-act="card-play" title="Play">' + icon('play') + '</span><span class="ca" data-act="card-last" title="Add to queue">' + icon('queue-last') + '</span></div>';
   function albumCard(a, lid, i) {
     var sub = [a.artist, a.year].filter(Boolean).join(' • ');
     return '<div class="card f" tabindex="-1" data-act="open-album" data-id="' + esc(a.id) + '" data-play="album" data-list="' + lid + '" data-i="' + i + '">' +

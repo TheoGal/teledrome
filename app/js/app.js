@@ -19,9 +19,9 @@ var App = (function () {
   /* ---------- Router ---------- */
   var NAV = [
     ['home', 'house', 'Home'], ['search', 'search', 'Search'], ['favorites', 'heart', 'Favorites'],
-    ['albums', 'disc-3', 'Albums'], ['artists', 'mic-vocal', 'Artists'],
+    ['albums', 'disc-3', 'Albums'], ['artists', 'user', 'Artists'],
     ['tracks', 'music', 'Tracks'], ['genres', 'tags', 'Genres'], ['folders', 'folder', 'Folders'],
-    ['radio', 'radio', 'Radio'], ['playlists', 'list-music', 'Playlists']
+    ['radio', 'radio', 'Radio'], ['playlists', 'list', 'Playlists']
   ];
 
   function snapshot() {
@@ -221,7 +221,7 @@ var App = (function () {
       '<div class="pb-prog"><span id="pb-t">0:00</span><div class="slider f" tabindex="-1" data-slider data-act="seek" id="pb-slider"><div class="sl-track"><div class="sl-fill"></div><div class="sl-knob"></div></div></div><span id="pb-d">0:00</span></div></div>' +
       '<div class="pb-right">' + UI.rateBtn('current', { id: '' }, ' id="pb-rate"') +
       '<button class="ib f fav" tabindex="-1" data-act="star-current" id="pb-fav">' + icon('heart') + '</button>' +
-      '<button class="ib f" tabindex="-1" data-act="open-lyrics">' + icon('message-square-quote') + '</button>' +
+      '<button class="ib f" tabindex="-1" data-act="open-lyrics">' + icon('mic-vocal') + '</button>' +
       '<button class="ib f" tabindex="-1" data-act="open-np">' + icon('maximize-2') + '</button></div>';
     bindSlider($('#pb-slider'));
   }
@@ -475,22 +475,22 @@ var App = (function () {
   function songMenu(s) {
     UI.menu(s.title, [
       { icon: 'play', label: 'Play now', run: function () { Player.playNow(s); } },
-      { icon: 'list-start', label: 'Play next', run: function () { Player.playNext([s]); } },
-      { icon: 'list-plus', label: 'Add to queue', run: function () { Player.addToQueue([s]); } },
+      { icon: 'queue-next', label: 'Play next', run: function () { Player.playNext([s]); } },
+      { icon: 'queue-last', label: 'Add to queue', run: function () { Player.addToQueue([s]); } },
       { icon: 'radio', label: 'Start radio', run: function () { startRadio(s); } },
       { icon: 'disc-3', label: 'Go to album', run: function () { closeAll(); go('album', { id: s.albumId }); } },
-      { icon: 'mic-vocal', label: 'Go to artist', run: function () { closeAll(); go('artist', { id: s.artistId }); } }
+      { icon: 'user', label: 'Go to artist', run: function () { closeAll(); go('artist', { id: s.artistId }); } }
     ]); // favorites: the heart button next to the menu
   }
   // the menu of a track in Up next (select the row to play it, X to remove it)
   function queueMenu(i) {
     var s = Player.queue[i]; if (!s) return;
     var items = [];
-    if (i !== Player.index && i !== Player.index + 1) items.push({ icon: 'list-start', label: 'Play next', run: function () { Player.moveNext(i); } });
+    if (i !== Player.index && i !== Player.index + 1) items.push({ icon: 'queue-next', label: 'Play next', run: function () { Player.moveNext(i); } });
     items.push(
       { icon: 'radio', label: 'Start radio', run: function () { startRadio(s); } },
       { icon: 'disc-3', label: 'Go to album', run: function () { closeAll(); go('album', { id: s.albumId }); } },
-      { icon: 'mic-vocal', label: 'Go to artist', run: function () { closeAll(); go('artist', { id: s.artistId }); } });
+      { icon: 'user', label: 'Go to artist', run: function () { closeAll(); go('artist', { id: s.artistId }); } });
     UI.menu(s.title, items);
   }
   function markFav(s) {

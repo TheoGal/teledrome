@@ -190,6 +190,7 @@ Six built-ins, CSS variables, optional accent override (Blue, Violet, Pink, Oran
 17. Radio page for Navidrome internet radio stations (like Navidrome and Feishin), play only.
 18. New default sidebar order; sidebar order and Radio visibility configurable in Settings.
 19. Album Artists and Artists pages merged into one Artists page with a Role filter (default Album Artists).
+20v. Icons: Lyrics = mic-vocal (as Feishin), Artists / Go to artist = user, Playlists = list; custom `queue-next` (Play next: Lucide list-start mirrored, arrow on the left) and `queue-last` (Add to queue: arrow on the right pointing down to the last line, Lucide list-end shape); unused icons removed from icons.js. Icons are Lucide names unless custom (queue-next / queue-last live in icons.js only).
 20u. Up next as a full track list (no header; Related lost its header too), queue menu (Play next = move), favorites out of the ⋯ menu, Start radio keeps the queue when nothing similar comes back, reshuffle on each repeat-all round. Ted: a track cut off by radio starts from the beginning (no resume); lyrics shortcut stays.
 20t. Accounts note says accounts can be on the same or different servers; View all tile uses a chevron.
 20s. Folding sidebar: the logo turns into a chevron when focused / hovered and folds the sidebar to icons, with name tags.
