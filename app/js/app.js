@@ -133,7 +133,7 @@ var App = (function () {
   }
   document.addEventListener('mousemove', function () { if (document.body.classList.contains('pointer')) hsAll(); }, { passive: true });
   var hsRun = null;
-  function hsStop() { if (hsRun) { cancelAnimationFrame(hsRun.raf); hsRun = null; } }
+  function hsStop() { if (hsRun) { cancelAnimationFrame(hsRun.raf); clearTimeout(hsRun.wait); hsRun = null; } }
   document.addEventListener('mouseover', function (e) {
     var wrap = e.target.closest && e.target.closest('.hs-wrap'); if (wrap) hsUpdate(wrap);
     var arrow = e.target.closest && e.target.closest('.hs-arrow, .vs-strip');
@@ -142,11 +142,12 @@ var App = (function () {
     if (arrow.classList.contains('vs-strip')) {
       var main = $('#main'), vd = +arrow.getAttribute('data-d');
       hsRun = { arrow: arrow };
-      (function vstep() {
+      // page strips wait half a second first, so passing over them on the way to something does not scroll
+      hsRun.wait = setTimeout(function vstep() {
         main.scrollTop += vd * 12; vsUpdate();
         if (!arrow.classList.contains('can')) { hsStop(); return; }
         if (hsRun && hsRun.arrow === arrow) hsRun.raf = requestAnimationFrame(vstep);
-      })();
+      }, 500);
       return;
     }
     var sc = arrow.parentNode.querySelector('.hscroll'), d = +arrow.getAttribute('data-d');
