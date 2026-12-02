@@ -40,7 +40,12 @@ var Views = (function () {
   SORTS['fav-albums'] = [['starred_at', 'Recently favorited', 'desc']].concat(SORTS.albums);
   SORTS['fav-artists'] = [['favorited', 'Recently favorited', 'desc']].concat(SORTS.artists);
   SORTS['fav-tracks'] = [['starredAt', 'Recently favorited', 'desc']].concat(SORTS.tracks);
-  var GRID_PAGES = { albums: 1, artists: 1, playlists: 1, genres: 1, 'genre-albums': 1, 'fav-albums': 1, 'fav-artists': 1 };
+  // Top rated: rated items only (has_rating), best first by default
+  function ratingFirst(list) { return list.filter(function (x) { return x[0] === 'rating'; }).concat(list.filter(function (x) { return x[0] !== 'rating'; })); }
+  SORTS['top-albums'] = ratingFirst(SORTS.albums);
+  SORTS['top-artists'] = ratingFirst(SORTS.artists);
+  SORTS['top-tracks'] = ratingFirst(SORTS.tracks);
+  var GRID_PAGES = { albums: 1, artists: 1, playlists: 1, genres: 1, 'genre-albums': 1, 'fav-albums': 1, 'fav-artists': 1, 'top-albums': 1, 'top-artists': 1 };
 
   // per page: { sort, dir, view }, kept between launches
   function prefsAll() { try { return JSON.parse(localStorage.getItem('teledrome.sorts') || '{}'); } catch (e) { return {}; } }
@@ -101,7 +106,7 @@ var Views = (function () {
   /* Artists: paged, sorted and filtered by Navidrome, like albums. The Role filter picks which credits count
      (Album Artists by default, All = no role filter); album counts follow the role. */
   var ARTIST_SORT = { name: 'name', albums: 'album_count', tracks: 'song_count', rating: 'rated_at', random: 'random', favorited: 'starred_at' };
-  // page 'artists' or 'fav-artists'; on Favorites the default role ('') is All instead of Album Artists
+  // page 'artists', 'fav-artists' or 'top-artists'; on Favorites / Top rated the default role ('') is All instead of Album Artists
   function artistList(pr, ctx, page, fixed) {
     page = page || 'artists';
     var order = pr.dir === 'desc' ? 'DESC' : 'ASC', pos = 0, sort = ARTIST_SORT[pr.sort] || 'name';
@@ -132,7 +137,7 @@ var Views = (function () {
       if (!ctx.alive()) return;
       pos = r.songs.length;
       if (r.total != null) setSub(UI.plural(r.total, 'track'));
-      $('#tracks-wrap').innerHTML = r.songs.length ? UI.trackTable(r.songs, { genre: page === 'tracks' || page === 'fav-tracks', virtual: true }) : noneMsg(pr, 'tracks');
+      $('#tracks-wrap').innerHTML = r.songs.length ? UI.trackTable(r.songs, { genre: page !== 'genre-tracks', virtual: true }) : noneMsg(pr, 'tracks');
       var t = $('#tracks-wrap .tt');
       if (t && r.songs.length === FIRST) infinite(t, function () {
         return API.ndSongs(pr.sort, order, pos, pos + N, fp).then(function (m) {
@@ -185,9 +190,7 @@ var Views = (function () {
         API.albumList('random', 20).catch(function () { return []; }),
         API.albumList('recent', 20).catch(function () { return []; }),
         API.albumList('newest', 20).catch(function () { return []; }),
-        API.albumList('frequent', 20).catch(function () { return []; }),
-        API.albumList('highest', 20).catch(function () { return []; }),
-        API.ndSongs('rating', 'DESC', 0, 20, { has_rating: 'true' }).then(function (x) { return x.songs; }).catch(function () { return []; })
+        API.albumList('frequent', 20).catch(function () { return []; })
       ]).then(function (r) {
         if (!ctx.alive()) return;
         var feat = r[0].slice(0, 5), lid = UI.register(feat);
@@ -210,8 +213,6 @@ var Views = (function () {
         // same lists, in the same order, as the album lists in Navidrome's web UI sidebar
         var html = hero +
           UI.row('Explore from your library', 'album', r[0].slice(5), { key: 'random', more: 'goto-albums-random' }) +
-          UI.row('Top rated', 'album', r[4], { key: 'highest', more: 'goto-albums-highest' }) +
-          UI.row('Top rated tracks', 'song', r[5], { key: 'top-tracks', more: 'goto-tracks-top' }) +
           UI.row('Recently added', 'album', r[2], { key: 'newest', more: 'goto-albums-newest' }) +
           UI.row('Recently played', 'album', r[1], { key: 'recent', more: 'goto-albums-recent' }) +
           UI.row('Most played', 'album', r[3], { key: 'frequent', more: 'goto-albums-frequent' });
@@ -323,6 +324,20 @@ var Views = (function () {
       }).join('') + '</div>';
       var wrap = tab === 'albums' ? 'albums-grid-wrap' : tab === 'artists' ? 'artists-wrap' : 'tracks-wrap';
       setView('<div class="page">' + pageHead('Favorites', '', headActions(controls(page, pr) + play)) + tabs + '<div id="' + wrap + '">' + UI.loading() + '</div></div>');
+      return tab === 'albums' ? albumList(page, pr, fixed, ctx) : tab === 'artists' ? artistList(pr, ctx, page, fixed) : trackList(page, pr, fixed, ctx);
+    },
+
+    // like Favorites, with rated items only (unrated ones don't appear), best first
+    toprated: function (p, ctx) {
+      var saved; try { saved = localStorage.getItem('teledrome.toptab'); } catch (e) {}
+      var tab = p.tab || saved || 'albums'; if (['albums', 'artists', 'tracks'].indexOf(tab) < 0) tab = 'albums';
+      var page = 'top-' + tab, pr = prefs(page, p), fixed = { has_rating: 'true' };
+      var play = '<button class="pill f primary" tabindex="-1" data-act="play-top">' + icon('play') + 'Play tracks</button>';
+      var tabs = '<div class="tabs-row" data-group="top-tabs" data-restore>' + [['albums', 'Albums'], ['artists', 'Artists'], ['tracks', 'Tracks']].map(function (t) {
+        return '<button class="tab f' + (tab === t[0] ? ' on' : '') + '" tabindex="-1" data-act="top-tab" data-v="' + t[0] + '">' + t[1] + '</button>';
+      }).join('') + '</div>';
+      var wrap = tab === 'albums' ? 'albums-grid-wrap' : tab === 'artists' ? 'artists-wrap' : 'tracks-wrap';
+      setView('<div class="page">' + pageHead('Top rated', '', headActions(controls(page, pr) + play)) + tabs + '<div id="' + wrap + '">' + UI.loading() + '</div></div>');
       return tab === 'albums' ? albumList(page, pr, fixed, ctx) : tab === 'artists' ? artistList(pr, ctx, page, fixed) : trackList(page, pr, fixed, ctx);
     },
 
@@ -468,12 +483,16 @@ var Views = (function () {
         '<section class="set"><h3>Sidebar</h3>' +
         '<div class="set-sub">Radio</div><div class="chips" data-group="set-rs">' + opt('showRadio', true, 'Show') + opt('showRadio', false, 'Hide') + '</div>' +
         '<div class="set-sub">Folders</div><div class="chips" data-group="set-fo">' + opt('showFolders', true, 'Show') + opt('showFolders', false, 'Hide') + '</div>' +
+        '<div class="set-sub">Top rated</div><div class="chips" data-group="set-tr">' + opt('showTopRated', true, 'Show') + opt('showTopRated', false, 'Hide') + '</div>' +
         '<div class="set-sub">Order</div><div class="nav-order">' + App.navItems().map(function (n, i, all) {
           return '<div class="no-row" data-group="no-' + n[0] + '">' + icon(n[1]) + '<span>' + esc(n[2]) + '</span>' +
             '<button class="ib f" tabindex="-1" data-act="nav-move" data-v="' + n[0] + '" data-d="-1"' + (i === 0 ? ' disabled' : '') + '>' + icon('chevron-up') + '</button>' +
             '<button class="ib f" tabindex="-1" data-act="nav-move" data-v="' + n[0] + '" data-d="1"' + (i === all.length - 1 ? ' disabled' : '') + '>' + icon('chevron-down') + '</button></div>';
         }).join('') + '</div>' +
         '<div class="chips"><button class="pill f" tabindex="-1" data-act="nav-reset">Reset to default order</button></div></section>' +
+        '<section class="set"><h3>Ratings and favorites</h3><div class="muted small">Hides them from view only. Ratings and favorites still work, and you can still sort and filter by them.</div>' +
+        '<div class="set-sub">Stars</div><div class="chips" data-group="set-st">' + opt('showStars', true, 'Show') + opt('showStars', false, 'Hide') + '</div>' +
+        '<div class="set-sub">Hearts</div><div class="chips" data-group="set-he">' + opt('showHearts', true, 'Show') + opt('showHearts', false, 'Hide') + '</div></section>' +
         '<section class="set"><h3>Accent color</h3><div class="chips" data-group="set-a">' + accents.map(function (a) {
           return '<button class="chip swatch f' + ((s.accent || '') === a[0] ? ' on' : '') + '" tabindex="-1" data-act="set" data-k="accent" data-v="' + a[0] + '"><i style="background:' + (a[0] || 'conic-gradient(#3574fc, #bd93f9, #fabd2f, #88c0d0, #3574fc)') + '"></i>' + a[1] + '</button>';
         }).join('') + '</div></section>' +

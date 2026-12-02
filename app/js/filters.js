@@ -37,6 +37,14 @@ var Filters = (function () {
     return Object.assign({}, d, { opts: [['', 'All'], ['albumartist', 'Album Artists']].concat(d.opts.filter(function (o) { return o[0] !== '' && o[0] !== 'all'; })) });
   });
 
+  // Top rated tabs: rated-only is always on there; artists default to All roles (like Favorites)
+  ['albums', 'tracks', 'artists'].forEach(function (t) {
+    DEFS['top-' + t] = DEFS[t].filter(function (d) { return d !== RATED; }).map(function (d) {
+      if (d.k !== 'role') return d;
+      return DEFS['fav-artists'].filter(function (x) { return x.k === 'role'; })[0];
+    });
+  });
+
   function isSet(v) { return v !== undefined && v !== null && v !== '' && v !== false; }
   function count(f) { return Object.keys(f || {}).filter(function (k) { return isSet(f[k]); }).length; }
 

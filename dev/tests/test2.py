@@ -22,7 +22,7 @@ async def main():
         async def active(): return await pg.evaluate("(()=>{const a=document.activeElement;return a.className+' | '+(a.getAttribute('data-act')||'')+' | '+(a.textContent||'').trim().slice(0,30)})()")
         print('start', await active())
         await key('ArrowLeft'); print('L', await active())
-        await key('ArrowDown',3); print('D3', await active()); await key('Enter'); await pg.wait_for_timeout(1200); print('albums nav', await active())
+        await key('ArrowDown',4); print('D4', await active()); await key('Enter'); await pg.wait_for_timeout(1200); print('albums nav', await active())
         await key('ArrowRight'); print('R', await active())
         await key('ArrowDown'); print('D', await active())
         for i in range(6): await key('ArrowDown')

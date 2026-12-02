@@ -453,6 +453,15 @@ body.radio-on .np-ov { background: var(--bg); }
 .pick-sub { color: var(--text-3); font-size: 18px; }
 .menu-item:focus .pick-sub, .menu-item:focus .fl-go { color: var(--on-fill); }
 .tr .c-x .rate { margin: 0 auto 0 0; }
+/* stars / hearts hidden from view (Settings > Ratings and favorites): the extra column shrinks to what is left */
+body.no-stars .rate, body.no-hearts .fav { display: none !important; }
+body.no-stars .tt-head .c-x { font-size: 0; }
+body.no-stars .tr .c-x, body.no-stars .tt-head .c-x { width: 150px; }
+body.no-hearts .tr .c-x, body.no-hearts .tt-head .c-x { width: 238px; }
+body.no-stars.no-hearts .tr .c-x, body.no-stars.no-hearts .tt-head .c-x { width: 88px; }
+body.no-stars .q-table .tr .c-x { width: 212px; }
+body.no-hearts .q-table .tr .c-x { width: 300px; }
+body.no-stars.no-hearts .q-table .tr .c-x { width: 150px; }
 .tt-head .c-a, .tt-head .c-g, .tt-head .c-d { font-size: 17px; color: var(--text-3); }
 .v-pad { pointer-events: none; }
 

@@ -10,7 +10,7 @@ async def main():
         await pg.reload(); await pg.wait_for_timeout(1800)
         rows = await pg.evaluate("[...document.querySelectorAll('#view h2')].map(h=>h.closest('section')).filter(Boolean).map(s=>s.querySelector('h2').textContent+' ('+s.querySelectorAll('.card').length+')')")
         print('rows:', rows)
-        for act in ['random','highest','newest','recent','frequent']:
+        for act in ['random','newest','recent','frequent']:
             await pg.evaluate("document.querySelector('.nav-item[data-v=home]').click()"); await pg.wait_for_timeout(1200)
             await pg.evaluate(f"document.querySelector('[data-act=goto-albums-{act}]').click()"); await pg.wait_for_timeout(1200)
             print(act, '->', await pg.evaluate("document.querySelector('[data-act=sort-menu]').textContent.trim()+' / '+document.querySelector('[data-act=filter-open]').textContent.trim()+' | '+document.querySelector('.page-sub').textContent"))

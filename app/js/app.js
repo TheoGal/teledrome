@@ -1,7 +1,7 @@
 /* App shell: router, sidebar, player bar, now playing, queue, login, remote keys */
 var App = (function () {
   var VERSION = '1.0.0';
-  var defaults = { maxBitRate: 0, format: 'raw', scrobble: true, theme: 'default', accent: '', navOrder: null, showRadio: true, showFolders: true, sideMini: false };
+  var defaults = { maxBitRate: 0, format: 'raw', scrobble: true, theme: 'default', accent: '', navOrder: null, showRadio: true, showFolders: true, showTopRated: true, showStars: true, showHearts: true, sideMini: false };
   var settings = Object.assign({}, defaults);
   try {
     var saved = JSON.parse(localStorage.getItem('teledrome.settings') || '{}');
@@ -18,7 +18,7 @@ var App = (function () {
 
   /* ---------- Router ---------- */
   var NAV = [
-    ['home', 'house', 'Home'], ['search', 'search', 'Search'], ['favorites', 'heart', 'Favorites'],
+    ['home', 'house', 'Home'], ['search', 'search', 'Search'], ['favorites', 'heart', 'Favorites'], ['toprated', 'star', 'Top rated'],
     ['albums', 'disc-3', 'Albums'], ['artists', 'user', 'Artists'],
     ['tracks', 'music', 'Tracks'], ['genres', 'tags', 'Genres'], ['folders', 'folder', 'Folders'],
     ['radio', 'radio', 'Radio'], ['playlists', 'list', 'Playlists']
@@ -174,7 +174,7 @@ var App = (function () {
     return saved;
   }
   function navHidden(id) {
-    return (id === 'radio' && !settings.showRadio) || (id === 'folders' && !settings.showFolders);
+    return (id === 'radio' && !settings.showRadio) || (id === 'folders' && !settings.showFolders) || (id === 'toprated' && !settings.showTopRated);
   }
   function navItems() {
     return navOrder().filter(function (id) { return !navHidden(id); }).map(function (id) { return NAV.filter(function (n) { return n[0] === id; })[0]; });
@@ -193,6 +193,11 @@ var App = (function () {
     if (cur) updateSidebar(cur.name);
   }
   // folded sidebar (icons only): narrower column, so long lists and grids re-measure (more columns)
+  // stars / hearts can be hidden from view (ratings and favorites still work, and sorting / filtering by them stays)
+  function applyMarks() {
+    document.body.classList.toggle('no-stars', !settings.showStars);
+    document.body.classList.toggle('no-hearts', !settings.showHearts);
+  }
   function applySideMini() {
     document.body.classList.toggle('side-mini', !!settings.sideMini);
     if (UI.vRelayout) UI.vRelayout();
@@ -622,10 +627,8 @@ var App = (function () {
     },
     // Home "See all": the Albums page with the matching sort (and its built-in filter), without the user's own filters
     'goto-albums-random': function () { go('albums', { sort: 'random', filters: {} }); },
-    'goto-albums-highest': function () { go('albums', { sort: 'rating', dir: 'desc', filters: {} }); },
     'goto-albums-newest': function () { go('albums', { sort: 'recently_added', dir: 'desc', filters: {} }); },
     'goto-albums-recent': function () { go('albums', { sort: 'play_date', dir: 'desc', filters: {} }); },
-    'goto-tracks-top': function () { go('tracks', { sort: 'rating', dir: 'desc', filters: {} }); },
     'goto-albums-frequent': function () { go('albums', { sort: 'play_count', dir: 'desc', filters: {} }); },
     'go-back': function () { back(); },
     'play-radio': function (el) { var st = item(el); if (st) Player.playRadio(st); },
@@ -653,6 +656,17 @@ var App = (function () {
     'last-artist': function () { withSongs('artist', App.ctxItem, function (s) { Player.addToQueue(s); }); },
     'play-artist': function () { withSongs('artist', App.ctxItem, function (s) { Player.playList(s, 0); }); },
     'genre-radio': function (el) { API.randomSongs(200, { genre: el.getAttribute('data-v') }).then(function (s) { if (s.length) Player.playList(s, 0); }); },
+    'top-tab': function (el) {
+      var v = el.getAttribute('data-v');
+      try { localStorage.setItem('teledrome.toptab', v); } catch (e) {}
+      relist({ tab: v, sort: undefined, dir: undefined, view: undefined, filters: undefined }, 'top-tab', '#view .tab[data-v="' + v + '"]');
+    },
+    // top rated tracks, best first (up to 500; random order in shuffle mode)
+    'play-top': function () {
+      API.ndSongs(Player.shuffle ? 'random' : 'rating', 'DESC', 0, 500, { has_rating: 'true' }).then(function (r) {
+        if (r.songs.length) Player.playList(r.songs, 0); else UI.toast('No rated tracks');
+      }).catch(function (e) { UI.toast(e.message); });
+    },
     'fav-tab': function (el) {
       var v = el.getAttribute('data-v');
       try { localStorage.setItem('teledrome.favtab', v); } catch (e) {}
@@ -706,9 +720,10 @@ var App = (function () {
     'q-clear': function () { Player.clearOthers(); },
     set: function (el) {
       var k = el.getAttribute('data-k'), v = el.getAttribute('data-v');
-      settings[k] = k === 'maxBitRate' ? +v : (k === 'scrobble' || k === 'showRadio' || k === 'showFolders') ? v === 'true' : v;
+      settings[k] = k === 'maxBitRate' ? +v : /^(scrobble|show[A-Z])/.test(k) ? v === 'true' : v;
       saveSettings();
-      if (k === 'showRadio' || k === 'showFolders') { buildSidebar(); relist({}, 'set', '#view [data-k="' + k + '"][data-v="' + v + '"]', true); return; }
+      if (k === 'showStars' || k === 'showHearts') { applyMarks(); relist({}, 'set', '#view [data-k="' + k + '"][data-v="' + v + '"]', true); return; }
+      if (k === 'showRadio' || k === 'showFolders' || k === 'showTopRated') { buildSidebar(); relist({}, 'set', '#view [data-k="' + k + '"][data-v="' + v + '"]', true); return; }
       Array.prototype.forEach.call(el.parentNode.children, function (c) { c.classList.toggle('on', c === el); });
       if (k === 'accent' || k === 'theme') applyAccent();
       if (k === 'maxBitRate' || k === 'format') Player.reloadSource();
@@ -930,6 +945,7 @@ var App = (function () {
     document.body.classList.remove('logged-out');
     buildPlayerBar();
     document.body.classList.toggle('side-mini', !!settings.sideMini);
+    applyMarks();
     buildSidebar();
     Player.restore();
     updateTrack(); updateState();
