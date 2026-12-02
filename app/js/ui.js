@@ -73,9 +73,16 @@ var UI = (function () {
       '<div class="card-title">' + esc(p.name) + '</div>' +
       '<div class="card-sub">' + (p.smart ? 'Smart playlist • ' : '') + plural(p.songCount || 0, 'track') + (p.owner && !p.smart ? ' • ' + esc(p.owner) : '') + '</div></div>';
   }
+  // a single track as a card (Home: Top rated tracks): its album cover, then title and artist; selecting it plays only that track
+  function songCard(s, lid, i) {
+    return '<div class="card f" tabindex="-1" data-act="play-track" data-play="song" data-list="' + lid + '" data-i="' + i + '">' +
+      '<div class="card-art">' + img(s.coverArt || s.albumId, 300) + CARD_ACTS + '</div>' +
+      '<div class="card-title">' + esc(s.title) + '</div>' +
+      '<div class="card-sub">' + esc(s.artist || '') + '</div></div>';
+  }
   function cards(kind, items) {
     var lid = register(items);
-    var fn = kind === 'artist' ? artistCard : kind === 'playlist' ? playlistCard : albumCard;
+    var fn = cardFn(kind);
     return items.map(function (x, i) { return fn(x, lid, i); }).join('');
   }
 
@@ -92,7 +99,7 @@ var UI = (function () {
       '</div><div class="hs-arrow r" data-d="1"></div></div></section>';
   }
 
-  function cardFn(kind) { return kind === 'artist' ? artistCard : kind === 'playlist' ? playlistCard : albumCard; }
+  function cardFn(kind) { return kind === 'artist' ? artistCard : kind === 'playlist' ? playlistCard : kind === 'song' ? songCard : albumCard; }
   function grid(kind, items, gid, opts) {
     var virt = opts && opts.virtual || items.length > VIRTUAL_MIN;
     if (!virt) return '<div class="grid" id="' + (gid || '') + '" data-group="grid-' + (gid || 'x') + '">' + cards(kind, items) + '</div>';

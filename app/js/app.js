@@ -625,10 +625,15 @@ var App = (function () {
     'goto-albums-highest': function () { go('albums', { sort: 'rating', dir: 'desc', filters: {} }); },
     'goto-albums-newest': function () { go('albums', { sort: 'recently_added', dir: 'desc', filters: {} }); },
     'goto-albums-recent': function () { go('albums', { sort: 'play_date', dir: 'desc', filters: {} }); },
+    'goto-tracks-top': function () { go('tracks', { sort: 'rating', dir: 'desc', filters: {} }); },
     'goto-albums-frequent': function () { go('albums', { sort: 'play_count', dir: 'desc', filters: {} }); },
     'go-back': function () { back(); },
     'play-radio': function (el) { var st = item(el); if (st) Player.playRadio(st); },
-    'card-play': function (el) { cardSongs(el, function (s) { Player.playList(s, 0); }); },
+    'card-play': function (el) {
+      var card = el.closest('.card');
+      if (card && card.getAttribute('data-play') === 'song') { Player.playNow(item(card)); return; } // a single track: only that track
+      cardSongs(el, function (s) { Player.playList(s, 0); });
+    },
     'card-next': function (el) { cardSongs(el, function (s) { Player.playNext(s); }); },
     'card-last': function (el) { cardSongs(el, function (s) { Player.addToQueue(s); }); },
     'hero-play': function (el) { withSongs('album', UI.list(el.getAttribute('data-list'))[heroIdx], function (s) { Player.playList(s, 0); }); },

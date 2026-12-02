@@ -186,7 +186,8 @@ var Views = (function () {
         API.albumList('recent', 20).catch(function () { return []; }),
         API.albumList('newest', 20).catch(function () { return []; }),
         API.albumList('frequent', 20).catch(function () { return []; }),
-        API.albumList('highest', 20).catch(function () { return []; })
+        API.albumList('highest', 20).catch(function () { return []; }),
+        API.ndSongs('rating', 'DESC', 0, 20, { has_rating: 'true' }).then(function (x) { return x.songs; }).catch(function () { return []; })
       ]).then(function (r) {
         if (!ctx.alive()) return;
         var feat = r[0].slice(0, 5), lid = UI.register(feat);
@@ -210,6 +211,7 @@ var Views = (function () {
         var html = hero +
           UI.row('Explore from your library', 'album', r[0].slice(5), { key: 'random', more: 'goto-albums-random' }) +
           UI.row('Top rated', 'album', r[4], { key: 'highest', more: 'goto-albums-highest' }) +
+          UI.row('Top rated tracks', 'song', r[5], { key: 'top-tracks', more: 'goto-tracks-top' }) +
           UI.row('Recently added', 'album', r[2], { key: 'newest', more: 'goto-albums-newest' }) +
           UI.row('Recently played', 'album', r[1], { key: 'recent', more: 'goto-albums-recent' }) +
           UI.row('Most played', 'album', r[3], { key: 'frequent', more: 'goto-albums-frequent' });
