@@ -46,6 +46,7 @@ async def main():
         print('album landing focus:', await pg.evaluate(cur))
         await pg.keyboard.press('ArrowUp'); await pg.wait_for_timeout(300); print('up from play:', await pg.evaluate(cur))
         await pg.keyboard.press('ArrowUp'); await pg.wait_for_timeout(300); print('up again:', await pg.evaluate(cur))
+        await pg.keyboard.press('ArrowUp'); await pg.wait_for_timeout(300); print('up a third time:', await pg.evaluate(cur))
         await pg.screenshot(path='/tmp/teledrome-shots/pb-album.png')
         await pg.keyboard.press('Enter'); await pg.wait_for_timeout(1300); print('after back button:', await pg.evaluate("document.querySelector('.page-head h1').textContent"), await pg.evaluate(cur))
         await pg.evaluate("document.querySelector('.nav-item[data-v=genres]').click()"); await pg.wait_for_timeout(1000)

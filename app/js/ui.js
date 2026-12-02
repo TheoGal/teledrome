@@ -171,15 +171,26 @@ var UI = (function () {
   /* Virtual lists (like Feishin): long tables only keep the rows near the screen in the page.
      Spacers above and below keep the scroll height right, so scrolling and remote navigation behave as if
      every row were there. Rows have a fixed height. */
-  var VIRTUAL_MIN = 120, BUFFER = 14, tableOpts = {};
+  // Long lists draw only the rows near the screen. They change in chunks: BUFFER rows are kept above and below what is
+  // on screen, and nothing changes until fewer than MARGIN of them are left on a side; then ~BUFFER - MARGIN rows are
+  // added / removed at once. While scrolling, the position comes from plain arithmetic (fixed row height, cached
+  // offset), so no layout is forced every frame. (Row-by-row updates stuttered on the TV with the hover strips.)
+  var VIRTUAL_MIN = 120, BUFFER = 24, MARGIN = 8, tableOpts = {};
   function rowHeight(el) { return el.classList.contains('it') ? 84 : 76; }
   function vRender(el, force, around) {
     if (!el.isConnected) return;
     var list = lists[el.getAttribute('data-list')] || [], h = rowHeight(el), body = el.querySelector('.tt-body');
-    var sc = el.closest('.np-panel') || document.getElementById('main'), sr = sc.getBoundingClientRect(), br = body.getBoundingClientRect();
-    var first, last, vis = Math.ceil(sr.height / h);
+    var sc = el.closest('.np-panel') || document.getElementById('main'), st = sc.scrollTop, v = el._v;
+    function measure() { el._off = body.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop; el._vh = sc.clientHeight; }
+    if (el._off == null || force || around != null) measure();
+    var vis = Math.ceil(el._vh / h), top = Math.floor((st - el._off) / h);
+    // still enough drawn rows on both sides: nothing to do (the common case while scrolling)
+    if (v && !force && around == null && v.len === list.length &&
+        (top - v.first >= MARGIN || v.first === 0) && (v.last - (top + vis) >= MARGIN || v.last === list.length)) return;
+    if (v && !force && around == null) { measure(); top = Math.floor((st - el._off) / h); } // about to change: re-check the offset once
+    var first, last;
     if (around != null) first = around - Math.floor(vis / 2) - BUFFER;
-    else first = Math.floor((sr.top - br.top) / h) - BUFFER;
+    else first = top - BUFFER;
     first = Math.max(0, Math.min(first, list.length - 1));
     last = Math.min(list.length, first + vis + BUFFER * 2);
     // never drop the focused row (the scroll can lag behind fast remote presses)
@@ -188,7 +199,6 @@ var UI = (function () {
       if (fi - 4 < first) first = Math.max(0, fi - 4);
       if (fi + 5 > last) last = Math.min(list.length, fi + 5);
     }
-    var v = el._v;
     if (v && !force && v.first === first && v.last === last && v.len === list.length) return;
     var lid = el.getAttribute('data-list'), kind = el.getAttribute('data-kind'), o = tableOpts[lid] || {}, cur = Player.current;
     function rows(a, z) { var html = ''; for (var i = a; i < z; i++) html += kind ? itemRow(kind, list[i], lid, i) : trackRow(list[i], i, lid, o, cur); return html; }
@@ -205,7 +215,8 @@ var UI = (function () {
     el._v = { first: first, last: last, len: list.length };
     body.firstElementChild.style.height = first * h + 'px';
     body.lastElementChild.style.height = (list.length - last) * h + 'px';
-    if (!kind) markPlaying();
+    // new rows are drawn with the playing mark already; only a full redraw re-checks the whole page
+    if (!kind && (!v || first >= v.last || last <= v.first)) markPlaying();
   }
   /* Virtual grid: rows of cards. Padding above and below stands in for the rows that aren't drawn. */
   var GRID_PAD = 6, GRID_BUF = 2;

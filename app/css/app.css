@@ -211,6 +211,7 @@ h2 { font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
 .tt-head { padding: 0 0 12px 20px; color: var(--text-3); font-size: 17px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
 .tt-head .c-x { width: 300px; flex: none; padding-left: 10px; }
 .tr { display: flex; align-items: center; border-radius: var(--radius); transition: background .1s; }
+.tt-body .tr, .tt-body .ir { contain: layout style; } /* a row's changes don't make the browser recheck the whole list */
 .tr-main { flex: 1; min-width: 0; height: 76px; padding: 0 36px 0 20px; border-radius: var(--radius); }
 .tr .c-x { width: 300px; align-items: center; display: flex; gap: 14px; justify-content: flex-start; padding-right: 14px; flex: none; }
 .tr .c-x .ib { width: 48px; height: 48px; opacity: 0; }
@@ -504,12 +505,10 @@ body.radio-on #pb-d { color: var(--primary); font-weight: 700; letter-spacing: 1
 .no-row > .ic { font-size: 24px; color: var(--text-2); }
 .no-row span { flex: 1; font-size: 21px; }
 .no-row .ib[disabled] { opacity: .25; }
-/* show / hide tick box (sidebar entries) */
-.no-row .chk, .no-row .chk-none { width: 38px; height: 38px; flex: none; }
-.chk { border-radius: 8px; border: 3px solid var(--text-3); background: transparent; color: var(--on-fill); display: flex; align-items: center; justify-content: center; padding: 0; font-size: 24px; transition: transform .15s; }
-.chk.on { background: var(--fill); border-color: var(--fill); }
-.chk:focus { box-shadow: 0 0 0 4px var(--primary); transform: scale(1.08); }
-.chk.on:focus { background: var(--surface-2); border-color: var(--surface-2); color: var(--text); }
+/* show / hide eye (sidebar entries) */
+.no-row .vis-none { width: 52px; height: 52px; flex: none; }
+.no-row .vis.on { color: var(--primary); }
+.no-row .vis:not(.on) { color: var(--text-3); }
 .no-row.off > .ic, .no-row.off span { opacity: .45; }
 
 /* Settings > Accounts */

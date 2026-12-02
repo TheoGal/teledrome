@@ -501,9 +501,10 @@ var Views = (function () {
         '<section class="set"><h3>Sidebar</h3>' +
         '<div class="set-sub">Entries and order</div><div class="nav-order">' + App.navAll().map(function (e, i, all) {
           var n = e.item;
-          // tick box: show / hide (Home, Search, Albums, Artists, Tracks, Playlists are always shown: no box, just room for one)
-          var box = e.optional ? '<button class="chk f' + (e.shown ? ' on' : '') + '" tabindex="-1" data-act="nav-show" data-v="' + n[0] + '" title="' + (e.shown ? 'Hide' : 'Show') + '">' + (e.shown ? icon('check') : '') + '</button>' : '<span class="chk-none"></span>';
-          return '<div class="no-row' + (e.shown ? '' : ' off') + '" data-group="no-' + n[0] + '">' + box + icon(n[1]) + '<span>' + esc(n[2]) + '</span>' +
+          // eye before the arrows: shown (accent eye) / hidden (grey eye with a slash); Home, Search, Albums, Artists, Tracks,
+          // Playlists are always shown: no eye, just its room, so the arrows line up
+          var eye = e.optional ? '<button class="ib f vis' + (e.shown ? ' on' : '') + '" tabindex="-1" data-act="nav-show" data-v="' + n[0] + '" title="' + (e.shown ? 'Hide' : 'Show') + '">' + icon(e.shown ? 'eye' : 'eye-off') + '</button>' : '<span class="vis-none"></span>';
+          return '<div class="no-row' + (e.shown ? '' : ' off') + '" data-group="no-' + n[0] + '">' + icon(n[1]) + '<span>' + esc(n[2]) + '</span>' + eye +
             '<button class="ib f" tabindex="-1" data-act="nav-move" data-v="' + n[0] + '" data-d="-1"' + (i === 0 ? ' disabled' : '') + '>' + icon('chevron-up') + '</button>' +
             '<button class="ib f" tabindex="-1" data-act="nav-move" data-v="' + n[0] + '" data-d="1"' + (i === all.length - 1 ? ' disabled' : '') + '>' + icon('chevron-down') + '</button></div>';
         }).join('') + '</div>' +
