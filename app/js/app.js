@@ -1,7 +1,7 @@
 /* App shell: router, sidebar, player bar, now playing, queue, login, remote keys */
 var App = (function () {
   var VERSION = '1.0.0';
-  var defaults = { maxBitRate: 0, format: 'raw', scrobble: true, theme: 'default', accent: '', navOrder: null, showRadio: true, showFolders: true, showTopRated: true, showStars: true, showHearts: true, sideMini: false };
+  var defaults = { maxBitRate: 0, format: 'raw', scrobble: true, theme: 'default', accent: '', navOrder: null, showRadio: true, showFolders: true, showFavorites: true, showTopRated: true, showStars: true, showHearts: true, sideMini: false };
   var settings = Object.assign({}, defaults);
   try {
     var saved = JSON.parse(localStorage.getItem('teledrome.settings') || '{}');
@@ -174,7 +174,7 @@ var App = (function () {
     return saved;
   }
   function navHidden(id) {
-    return (id === 'radio' && !settings.showRadio) || (id === 'folders' && !settings.showFolders) || (id === 'toprated' && !settings.showTopRated);
+    return (id === 'radio' && !settings.showRadio) || (id === 'folders' && !settings.showFolders) || (id === 'toprated' && !settings.showTopRated) || (id === 'favorites' && !settings.showFavorites);
   }
   function navItems() {
     return navOrder().filter(function (id) { return !navHidden(id); }).map(function (id) { return NAV.filter(function (n) { return n[0] === id; })[0]; });
@@ -723,7 +723,7 @@ var App = (function () {
       settings[k] = k === 'maxBitRate' ? +v : /^(scrobble|show[A-Z])/.test(k) ? v === 'true' : v;
       saveSettings();
       if (k === 'showStars' || k === 'showHearts') { applyMarks(); relist({}, 'set', '#view [data-k="' + k + '"][data-v="' + v + '"]', true); return; }
-      if (k === 'showRadio' || k === 'showFolders' || k === 'showTopRated') { buildSidebar(); relist({}, 'set', '#view [data-k="' + k + '"][data-v="' + v + '"]', true); return; }
+      if (k === 'showRadio' || k === 'showFolders' || k === 'showTopRated' || k === 'showFavorites') { buildSidebar(); relist({}, 'set', '#view [data-k="' + k + '"][data-v="' + v + '"]', true); return; }
       Array.prototype.forEach.call(el.parentNode.children, function (c) { c.classList.toggle('on', c === el); });
       if (k === 'accent' || k === 'theme') applyAccent();
       if (k === 'maxBitRate' || k === 'format') Player.reloadSource();

@@ -483,6 +483,7 @@ var Views = (function () {
         '<section class="set"><h3>Sidebar</h3>' +
         '<div class="set-sub">Radio</div><div class="chips" data-group="set-rs">' + opt('showRadio', true, 'Show') + opt('showRadio', false, 'Hide') + '</div>' +
         '<div class="set-sub">Folders</div><div class="chips" data-group="set-fo">' + opt('showFolders', true, 'Show') + opt('showFolders', false, 'Hide') + '</div>' +
+        '<div class="set-sub">Favorites</div><div class="chips" data-group="set-fv">' + opt('showFavorites', true, 'Show') + opt('showFavorites', false, 'Hide') + '</div>' +
         '<div class="set-sub">Top rated</div><div class="chips" data-group="set-tr">' + opt('showTopRated', true, 'Show') + opt('showTopRated', false, 'Hide') + '</div>' +
         '<div class="set-sub">Order</div><div class="nav-order">' + App.navItems().map(function (n, i, all) {
           return '<div class="no-row" data-group="no-' + n[0] + '">' + icon(n[1]) + '<span>' + esc(n[2]) + '</span>' +
