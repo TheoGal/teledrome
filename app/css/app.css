@@ -53,6 +53,22 @@ body.logged-out #app { visibility: hidden; }
 .nav-item.on { color: var(--text); background: var(--surface); }
 .nav-item.on .ic { color: var(--primary); }
 .nav-item:focus { background: var(--surface-2); color: var(--text); box-shadow: inset 4px 0 0 var(--primary); }
+/* the logo is the fold button: a chevron while focused or hovered (filled button rule: plain + ring + slight zoom) */
+.brand .logo { border: 0; padding: 0; flex: none; transition: transform .15s, background .15s; }
+.brand .logo .ch { display: none; }
+.brand .logo:focus { background: var(--surface-2); color: var(--text); box-shadow: 0 0 0 4px var(--primary); transform: scale(1.06); }
+.brand .logo:focus .lg { display: none; }
+.brand .logo:focus .ch { display: contents; }
+.brand .logo .lg { display: contents; }
+/* folded sidebar: icons only; the focused / hovered item shows its name in a tag over the page */
+body.side-mini { --side-w: 96px; }
+body.side-mini #sidebar { padding: 30px 12px 18px; overflow: visible; position: relative; z-index: 5; }
+body.side-mini .brand { padding: 0 0 28px; justify-content: center; }
+body.side-mini .brand > span { display: none; }
+body.side-mini .nav-item { justify-content: center; padding: 14px 0; position: relative; }
+body.side-mini .nav-item span { display: none; position: absolute; left: calc(100% + 18px); top: 50%; transform: translateY(-50%); background: var(--surface-2); color: var(--text); padding: 8px 16px; border-radius: 10px; white-space: nowrap; font-size: 21px; box-shadow: 0 6px 18px rgba(0, 0, 0, .4); pointer-events: none; }
+body.side-mini .nav-item span::before { content: ''; position: absolute; left: -8px; top: 50%; transform: translateY(-50%); border: 8px solid transparent; border-left: 0; border-right-color: var(--surface-2); }
+body.side-mini .nav-item:focus span { display: block; }
 .sb-spacer { flex: 1; }
 .sb-foot { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 8px; }
 

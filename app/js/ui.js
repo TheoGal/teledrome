@@ -398,6 +398,15 @@ var UI = (function () {
 
   return {
     vRefresh: function () { Array.prototype.forEach.call(document.querySelectorAll('#view [data-virtual]'), function (el) { vAny(el, true); }); },
+    // the page changed width (sidebar folded / unfolded): grids re-measure their columns, drawn around the focused item
+    vRelayout: function () {
+      var a = document.activeElement;
+      Array.prototype.forEach.call(document.querySelectorAll('#view [data-virtual]'), function (el) {
+        el._m = null;
+        var fi = a && el.contains(a) ? +a.getAttribute('data-i') : NaN;
+        vAny(el, true, isNaN(fi) ? undefined : fi);
+      });
+    },
     gridCols: function (el) { return el._m ? el._m.cols : 1; },
     esc: esc, dur: dur, isVirtual: function (el) { return el && el.hasAttribute && el.hasAttribute('data-virtual'); }, stars: stars, rateBtn: rateBtn, starsStatic: starsStatic, longDur: longDur, plural: plural, img: img, artistImg: artistImg, artPh: artPh, radioArt: radioArt,
     register: register, list: list, resetLists: resetLists,

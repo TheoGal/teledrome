@@ -1,7 +1,7 @@
 /* App shell: router, sidebar, player bar, now playing, queue, login, remote keys */
 var App = (function () {
   var VERSION = '1.0.0';
-  var defaults = { maxBitRate: 0, format: 'raw', scrobble: true, theme: 'default', accent: '', navOrder: null, showRadio: true, showFolders: true };
+  var defaults = { maxBitRate: 0, format: 'raw', scrobble: true, theme: 'default', accent: '', navOrder: null, showRadio: true, showFolders: true, sideMini: false };
   var settings = Object.assign({}, defaults);
   try {
     var saved = JSON.parse(localStorage.getItem('teledrome.settings') || '{}');
@@ -181,7 +181,9 @@ var App = (function () {
   }
   function buildSidebar() {
     $('#sidebar').innerHTML =
-      '<div class="brand"><div class="logo">' + icon('disc-3') + '</div><span>Teledrome</span></div>' +
+      // the logo folds / unfolds the sidebar: it turns into a chevron when focused or hovered
+      '<div class="brand"><button class="logo f" tabindex="-1" data-act="side-fold" title="' + (settings.sideMini ? 'Unfold' : 'Fold') + ' sidebar">' +
+      '<span class="lg">' + icon('disc-3') + '</span><span class="ch">' + icon(settings.sideMini ? 'chevron-right' : 'chevron-left') + '</span></button><span>Teledrome</span></div>' +
       '<nav>' + navItems().map(function (n) {
         return '<button class="nav-item f" tabindex="-1" data-act="nav" data-v="' + n[0] + '">' + icon(n[1]) + '<span>' + n[2] + '</span></button>';
       }).join('') + '</nav>' +
@@ -189,6 +191,11 @@ var App = (function () {
       '<div class="sb-foot"><button class="nav-item f" tabindex="-1" data-act="nav" data-v="settings">' + icon('settings') + '<span>Settings</span></button></div>';
     var cur = stack[stack.length - 1];
     if (cur) updateSidebar(cur.name);
+  }
+  // folded sidebar (icons only): narrower column, so long lists and grids re-measure (more columns)
+  function applySideMini() {
+    document.body.classList.toggle('side-mini', !!settings.sideMini);
+    if (UI.vRelayout) UI.vRelayout();
   }
   function updateSidebar(name) {
     Array.prototype.forEach.call(document.querySelectorAll('#sidebar .nav-item'), function (b) {
@@ -709,6 +716,12 @@ var App = (function () {
       relist({}, 'nav-move', '#view [data-act="nav-move"][data-v="' + id + '"][data-d="' + fd + '"]', true);
       Nav.scrollTo(document.activeElement);
     },
+    'side-fold': function () {
+      settings.sideMini = !settings.sideMini; saveSettings();
+      applySideMini();
+      buildSidebar();
+      Nav.focus(document.querySelector('#sidebar .logo'), { noScroll: true });
+    },
     'nav-reset': function () { settings.navOrder = null; saveSettings(); buildSidebar(); relist({}, 'nav-reset', null, true); },
     /* Settings > Accounts */
     'acct-switch': function (el) { API.switchTo(el.getAttribute('data-v')); location.reload(); },
@@ -907,6 +920,7 @@ var App = (function () {
   function start() {
     document.body.classList.remove('logged-out');
     buildPlayerBar();
+    document.body.classList.toggle('side-mini', !!settings.sideMini);
     buildSidebar();
     Player.restore();
     updateTrack(); updateState();
