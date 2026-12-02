@@ -13,7 +13,7 @@ async def main():
         W = "document.querySelectorAll('.hs-wrap')[0]"; SL = "document.querySelectorAll('.hscroll')[0].scrollLeft"
         info = await pg.evaluate(f"(()=>{{const w={W}.getBoundingClientRect(),c={W}.querySelector('.card-art').getBoundingClientRect(),s=[...{W}.querySelectorAll('.hs-arrow')].map(a=>{{const r=a.getBoundingClientRect();return [getComputedStyle(a).display,Math.round(r.width),Math.round(r.height),Math.round(r.left-w.left),Math.round(w.right-r.right)]}});return {{cover:[Math.round(c.width),Math.round(c.height)],strips:s,visible:getComputedStyle({W}.querySelector('.hs-arrow')).backgroundColor}}}})()")
         print('cover w,h:', info['cover'], '| strips [display,w,h,gap left,gap right]:', info['strips'], '| bg:', info['visible'])
-        rb = await pg.evaluate(f"(()=>{{const r={W}.querySelector('.hs-arrow.r').getBoundingClientRect();return [r.x+50,r.y+116]}})()")
+        rb = await pg.evaluate(f"(()=>{{const r={W}.querySelector('.hs-arrow.r').getBoundingClientRect();return [r.x+25,r.y+104]}})()")
         await pg.mouse.move(rb[0], rb[1]); await pg.wait_for_timeout(700)
         a = await pg.evaluate(SL); await pg.wait_for_timeout(300); print('hover right strip: scrolling', a, '->', await pg.evaluate(SL))
         print('left strip now active:', await pg.evaluate(f"getComputedStyle({W}.querySelector('.hs-arrow.l')).display"))
@@ -21,7 +21,7 @@ async def main():
         print('pointer moved inward: stopped', a == await pg.evaluate(SL))
         await pg.mouse.move(rb[0], rb[1]); await pg.wait_for_timeout(5000)
         print('held to the end: right strip', await pg.evaluate(f"getComputedStyle({W}.querySelector('.hs-arrow.r')).display"), '| element under pointer:', await pg.evaluate(f"document.elementFromPoint({rb[0]},{rb[1]}).className"))
-        lb = await pg.evaluate(f"(()=>{{const r={W}.querySelector('.hs-arrow.l').getBoundingClientRect();return [r.x+50,r.y+116]}})()")
+        lb = await pg.evaluate(f"(()=>{{const r={W}.querySelector('.hs-arrow.l').getBoundingClientRect();return [r.x+25,r.y+104]}})()")
         await pg.mouse.move(lb[0], lb[1]); await pg.wait_for_timeout(600); print('hover left strip: scrollLeft', await pg.evaluate(SL))
         await pg.screenshot(path='/tmp/teledrome-shots/strip.png')
         print(errs or 'no errors'); await b.close()

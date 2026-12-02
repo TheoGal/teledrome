@@ -502,10 +502,16 @@ body.radio-on #pb-d { color: var(--primary); font-weight: 700; letter-spacing: 1
 .more-tile:focus .more-art { color: var(--text); }
 .hs-wrap { position: relative; }
 /* invisible hover strips at the row ends (pointer only, where the row can scroll): hovering glides the row */
-.hs-arrow { position: absolute; top: 0; height: 208px; width: 100px; z-index: 3; display: none; padding: 0; border: 0; background: transparent; }
+.hs-arrow { position: absolute; top: 0; height: 208px; width: 50px; z-index: 3; display: none; padding: 0; border: 0; background: transparent; }
 .hs-arrow.l { left: -60px; } /* flush with where the row is cut off (the row scrolls 60px past the page padding) */
 .hs-arrow.r { right: -60px; }
 body.pointer .hs-arrow.can { display: block; }
+/* the same for the page itself (Home, Albums, Artists, Tracks): invisible strips at the top of the screen and just
+   above the player bar glide the page up / down */
+.vs-strip { position: absolute; left: var(--side-w); right: 0; height: 50px; z-index: 4; display: none; }
+.vs-strip.t { top: 0; }
+.vs-strip.b { bottom: var(--bar-h); }
+body.pointer:is([data-view="home"], [data-view="albums"], [data-view="artists"], [data-view="tracks"]) .vs-strip.can { display: block; }
 .link:hover { color: var(--text); }
 
 /* Filled (accent) buttons turn plain when focused, like every other button: plain background + accent ring */
