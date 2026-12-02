@@ -289,7 +289,7 @@ var App = (function () {
     var el = UI.openOverlay('<div class="np"></div>', 'np-ov', function () { lastLine = -1; });
     renderNP(true);
     // from the queue button: land on the track playing now in Up next
-    setTimeout(function () { var p = (tab === 'queue' && el.querySelector('.q-item.cur .q-main')) || el.querySelector('.np-play'); if (p) Nav.focus(p); }, 0);
+    setTimeout(function () { var p = (tab === 'queue' && el.querySelector('#np-panel .tr.playing .tr-main')) || el.querySelector('.np-play'); if (p) Nav.focus(p); }, 0);
   }
   function renderNP(first) {
     var np = $('.np'); if (!np) return;
@@ -365,15 +365,16 @@ var App = (function () {
     if (npTab === 'queue') {
       // the whole queue: played tracks dimmed above the current one; keep focus on the same row when it changes
       var a = document.activeElement, keepI = panel.contains(a) ? a.getAttribute('data-i') : null, keepAct = a && a.getAttribute('data-act');
-      panel.innerHTML = queueList(false);
+      panel.innerHTML = queueList();
+      UI.vActivate();
       var qc = $('#np-qcount'); if (qc) qc.textContent = UI.plural(Player.queue.length, 'track');
       if (keepI != null) {
         var n = Math.min(+keepI, Player.queue.length - 1);
         var f = panel.querySelector('[data-act="' + keepAct + '"][data-i="' + n + '"]') || panel.querySelector('[data-act="q-go"][data-i="' + n + '"]');
         if (f) Nav.focus(f); else Nav.first(UI.topOverlay());
       } else {
-        var cur = panel.querySelector('.q-item.cur');
-        if (cur) panel.scrollTop = cur.offsetTop - 20;
+        // start with the playing track near the top (rows are a fixed height, so this works for long, partly drawn queues too)
+        if (Player.index > 0) { panel.scrollTop = Math.max(0, Player.index * 76 - 20); UI.vRefresh(); }
       }
     } else if (npTab === 'lyrics') {
       if (lyrFor === s.id && lyr !== undefined) return drawLyrics();
@@ -384,7 +385,7 @@ var App = (function () {
       panel.innerHTML = UI.loading();
       API.similarSongs(s.id, 30).then(function (songs) {
         if (npTab !== 'related' || !$('#np-panel')) return;
-        $('#np-panel').innerHTML = songs.length ? UI.trackTable(songs, { noAlbum: true }) : UI.empty('No related tracks found');
+        $('#np-panel').innerHTML = songs.length ? UI.trackTable(songs, { noAlbum: true, noHead: true }) : UI.empty('No related tracks found');
         UI.markPlaying();
       });
     }
@@ -412,21 +413,11 @@ var App = (function () {
   }
 
   /* ---------- Queue drawer ---------- */
-  function queueList(compact) {
-    var q = Player.queue, idx = Player.index;
+  // Up next: the whole queue as a track list (same columns as Related, no header) with an X per row
+  function queueList() {
+    var q = Player.queue;
     if (!q.length) return UI.empty('The queue is empty');
-    var lid = UI.register(q);
-    var start = compact ? Math.max(0, idx) : 0;
-    var html = '';
-    for (var i = start; i < q.length && i < start + 300; i++) {
-      var s = q[i];
-      html += '<div class="q-item' + (i === idx ? ' cur' : '') + (i < idx ? ' past' : '') + '">' +
-        '<button class="q-main f" tabindex="-1" data-act="q-go" data-i="' + i + '">' + UI.img(s.coverArt || s.albumId, 100, 'tiny') +
-        '<div class="tt-txt"><div class="t1">' + esc(s.title) + '</div><div class="t2">' + esc(s.artist || '') + '</div></div>' +
-        '<span class="q-d">' + (i === idx ? '<span class="eq"><i></i><i></i><i></i></span>' : UI.dur(s.duration)) + '</span></button>' +
-        '<button class="ib f" tabindex="-1" data-act="q-remove" data-i="' + i + '">' + icon('x') + '</button></div>';
-    }
-    return '<div class="q-list" data-group="q-' + lid + '" data-restore>' + html + '</div>';
+    return UI.trackTable(q, { noAlbum: true, noHead: true, queue: true });
   }
   /* ---------- Helpers to resolve items ---------- */
   function item(el) { return UI.list(el.getAttribute('data-list'))[+el.getAttribute('data-i')]; }
@@ -488,15 +479,27 @@ var App = (function () {
       { icon: 'list-plus', label: 'Add to queue', run: function () { Player.addToQueue([s]); } },
       { icon: 'radio', label: 'Start radio', run: function () { startRadio(s); } },
       { icon: 'disc-3', label: 'Go to album', run: function () { closeAll(); go('album', { id: s.albumId }); } },
-      { icon: 'mic-vocal', label: 'Go to artist', run: function () { closeAll(); go('artist', { id: s.artistId }); } },
-      { icon: 'heart', label: s.starred ? 'Remove from favorites' : 'Add to favorites', run: function () { toggleStar(s, 'song'); markFav(s); } }
-    ]);
+      { icon: 'mic-vocal', label: 'Go to artist', run: function () { closeAll(); go('artist', { id: s.artistId }); } }
+    ]); // favorites: the heart button next to the menu
+  }
+  // the menu of a track in Up next (select the row to play it, X to remove it)
+  function queueMenu(i) {
+    var s = Player.queue[i]; if (!s) return;
+    var items = [];
+    if (i !== Player.index && i !== Player.index + 1) items.push({ icon: 'list-start', label: 'Play next', run: function () { Player.moveNext(i); } });
+    items.push(
+      { icon: 'radio', label: 'Start radio', run: function () { startRadio(s); } },
+      { icon: 'disc-3', label: 'Go to album', run: function () { closeAll(); go('album', { id: s.albumId }); } },
+      { icon: 'mic-vocal', label: 'Go to artist', run: function () { closeAll(); go('artist', { id: s.artistId }); } });
+    UI.menu(s.title, items);
   }
   function markFav(s) {
     Array.prototype.forEach.call(document.querySelectorAll('.tr[data-song="' + s.id + '"] .fav'), function (b) { b.classList.toggle('on', !!s.starred); });
   }
   function startRadio(s) {
     API.similarSongs(s.id, 50).then(function (list) {
+      list = list.filter(function (x) { return x.id !== s.id; });
+      if (!list.length) { UI.toast('No similar tracks found'); return; } // leave the queue alone
       Player.playList([s].concat(list.filter(function (x) { return x.id !== s.id; })), 0);
       UI.toast('Radio started from ' + s.title);
     });
@@ -635,6 +638,7 @@ var App = (function () {
     'play-track': function (el) { Player.playNow(item(el)); },
     'star-song': function (el) { toggleStar(item(el), 'song', el); },
     'menu-song': function (el) { songMenu(item(el)); },
+    'menu-q': function (el) { queueMenu(+el.getAttribute('data-i')); },
     'play-ctx': function () { if (App.ctxSongs && App.ctxSongs.length) Player.playList(App.ctxSongs, 0); },
     'star-album': function (el) { toggleStar(App.ctxItem, 'album', el); },
     'star-artist': function (el) { toggleStar(App.ctxItem, 'artist', el); },

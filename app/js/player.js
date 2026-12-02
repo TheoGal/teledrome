@@ -136,7 +136,12 @@ var Player = (function () {
     if (!queue.length) return;
     if (auto && repeat === 'one') { audio.currentTime = 0; audio.play(); return; }
     if (index + 1 < queue.length) go(index + 1);
-    else if (repeat === 'all' || !auto) { if (repeat === 'all') go(0); }
+    else if (repeat === 'all' || !auto) {
+      if (repeat !== 'all') return;
+      // shuffle + repeat all: every round is a new random order (not the same shuffled order again)
+      if (shuffle && queue.length > 2) { var last = queue[index]; queue = shuffleArr(queue.slice()); if (queue[0] === last) queue.push(queue.shift()); emit('queue'); }
+      go(0);
+    }
     else { audio.pause(); emit('state'); }
   }
 
@@ -171,6 +176,15 @@ var Player = (function () {
   function cycleRepeat() {
     repeat = repeat === 'off' ? 'all' : repeat === 'all' ? 'one' : 'off';
     emit('state'); persist();
+  }
+
+  // move a queued track to right after the current one
+  function moveNext(i) {
+    if (i < 0 || i >= queue.length || i === index || i === index + 1) return;
+    var s = queue.splice(i, 1)[0];
+    if (i < index) index--;
+    queue.splice(index + 1, 0, s);
+    emit('queue'); persist();
   }
 
   function remove(i) {
@@ -229,7 +243,7 @@ var Player = (function () {
     playNow: playNow,
     playNext: function (songs) { insert(songs, true); UI.toast(songs.length > 1 ? songs.length + ' tracks will play next' : 'Playing next'); },
     addToQueue: function (songs) { insert(songs, false); UI.toast(songs.length > 1 ? songs.length + ' tracks added to queue' : 'Added to queue'); },
-    next: function () { next(false); }, prev: prev, toggle: toggle, go: go, remove: remove, clear: clear, clearOthers: clearOthers,
+    next: function () { next(false); }, prev: prev, toggle: toggle, go: go, remove: remove, moveNext: moveNext, clear: clear, clearOthers: clearOthers,
     play: function () { if (current() && audio.paused) toggle(); },
     pause: function () { audio.pause(); },
     stop: function () { audio.pause(); audio.currentTime = 0; },

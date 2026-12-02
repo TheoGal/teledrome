@@ -169,7 +169,7 @@ var UI = (function () {
   function vRender(el, force, around) {
     if (!el.isConnected) return;
     var list = lists[el.getAttribute('data-list')] || [], h = rowHeight(el), body = el.querySelector('.tt-body');
-    var sc = document.getElementById('main'), sr = sc.getBoundingClientRect(), br = body.getBoundingClientRect();
+    var sc = el.closest('.np-panel') || document.getElementById('main'), sr = sc.getBoundingClientRect(), br = body.getBoundingClientRect();
     var first, last, vis = Math.ceil(sr.height / h);
     if (around != null) first = around - Math.floor(vis / 2) - BUFFER;
     else first = Math.floor((sr.top - br.top) / h) - BUFFER;
@@ -241,7 +241,7 @@ var UI = (function () {
   }
   function vAny(el, force, around) { if (el.classList.contains('grid')) vGrid(el, force, around); else vRender(el, force, around); }
   function vActivate() {
-    Array.prototype.forEach.call(document.querySelectorAll('#view [data-virtual]'), function (el) { if (!el._v) vAny(el, true); });
+    Array.prototype.forEach.call(document.querySelectorAll('#view [data-virtual], #np-panel [data-virtual]'), function (el) { if (!el._v) vAny(el, true); });
   }
   var vTick = false;
   function vScroll() {
@@ -249,7 +249,7 @@ var UI = (function () {
     vTick = true;
     requestAnimationFrame(function () {
       vTick = false;
-      Array.prototype.forEach.call(document.querySelectorAll('#view [data-virtual]'), function (el) { vAny(el, false); });
+      Array.prototype.forEach.call(document.querySelectorAll('#view [data-virtual], #np-panel [data-virtual]'), function (el) { vAny(el, false); });
     });
   }
   // keep the focused row well inside the rendered rows, even when the remote moves faster than the scroll
@@ -259,6 +259,7 @@ var UI = (function () {
     if (i - t._v.first < edge || t._v.last - i < edge + 2) vAny(t, true, i);
   }
   document.getElementById('main').addEventListener('scroll', vScroll, { passive: true });
+  document.addEventListener('scroll', function (e) { if (e.target.id === 'np-panel') vScroll(); }, true); // Up next in Now playing
   new MutationObserver(vActivate).observe(document.getElementById('view'), { childList: true, subtree: true });
   document.addEventListener('focusin', function (e) { vFocus(e.target); });
 
@@ -278,20 +279,22 @@ var UI = (function () {
     opts = opts || {};
     var lid = register(songs);
     var cur = Player.current;
-    var head = '<div class="tt-head"><div class="tt-hm"><div class="c-n">#</div><div class="c-t">Title</div>' +
+    var head = opts.noHead ? '' : '<div class="tt-head"><div class="tt-hm"><div class="c-n">#</div><div class="c-t">Title</div>' +
       (opts.noAlbum ? '' : '<div class="c-a">Album</div>') +
       (opts.genre ? '<div class="c-g">Genre</div>' : '') + '<div class="c-d">' + icon('clock-3') + '</div></div><div class="c-x">Rating</div></div>';
     tableOpts[lid] = opts;
     var virt = opts.virtual || songs.length > VIRTUAL_MIN;
     var rows = virt ? '' : songs.map(function (s, i) { return trackRow(s, i, lid, opts, cur); }).join('');
-    return '<div class="tt' + (opts.noAlbum ? ' no-album' : '') + (opts.genre ? ' with-genre' : '') + '"' + (virt ? ' data-virtual' : '') +
+    return '<div class="tt' + (opts.noAlbum ? ' no-album' : '') + (opts.genre ? ' with-genre' : '') + (opts.queue ? ' q-table' : '') + '"' + (virt ? ' data-virtual' : '') +
       ' data-list="' + lid + '" data-group="tt-' + lid + '" data-restore>' + head + '<div class="tt-body">' + rows + '</div></div>';
   }
+  // opts.queue: the Up next list (rows are queue positions: select = jump there, X removes, played ones dimmed)
   function trackRow(s, i, lid, opts, cur) {
-    var playing = cur && cur.id === s.id;
+    var q = opts.queue, qi = Player.index;
+    var playing = q ? i === qi : cur && cur.id === s.id;
     var num = opts.numbers === 'track' ? (s.track || i + 1) : i + 1;
-    return '<div class="tr' + (playing ? ' playing' : '') + '" data-song="' + esc(s.id) + '">' +
-      '<div class="tr-main f" tabindex="-1" data-act="play-track" data-list="' + lid + '" data-i="' + i + '">' +
+    return '<div class="tr' + (playing ? ' playing' : '') + (q && i < qi ? ' past' : '') + '" data-song="' + esc(s.id) + '">' +
+      '<div class="tr-main f" tabindex="-1" data-act="' + (q ? 'q-go' : 'play-track') + '" data-list="' + lid + '" data-i="' + i + '">' +
       '<div class="c-n"><span class="num">' + num + '</span><span class="eq"><i></i><i></i><i></i></span></div>' +
       '<div class="c-t">' + (opts.noCover ? '' : img(s.coverArt || s.albumId, 100, 'tiny')) +
       '<div class="tt-txt"><div class="t1">' + esc(s.title) + '</div><div class="t2">' + esc(s.artist || '') + '</div></div></div>' +
@@ -300,7 +303,8 @@ var UI = (function () {
       '<div class="c-d">' + dur(s.duration) + '</div></div>' +
       '<div class="c-x">' + rateBtn('song', s, ' data-list="' + lid + '" data-i="' + i + '"') +
       '<button class="ib f fav' + (s.starred ? ' on' : '') + '" tabindex="-1" data-act="star-song" data-list="' + lid + '" data-i="' + i + '">' + icon('heart') + '</button>' +
-      '<button class="ib f" tabindex="-1" data-act="menu-song" data-list="' + lid + '" data-i="' + i + '">' + icon('ellipsis') + '</button>' +
+      '<button class="ib f" tabindex="-1" data-act="' + (q ? 'menu-q' : 'menu-song') + '" data-list="' + lid + '" data-i="' + i + '">' + icon('ellipsis') + '</button>' +
+      (q ? '<button class="ib f" tabindex="-1" data-act="q-remove" data-i="' + i + '">' + icon('x') + '</button>' : '') +
       '</div></div>';
   }
   function appendRows(table, songs) {
@@ -329,7 +333,8 @@ var UI = (function () {
   function markPlaying() {
     var cur = Player.current, playing = !Player.paused;
     Array.prototype.forEach.call(document.querySelectorAll('.tr'), function (r) {
-      var on = cur && r.getAttribute('data-song') === cur.id;
+      // in Up next the playing row is the queue position (the same track can be in the queue twice)
+      var on = r.parentNode.closest('.q-table') ? +r.firstElementChild.getAttribute('data-i') === Player.index : cur && r.getAttribute('data-song') === cur.id;
       r.classList.toggle('playing', !!on);
       r.classList.toggle('paused', !!on && !playing);
     });
@@ -397,7 +402,8 @@ var UI = (function () {
   }
 
   return {
-    vRefresh: function () { Array.prototype.forEach.call(document.querySelectorAll('#view [data-virtual]'), function (el) { vAny(el, true); }); },
+    vActivate: vActivate,
+    vRefresh: function () { Array.prototype.forEach.call(document.querySelectorAll('#view [data-virtual], #np-panel [data-virtual]'), function (el) { vAny(el, true); }); },
     // the page changed width (sidebar folded / unfolded): grids re-measure their columns, drawn around the focused item
     vRelayout: function () {
       var a = document.activeElement;

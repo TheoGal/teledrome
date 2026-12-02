@@ -295,16 +295,8 @@ h2 { font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
 .drawer-head h2 { font-size: 36px; }
 .drawer-actions { flex-basis: 100%; display: flex; gap: 14px; margin-top: 14px; }
 .drawer-body { flex: 1; overflow-y: auto; padding: 0 20px 40px; scrollbar-width: none; }
-.q-item { display: flex; align-items: center; gap: 6px; border-radius: var(--radius); }
-.q-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 18px; padding: 10px 16px; border-radius: var(--radius); }
-.q-main .tt-txt { flex: 1; }
-.q-d { color: var(--text-2); font-variant-numeric: tabular-nums; font-size: 18px; }
-.q-item .ib { opacity: 0; width: 46px; height: 46px; }
-.q-item:focus-within .ib { opacity: 1; }
-.q-item.past { opacity: .45; }
-.q-item.cur .t1 { color: var(--primary); }
-.q-item.cur .eq { display: flex; }
-.q-main:focus { background: var(--surface-2); box-shadow: inset 4px 0 0 var(--primary); }
+.q-table .tr.past { opacity: .45; }
+.q-table .tr .c-x { width: 362px; }
 
 /* Now playing */
 .np-ov { background: #000; }
@@ -334,7 +326,7 @@ body.radio-on .np-ov { background: var(--bg); }
 .tab:focus { box-shadow: var(--focus); transform: scale(1.05); }
 .np-panel { flex: 1; overflow-y: auto; scrollbar-width: none; min-height: 0; border-radius: 12px; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 30px, #000 calc(100% - 60px), transparent 100%); padding: 20px 0 60px; }
 .np-panel::-webkit-scrollbar { display: none; }
-.np-panel .q-main:focus, .np-panel .tr-main:focus { background: rgba(255, 255, 255, .14); }
+.np-panel .tr-main:focus { background: rgba(255, 255, 255, .14); }
 .np-panel .tr:focus-within { background: rgba(255, 255, 255, .06); }
 .np-panel .tt-head { border-color: rgba(255, 255, 255, .1); }
 .np-panel .loading { height: 300px; }
