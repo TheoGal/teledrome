@@ -1,7 +1,7 @@
 /* App shell: router, sidebar, player bar, now playing, queue, login, remote keys */
 var App = (function () {
   var VERSION = '1.0.0';
-  var defaults = { maxBitRate: 0, format: 'raw', scrobble: true, theme: 'default', accent: '', navOrder: null, showRadio: true, showFolders: true, showFavorites: true, showTopRated: true, showStars: true, showHearts: true, sideMini: false };
+  var defaults = { maxBitRate: 0, format: 'raw', scrobble: true, theme: 'default', accent: '', navOrder: null, showRadio: true, showFolders: true, showFavorites: true, showTopRated: true, showGenres: true, showStars: true, showHearts: true, sideMini: false };
   var settings = Object.assign({}, defaults);
   try {
     var saved = JSON.parse(localStorage.getItem('teledrome.settings') || '{}');
@@ -142,12 +142,12 @@ var App = (function () {
     if (arrow.classList.contains('vs-strip')) {
       var main = $('#main'), vd = +arrow.getAttribute('data-d');
       hsRun = { arrow: arrow };
-      // page strips wait half a second first, so passing over them on the way to something does not scroll
+      // page strips wait a quarter of a second first, so passing over them on the way to something does not scroll
       hsRun.wait = setTimeout(function vstep() {
         main.scrollTop += vd * 12; vsUpdate();
         if (!arrow.classList.contains('can')) { hsStop(); return; }
         if (hsRun && hsRun.arrow === arrow) hsRun.raf = requestAnimationFrame(vstep);
-      }, 500);
+      }, 250);
       return;
     }
     var sc = arrow.parentNode.querySelector('.hscroll'), d = +arrow.getAttribute('data-d');
@@ -173,9 +173,9 @@ var App = (function () {
     ids.forEach(function (id, i) { if (saved.indexOf(id) < 0) saved.splice(Math.min(i, saved.length), 0, id); });
     return saved;
   }
-  function navHidden(id) {
-    return (id === 'radio' && !settings.showRadio) || (id === 'folders' && !settings.showFolders) || (id === 'toprated' && !settings.showTopRated) || (id === 'favorites' && !settings.showFavorites);
-  }
+  // sidebar entries that can be hidden (tick boxes in Settings > Sidebar); the others are always shown
+  var NAV_OPTIONAL = { favorites: 'showFavorites', toprated: 'showTopRated', genres: 'showGenres', folders: 'showFolders', radio: 'showRadio' };
+  function navHidden(id) { var k = NAV_OPTIONAL[id]; return !!k && !settings[k]; }
   function navItems() {
     return navOrder().filter(function (id) { return !navHidden(id); }).map(function (id) { return NAV.filter(function (n) { return n[0] === id; })[0]; });
   }
@@ -729,14 +729,20 @@ var App = (function () {
       if (k === 'maxBitRate' || k === 'format') Player.reloadSource();
     },
     // Settings > Sidebar: move an entry up / down among the visible ones
+    // tick box next to a sidebar entry in Settings: show / hide it (hidden entries stay in the order list)
+    'nav-show': function (el) {
+      var id = el.getAttribute('data-v'), k = NAV_OPTIONAL[id]; if (!k) return;
+      settings[k] = !settings[k]; saveSettings(); buildSidebar();
+      relist({}, 'nav-show', '#view [data-act="nav-show"][data-v="' + id + '"]', true);
+      setTimeout(function () { Nav.scrollTo(document.activeElement); }, 50);
+    },
     'nav-move': function (el) {
       var id = el.getAttribute('data-v'), d = +el.getAttribute('data-d'), order = navOrder();
-      var vis = order.filter(function (x) { return !navHidden(x); }), i = vis.indexOf(id), other = vis[i + d];
+      var i = order.indexOf(id), other = order[i + d];
       if (!other) return;
-      var a = order.indexOf(id), b = order.indexOf(other);
-      order[a] = other; order[b] = id;
+      order[i] = other; order[i + d] = id;
       settings.navOrder = order; saveSettings(); buildSidebar();
-      var ni = i + d, fd = ni === 0 ? 1 : ni === vis.length - 1 ? -1 : d; // at an end the button just used is disabled
+      var ni = i + d, fd = ni === 0 ? 1 : ni === order.length - 1 ? -1 : d; // at an end the button just used is disabled
       relist({}, 'nav-move', '#view [data-act="nav-move"][data-v="' + id + '"][data-d="' + fd + '"]', true);
       Nav.scrollTo(document.activeElement);
     },
@@ -966,7 +972,7 @@ var App = (function () {
   }
 
   return {
-    version: VERSION, settings: settings, boot: boot, navItems: navItems, startHero: startHero,
+    version: VERSION, settings: settings, boot: boot, navItems: navItems, navAll: function () { return navOrder().map(function (id) { return { item: NAV.filter(function (n) { return n[0] === id; })[0], optional: !!NAV_OPTIONAL[id], shown: !navHidden(id) }; }); }, startHero: startHero,
     relist: relist,
     replaceParams: function (p) { var t = stack[stack.length - 1]; if (t) Object.assign(t.params, p); },
     ctxSongs: null, ctxItem: null, favSongs: null, ctxBio: null, ctxGenre: null, ctxFolder: null

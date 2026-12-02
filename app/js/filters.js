@@ -123,8 +123,16 @@ var Filters = (function () {
     Object.keys(draft || {}).forEach(function (k) { if (isSet(draft[k])) clean[k] = draft[k]; });
     draft = null;
     if (now === before) return;
-    Views.savePrefs(page, { filters: clean });
-    setTimeout(function () { App.relist({ filters: clean }, 'filter-open'); }, 0);
+    // the sort's own filter (Top rated -> Rated, ...) isn't saved, it comes with the sort; changed to anything else,
+    // the sort no longer makes sense and goes back to the page's first one (Name)
+    var cur = Views.prefs(page, {}), imp = Views.impliedFor(page, cur.sort), change = { filters: clean };
+    if (imp) {
+      var broken = Object.keys(imp).some(function (k) { return String(clean[k]) !== String(imp[k]); });
+      Object.keys(imp).forEach(function (k) { if (String(clean[k]) === String(imp[k])) delete clean[k]; });
+      if (broken) { var s0 = Views.SORTS[page][0]; change.sort = s0[0]; change.dir = s0[2]; }
+    }
+    Views.savePrefs(page, change);
+    setTimeout(function () { App.relist(change, 'filter-open'); }, 0);
   }
 
   function refreshRow(k) {

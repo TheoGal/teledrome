@@ -28,23 +28,36 @@ var Views = (function () {
   /* Sort options per list page: [value, label, natural direction]. The first one is the default (Name).
      Albums use Navidrome's own sort keys. */
   var SORTS = {
-    albums: [['name', 'Name', 'asc'], ['artist', 'Artist', 'asc'], ['recently_added', 'Recently added', 'desc'], ['play_date', 'Recently played', 'desc'], ['play_count', 'Most played', 'desc'], ['rating', 'Top rated', 'desc'], ['max_year', 'Year', 'desc'], ['random', 'Random', '']],
-    artists: [['name', 'Name', 'asc'], ['albums', 'Most albums', 'desc'], ['tracks', 'Most tracks', 'desc'], ['rating', 'Top rated', 'desc'], ['random', 'Random', '']],
-    tracks: [['title', 'Name', 'asc'], ['artist', 'Artist', 'asc'], ['album', 'Album', 'asc'], ['year', 'Year', 'desc'], ['createdAt', 'Recently added', 'desc'], ['playCount', 'Most played', 'desc'], ['playDate', 'Recently played', 'desc'], ['duration', 'Duration', 'asc'], ['rating', 'Top rated', 'desc']],
+    // one order everywhere (each page skips what doesn't apply): what it is (name, artist, album, year, size), your history
+    // (added, played), your opinion (rated, favorited), random
+    albums: [['name', 'Name', 'asc'], ['artist', 'Artist', 'asc'], ['max_year', 'Year', 'desc'], ['recently_added', 'Recently added', 'desc'], ['play_date', 'Recently played', 'desc'], ['play_count', 'Most played', 'desc'], ['rating', 'Top rated', 'desc'], ['starred_at', 'Recently favorited', 'desc'], ['random', 'Random', '']],
+    artists: [['name', 'Name', 'asc'], ['albums', 'Most albums', 'desc'], ['tracks', 'Most tracks', 'desc'], ['rating', 'Top rated', 'desc'], ['favorited', 'Recently favorited', 'desc'], ['random', 'Random', '']],
+    tracks: [['title', 'Name', 'asc'], ['artist', 'Artist', 'asc'], ['album', 'Album', 'asc'], ['year', 'Year', 'desc'], ['duration', 'Duration', 'asc'], ['createdAt', 'Recently added', 'desc'], ['playDate', 'Recently played', 'desc'], ['playCount', 'Most played', 'desc'], ['rating', 'Top rated', 'desc'], ['starredAt', 'Recently favorited', 'desc'], ['random', 'Random', '']],
     playlists: [['name', 'Name', 'asc'], ['tracks', 'Most tracks', 'desc'], ['duration', 'Longest', 'desc'], ['changed', 'Recently updated', 'desc']],
     genres: [['name', 'Name', 'asc'], ['albums', 'Most albums', 'desc'], ['tracks', 'Most tracks', 'desc']]
   };
   SORTS['genre-albums'] = SORTS.albums;
   SORTS['genre-tracks'] = SORTS.tracks;
   // Favorites tabs: the normal lists with "favorites only" fixed on; default sort = most recently favorited
-  SORTS['fav-albums'] = [['starred_at', 'Recently favorited', 'desc']].concat(SORTS.albums);
-  SORTS['fav-artists'] = [['favorited', 'Recently favorited', 'desc']].concat(SORTS.artists);
-  SORTS['fav-tracks'] = [['starredAt', 'Recently favorited', 'desc']].concat(SORTS.tracks);
-  // Top rated: rated items only (has_rating), best first by default
-  function ratingFirst(list) { return list.filter(function (x) { return x[0] === 'rating'; }).concat(list.filter(function (x) { return x[0] !== 'rating'; })); }
-  SORTS['top-albums'] = ratingFirst(SORTS.albums);
-  SORTS['top-artists'] = ratingFirst(SORTS.artists);
-  SORTS['top-tracks'] = ratingFirst(SORTS.tracks);
+  // Favorites / Top rated tabs: the page's own sort first (the default), then the usual order
+  function first(list, keys) { return list.filter(function (x) { return keys.indexOf(x[0]) >= 0; }).concat(list.filter(function (x) { return keys.indexOf(x[0]) < 0; })); }
+  var FAV_KEYS = ['starred_at', 'favorited', 'starredAt'];
+  ['albums', 'artists', 'tracks'].forEach(function (t) {
+    SORTS['fav-' + t] = first(SORTS[t], FAV_KEYS);
+    SORTS['top-' + t] = first(SORTS[t], ['rating']);
+  });
+  // sorts that only make sense on part of the list switch on the matching filter, visibly (Filters panel shows it):
+  // Top rated -> rated only, Recently favorited -> favorites only, Albums' Recently / Most played -> played only
+  var IMPLIED = { rating: { has_rating: 'true' }, starred_at: { starred: true }, favorited: { starred: true }, starredAt: { starred: true },
+    play_date: { played: 'true' }, play_count: { played: 'true' } };
+  function impliedFor(page, sort) {
+    var imp = IMPLIED[sort], defs = Filters.DEFS[page] || [], out = null;
+    if (!imp) return null;
+    Object.keys(imp).forEach(function (k) {
+      if (defs.some(function (d) { return d.k === k; })) { out = out || {}; out[k] = imp[k]; }
+    });
+    return out;
+  }
   var GRID_PAGES = { albums: 1, artists: 1, playlists: 1, genres: 1, 'genre-albums': 1, 'fav-albums': 1, 'fav-artists': 1, 'top-albums': 1, 'top-artists': 1 };
 
   // per page: { sort, dir, view }, kept between launches
@@ -57,6 +70,8 @@ var Views = (function () {
     var dir = p.dir || (saved.sort === opt[0] ? saved.dir : null) || opt[2];
     var view = p.view || saved.view || 'grid';
     var filters = p.filters || saved.filters || {};
+    var imp = impliedFor(page, opt[0]);
+    if (imp) filters = Object.assign({}, filters, imp);
     return { sort: opt[0], label: opt[1], natural: opt[2], dir: opt[2] ? dir : '', view: view, filters: filters };
   }
   function savePrefs(page, o) {
@@ -81,9 +96,9 @@ var Views = (function () {
   /* Some sorts bring their own filter, as in Navidrome's web UI: Top rated shows only rated items,
      Recently played and Most played only albums played at least once. */
   var SORT_FILTER = {
-    album: { rating: { has_rating: 'true' }, play_date: { recently_played: 'true' }, play_count: { recently_played: 'true' } },
-    artist: { rating: { has_rating: 'true' } },
-    song: { rating: { has_rating: 'true' } }
+    album: { rating: { has_rating: 'true' }, play_date: { recently_played: 'true' }, play_count: { recently_played: 'true' }, starred_at: { starred: 'true' } },
+    artist: { rating: { has_rating: 'true' }, favorited: { starred: 'true' } },
+    song: { rating: { has_rating: 'true' }, starredAt: { starred: 'true' } }
   };
   function albumList(page, pr, fixed, ctx) {
     var order = pr.dir === 'desc' ? 'DESC' : 'ASC', pos = 0;
@@ -173,7 +188,9 @@ var Views = (function () {
       '<div class="dh-shade"></div>' +
       '<div class="dh-inner">' + (o.round ? UI.artistImg(o.cover, 600, 'dh-art round') : UI.img(o.cover, 600, 'dh-art')) +
       '<div class="dh-txt"><div class="dh-kind">' + esc(o.kind) + '</div><h1 class="' + (o.title.length > 40 ? 'long' : '') + '">' + esc(o.title) + '</h1>' +
-      '<div class="dh-meta">' + (o.meta || '') + '</div></div></div></header>' +
+      (o.sub ? '<div class="dh-sub">' + o.sub + '</div>' : '') +
+      '<div class="dh-meta">' + (o.meta || '') + '</div>' +
+      (o.rate ? '<div class="dh-rate">' + o.rate + '</div>' : '') + '</div></div></header>' +
       '<div class="actions" data-group="actions" data-restore>' +
       '<button class="play-btn f autofocus" tabindex="-1" data-act="' + o.playAct + '">' + icon('play') + '</button>' +
       (o.starAct ? '<button class="ib big f fav' + (o.starred ? ' on' : '') + '" tabindex="-1" data-act="' + o.starAct + '">' + icon('heart') + '</button>' : '') +
@@ -375,8 +392,9 @@ var Views = (function () {
         var discs = {};
         songs.forEach(function (s) { discs[s.discNumber || 1] = 1; });
         var multi = Object.keys(discs).length > 1;
-        var meta = '<button class="meta-link f" tabindex="-1" data-act="open-artist" data-id="' + esc(a.artistId) + '">' + esc(a.artist) + '</button>' +
-          [a.year, a.genre, UI.plural(a.songCount || songs.length, 'track'), UI.longDur(a.duration)].filter(Boolean).map(function (x) { return '<span class="dot">•</span><span>' + esc(x) + '</span>'; }).join('') + UI.rateBtn('album', a);
+        // album name, then the artist on its own (bigger) row, then the info, then the stars on their own row (easier D-pad)
+        var sub = '<button class="meta-link f" tabindex="-1" data-act="open-artist" data-id="' + esc(a.artistId) + '">' + esc(a.artist) + '</button>';
+        var meta = [a.year, a.genre, UI.plural(a.songCount || songs.length, 'track'), UI.longDur(a.duration)].filter(Boolean).map(function (x, i) { return (i ? '<span class="dot">•</span>' : '') + '<span>' + esc(x) + '</span>'; }).join('');
         var body = '';
         if (multi) {
           Object.keys(discs).sort(function (x, y) { return x - y; }).forEach(function (d) {
@@ -385,7 +403,7 @@ var Views = (function () {
           });
         } else body = UI.trackTable(songs, { noAlbum: true, noCover: true, numbers: 'track', genre: true });
         setView('<div class="page detail">' + detailHeader({
-          kind: a.releaseTypes && a.releaseTypes[0] ? a.releaseTypes[0] : 'Album', title: a.name, cover: a.coverArt || a.id, meta: meta,
+          kind: a.releaseTypes && a.releaseTypes[0] ? a.releaseTypes[0] : 'Album', title: a.name, cover: a.coverArt || a.id, sub: sub, meta: meta, rate: UI.rateBtn('album', a),
           playAct: 'play-ctx', nextAct: 'next-ctx', lastAct: 'last-ctx', starAct: 'star-album', starred: !!a.starred
         }) + '<div class="detail-body">' + body + '</div><div id="more-by"></div></div>');
         API.artist(a.artistId).then(function (ar) {
@@ -481,12 +499,11 @@ var Views = (function () {
         opt('format', 'raw', 'Server default') + opt('format', 'mp3', 'MP3') + opt('format', 'opus', 'Opus') + opt('format', 'aac', 'AAC') + '</div></section>' +
         '<section class="set"><h3>Scrobbling</h3><div class="chips" data-group="set-s">' + opt('scrobble', true, 'On') + opt('scrobble', false, 'Off') + '</div></section>' +
         '<section class="set"><h3>Sidebar</h3>' +
-        '<div class="set-sub">Radio</div><div class="chips" data-group="set-rs">' + opt('showRadio', true, 'Show') + opt('showRadio', false, 'Hide') + '</div>' +
-        '<div class="set-sub">Folders</div><div class="chips" data-group="set-fo">' + opt('showFolders', true, 'Show') + opt('showFolders', false, 'Hide') + '</div>' +
-        '<div class="set-sub">Favorites</div><div class="chips" data-group="set-fv">' + opt('showFavorites', true, 'Show') + opt('showFavorites', false, 'Hide') + '</div>' +
-        '<div class="set-sub">Top rated</div><div class="chips" data-group="set-tr">' + opt('showTopRated', true, 'Show') + opt('showTopRated', false, 'Hide') + '</div>' +
-        '<div class="set-sub">Order</div><div class="nav-order">' + App.navItems().map(function (n, i, all) {
-          return '<div class="no-row" data-group="no-' + n[0] + '">' + icon(n[1]) + '<span>' + esc(n[2]) + '</span>' +
+        '<div class="set-sub">Entries and order</div><div class="nav-order">' + App.navAll().map(function (e, i, all) {
+          var n = e.item;
+          // tick box: show / hide (Home, Search, Albums, Artists, Tracks, Playlists are always shown: no box, just room for one)
+          var box = e.optional ? '<button class="chk f' + (e.shown ? ' on' : '') + '" tabindex="-1" data-act="nav-show" data-v="' + n[0] + '" title="' + (e.shown ? 'Hide' : 'Show') + '">' + (e.shown ? icon('check') : '') + '</button>' : '<span class="chk-none"></span>';
+          return '<div class="no-row' + (e.shown ? '' : ' off') + '" data-group="no-' + n[0] + '">' + box + icon(n[1]) + '<span>' + esc(n[2]) + '</span>' +
             '<button class="ib f" tabindex="-1" data-act="nav-move" data-v="' + n[0] + '" data-d="-1"' + (i === 0 ? ' disabled' : '') + '>' + icon('chevron-up') + '</button>' +
             '<button class="ib f" tabindex="-1" data-act="nav-move" data-v="' + n[0] + '" data-d="1"' + (i === all.length - 1 ? ' disabled' : '') + '>' + icon('chevron-down') + '</button></div>';
         }).join('') + '</div>' +
@@ -539,5 +556,6 @@ var Views = (function () {
   views.SORTS = SORTS;
   views.prefs = prefs;
   views.savePrefs = savePrefs;
+  views.impliedFor = impliedFor;
   return views;
 })();

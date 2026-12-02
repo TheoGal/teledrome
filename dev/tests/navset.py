@@ -17,7 +17,7 @@ async def main():
         print('playlists up x3:', await pg.evaluate(sb), '| focus', await pg.evaluate(cur))
         await pg.evaluate("Nav.focus(document.querySelector('[data-act=nav-move][data-v=search][data-d=\"-1\"]'))"); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(300)
         print('search to top:', await pg.evaluate(sb), '| focus', await pg.evaluate(cur))
-        await pg.evaluate("document.querySelector('[data-k=showRadio][data-v=false]').click()"); await pg.wait_for_timeout(400)
+        await pg.evaluate("document.querySelector('[data-act=nav-show][data-v=radio]').click()"); await pg.wait_for_timeout(400)
         print('no radio:', await pg.evaluate(sb), '| focus', await pg.evaluate(cur))
         await pg.screenshot(path='/tmp/teledrome-shots/navset.png')
         await pg.reload(); await pg.wait_for_timeout(1500); print('after relaunch:', await pg.evaluate(sb))
