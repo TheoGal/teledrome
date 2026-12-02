@@ -450,7 +450,7 @@ var Views = (function () {
       }).join('') + '</div>';
       setView('<div class="page settings">' + pageHead('Settings') +
         '<section class="set"><h3>Theme</h3>' + themes + '</section>' +
-        '<section class="set"><h3>Accounts</h3><div class="muted small">Teledrome opens with the account used last.</div><div class="acct-list">' +
+        '<section class="set"><h3>Accounts</h3><div class="muted small">Each account is a user on a Navidrome server, on the same server or different ones. Teledrome opens with the account used last.</div><div class="acct-list">' +
         API.accounts().map(function (a) {
           var cur = API.cfg && a.id === API.cfg.id;
           return '<div class="set-row acct' + (cur ? ' cur' : '') + '" data-group="acct-' + a.id + '"><div class="set-info"><div>' + esc(a.user) + '</div><div class="muted">' + esc(a.server) + '</div></div>' +

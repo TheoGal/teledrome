@@ -88,7 +88,7 @@ var UI = (function () {
       '</div>' +
       '<div class="hs-wrap"><div class="hs-arrow l" data-d="-1"></div>' +
       '<div class="hscroll" data-group="row-' + esc(opts.key || title) + '" data-restore>' + cards(kind, items) +
-      (opts.more ? '<button class="card more-tile f" tabindex="-1" data-act="' + opts.more + '"><div class="card-art more-art">' + icon('arrow-right') + '<span>View all</span></div></button>' : '') +
+      (opts.more ? '<button class="card more-tile f" tabindex="-1" data-act="' + opts.more + '"><div class="card-art more-art">' + icon('chevron-right') + '<span>View all</span></div></button>' : '') +
       '</div><div class="hs-arrow r" data-d="1"></div></div></section>';
   }
 

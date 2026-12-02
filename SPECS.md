@@ -187,6 +187,7 @@ Six built-ins, CSS variables, optional accent override (Blue, Violet, Pink, Oran
 17. Radio page for Navidrome internet radio stations (like Navidrome and Feishin), play only.
 18. New default sidebar order; sidebar order and Radio visibility configurable in Settings.
 19. Album Artists and Artists pages merged into one Artists page with a Role filter (default Album Artists).
+20t. Accounts note says accounts can be on the same or different servers; View all tile uses a chevron.
 20s. Folding sidebar: the logo turns into a chevron when focused / hovered and folds the sidebar to icons, with name tags.
 20r. Page strips 30px high, 500ms hover delay before they scroll (row strips: no delay).
 20q. Row strips narrowed to 50px; page strips (top / above the player bar) on Home, Albums, Artists, Tracks.
