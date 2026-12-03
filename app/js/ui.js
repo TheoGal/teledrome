@@ -137,7 +137,9 @@ var UI = (function () {
       (sub ? '<div class="t2">' + esc(sub) + '</div>' : '') + '</div></div>' +
       ITEM_COLS[kind].map(function (c) { var v = c[2](x); return '<div class="c-i">' + (v && v.html ? v.html : esc(v)) + '</div>'; }).join('') +
       (kind === 'folder' ? icon('chevron-right', 'fl-go') : '') +
-      '</div>' + (RATED[kind] ? '<div class="ir-x">' + rateBtn(kind, x, dl) + '</div>' : '') + '</div>';
+      // albums / artists in list view: stars and heart, like track rows
+      '</div>' + (RATED[kind] ? '<div class="ir-x">' + rateBtn(kind, x, dl) +
+      '<button class="ib f fav' + (x.starred ? ' on' : '') + '" tabindex="-1" data-act="star-item" data-kind="' + kind + '"' + dl + '>' + icon('heart') + '</button></div>' : '') + '</div>';
   }
   function itemTable(kind, items, id, opts) {
     var lid = register(items);
@@ -145,7 +147,7 @@ var UI = (function () {
     return '<div class="tt it" id="' + (id || '') + '" data-kind="' + kind + '" data-list="' + lid + '"' + (virt ? ' data-virtual' : '') + ' data-group="it-' + (id || lid) + '" data-restore>' +
       '<div class="tt-head"><div class="tt-hm" style="grid-template-columns:' + itemCols(kind) + '"><div class="c-n">#</div><div class="c-t">Name</div>' +
       ITEM_COLS[kind].map(function (c) { return '<div class="c-i">' + c[0] + '</div>'; }).join('') + (kind === 'folder' ? '<div></div>' : '') + '</div>' +
-      (RATED[kind] ? '<div class="ir-x">Rating</div>' : '') + '</div>' +
+      (RATED[kind] ? '<div class="ir-x"><span class="ir-h">Rating</span></div>' : '') + '</div>' +
       '<div class="tt-body">' + (virt ? '' : items.map(function (x, i) { return itemRow(kind, x, lid, i); }).join('')) + '</div></div>';
   }
   function genreCard(g, lid, i) {
