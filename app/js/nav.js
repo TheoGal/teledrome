@@ -204,7 +204,15 @@ var Nav = (function () {
     delete groupMemory[g.getAttribute('data-group')];
   }
 
-  function move(dir) {
+  // lists and grids: holding Up / Down stops at their end instead of running on into the next control
+  // (a single press still leaves them as usual); moving on into a list of the same kind (disc 1 to disc 2,
+  // one Home row to the next) is fine, into anything else (e.g. tracks to a row of covers) it stops
+  var LISTS = '.tt, .grid, .genre-grid, .hscroll';
+  function listKind(el) {
+    var l = el.closest(LISTS);
+    return !l ? null : l.classList.contains('tt') ? 'tt' : l.classList.contains('hscroll') ? 'row' : 'grid';
+  }
+  function move(dir, held) {
     var cur = document.activeElement;
     if (!cur || !cur.classList || !cur.classList.contains('f') || !layer().contains(cur)) {
       var list = candidates();
@@ -212,6 +220,7 @@ var Nav = (function () {
       return;
     }
     var next = best(cur, dir);
+    if (next && held && (dir === 'up' || dir === 'down') && listKind(cur) && listKind(cur) !== listKind(next)) return;
     if (next) focus(next);
     else if (cur.dataset.edge) document.dispatchEvent(new CustomEvent('nav-edge', { detail: { dir: dir, el: cur } }));
   }
@@ -248,8 +257,12 @@ var Nav = (function () {
   document.addEventListener('cursorStateChange', function (e) { setPointer(!!(e.detail && e.detail.visibility)); });
   try { var sys = window.webOSSystem || window.PalmSystem; if (sys && sys.cursor && sys.cursor.visibility) setPointer(true); } catch (e) {}
 
+  // a key counts as held when it repeats (e.repeat, or the same key again within 180 ms: some remotes don't set repeat)
+  var lastKey = 0, lastKeyAt = 0;
   function onKey(e) {
-    var k = e.keyCode, el = document.activeElement;
+    var k = e.keyCode, el = document.activeElement, now = Date.now();
+    var held = e.repeat || (k === lastKey && now - lastKeyAt < 180);
+    lastKey = k; lastKeyAt = now;
     // an arrow press that hides the pointer (or finds nothing focused) only brings focus back, it doesn't move it
     if (k === KEYS.LEFT || k === KEYS.RIGHT || k === KEYS.UP || k === KEYS.DOWN) {
       if (pointer) { setPointer(false); e.preventDefault(); return; }
@@ -278,8 +291,8 @@ var Nav = (function () {
     switch (k) {
       case KEYS.LEFT: move('left'); break;
       case KEYS.RIGHT: move('right'); break;
-      case KEYS.UP: move('up'); break;
-      case KEYS.DOWN: move('down'); break;
+      case KEYS.UP: move('up', held); break;
+      case KEYS.DOWN: move('down', held); break;
       case KEYS.ENTER:
         if (el && el.classList && el.classList.contains('f')) {
           if (isInput) { el.dispatchEvent(new CustomEvent('submit-input')); }
