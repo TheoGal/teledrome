@@ -391,10 +391,13 @@ var Views = (function () {
         var multi = Object.keys(discs).length > 1;
         // album name, then the artist on its own (bigger) row, then the info, then the stars on their own row (easier D-pad)
         var sub = '<button class="meta-link f" tabindex="-1" data-act="open-artist" data-id="' + esc(a.artistId) + '">' + esc(a.artist) + '</button>';
-        // year range when the tracks span several years (as Navidrome's own album header), from the track tags
+        // year range when the tracks span several years (as Navidrome's own album header), from the track tags;
+        // with an original year (remasters, reissues) that one comes first, then the release year(s): "1994 • Released 2011"
         var ys = songs.map(function (t) { return t.year; }).filter(Boolean), y0 = ys.length ? Math.min.apply(null, ys) : 0, y1 = ys.length ? Math.max.apply(null, ys) : 0;
         var yr = y0 && y1 > y0 ? y0 + ' - ' + y1 : (y1 || a.year);
-        var meta = [yr, a.genre, UI.plural(a.songCount || songs.length, 'track'), UI.longDur(a.duration)].filter(Boolean).map(function (x, i) { return (i ? '<span class="dot">•</span>' : '') + '<span>' + esc(x) + '</span>'; }).join('');
+        var orig = a.originalReleaseDate && a.originalReleaseDate.year;
+        var years = orig && y1 && (orig < y0 || orig > y1) ? [orig, 'Released ' + yr] : [yr];
+        var meta = years.concat([a.genre, UI.plural(a.songCount || songs.length, 'track'), UI.longDur(a.duration)]).filter(Boolean).map(function (x, i) { return (i ? '<span class="dot">•</span>' : '') + '<span>' + esc(x) + '</span>'; }).join('');
         var body = '';
         if (multi) {
           Object.keys(discs).sort(function (x, y) { return x - y; }).forEach(function (d) {

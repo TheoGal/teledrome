@@ -190,7 +190,8 @@ var API = (function () {
   function ndAlbum(a) {
     return {
       id: a.id, name: a.name, artist: a.albumArtist || a.artist, artistId: a.albumArtistId || a.artistId, coverArt: a.id,
-      year: a.maxYear || a.minYear || a.year, songCount: a.songCount, duration: Math.round(a.duration || 0),
+      // original year first, as Navidrome's Subsonic API does for albums (and its year sort)
+      year: a.maxOriginalYear || a.maxYear || a.minYear || a.year, songCount: a.songCount, duration: Math.round(a.duration || 0),
       genre: a.genre, starred: a.starred ? (a.starredAt || true) : undefined, userRating: a.rating || undefined,
       playCount: a.playCount, played: a.playDate
     };
