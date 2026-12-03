@@ -311,8 +311,11 @@ var UI = (function () {
   /* Track table, Feishin style */
   /* Columns (fixed per page, decided with Ted). With stars or hearts hidden (Settings), extra columns fill the room:
      A when either is hidden, A + B when both are. Pages pass opts.extra = [A, B, order] ('ba' = B drawn before A). */
-  function marks() {
+  // the folded sidebar frees about as much room as hiding both stars and hearts, so it counts as "both hidden"
+  // (not for Up next / Related: they're in the full-screen Now playing, where the sidebar doesn't matter: noFold)
+  function marks(noFold) {
     var b = document.body.classList, st = !b.contains('no-stars'), he = !b.contains('no-hearts');
+    if (!noFold && b.contains('side-mini')) return { a: true, b: true };
     return { a: !(st && he), b: !st && !he };
   }
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -327,7 +330,7 @@ var UI = (function () {
     last: ['Last played', '170px', function (x) { return shortDate(x.played); }]
   };
   function extraKeys(opts) {
-    var e = opts.extra || ['year', 'plays'], m = marks(), out = [];
+    var e = opts.extra || ['year', 'plays'], m = marks(opts.noFold), out = [];
     if (m.a && e[0]) out.push(e[0]);
     if (m.b && e[1]) { if (e[2] === 'ba') out.unshift(e[1]); else out.push(e[1]); }
     return out;
