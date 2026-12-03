@@ -219,7 +219,7 @@ h2 { font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
 .tt-txt { min-width: 0; }
 .t1 { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .t2 { color: var(--text-2); font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
-.c-a { color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 20px; }
+.c-a { color: var(--text-2); font-size: 20px; }
 .c-d { color: var(--text-2); font-variant-numeric: tabular-nums; text-align: right; }
 .tt-head .c-d .ic { font-size: 20px; vertical-align: middle; }
 .tr.playing .t1, .tr.playing .c-n { color: var(--primary); }
@@ -366,7 +366,9 @@ body.radio-on .np-ov { background: var(--bg); }
 .smart-badge { position: absolute; left: 10px; top: 10px; width: 40px; height: 40px; border-radius: 50%; background: rgba(0, 0, 0, .55); color: #fff; display: grid; place-items: center; }
 .smart-badge .ic { font-size: 22px; }
 
-.c-g { color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 20px; }
+.c-g { color: var(--text-2); font-size: 20px; }
+/* Album / Genre cells: up to two lines, then ... (the row is tall enough), like Feishin */
+.c-a, .c-g { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.25; overflow-wrap: anywhere; }
 .c-e { color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 20px; font-variant-numeric: tabular-nums; } /* Year / Plays / Last played */
 .tt-head .c-e { font-size: 17px; color: var(--text-3); }
 

@@ -8,7 +8,7 @@ for(let i=0;i<300;i++)artists.push({id:'ax'+i,name:'Test Artist '+String(i).padS
 const artistLog=[];
 let sid=0;
 for(let i=0;i<90;i++){const ar=artists[i%artists.length];ar.albumCount++;
- const al={id:'al'+i,name:['Selected Ambient Works','Music Has the Right','Untrue','Immunity','Sleep','Τα Παράθυρα','Promises','Migration','Spaces','Dive','Our Love','Awake','Hidden Paths','Late Night Tales'][i%14]+(i>=14?' Vol. '+(1+Math.floor(i/14)):''),artist:ar.name,artistId:ar.id,coverArt:'al-al'+i,year:1990+(i*7)%34,genre:genres[i%genres.length],songCount:0,duration:0,created:'2024-01-0'+(1+i%9),starred:i%7==0?'2024':undefined};
+ const al={id:'al'+i,name:['Selected Ambient Works','Music Has the Right','Untrue','Immunity','Sleep','Τα Παράθυρα','Promises','Migration','Spaces','Dive','Our Love','Awake','Hidden Paths','Late Night Tales and Other Very Long Album Names From The Archive'][i%14]+(i>=14?' Vol. '+(1+Math.floor(i/14)):''),artist:ar.name,artistId:ar.id,coverArt:'al-al'+i,year:1990+(i*7)%34,genre:genres[i%genres.length],songCount:0,duration:0,created:'2024-01-0'+(1+i%9),starred:i%7==0?'2024':undefined};
  const n=8+(i%7);
  for(let t=1;t<=n;t++){const s={id:'s'+(sid++),title:['Xtal','Roygbiv','Archangel','Open Eye Signal','Says','Το Πέλαγο','Kong','Singularity','Avril 14th','Windowlicker','Olson','Teardrop','Night Owl','Glue'][(t+i)%14]+(t>10?' (Reprise)':''),artist:ar.name,artistId:ar.id,album:al.name,albumId:al.id,coverArt:al.coverArt,track:t,discNumber:(i%11==0&&t>n/2)?2:1,year:i==3?al.year+(t%3):al.year,genre:al.genre,duration:120+((t*37+i*13)%300),suffix:['flac','mp3','opus','m4a','ogg'][t%5],bitRate:[980,320,160,256,192][t%5],samplingRate:44100,starred:(sid%23==0)?'2024':undefined};
   songs.push(s);al.songCount++;al.duration+=s.duration;}
