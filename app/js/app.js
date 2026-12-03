@@ -285,10 +285,27 @@ var App = (function () {
     if (UI.hasOverlay('np-ov')) { renderNP(); return; }
     // the page underneath is hidden while Now playing covers it (kept as is, so Back returns to the same spot), so the TV doesn't draw it
     document.body.classList.add('np-open');
-    var el = UI.openOverlay('<div class="np"></div>', 'np-ov', function () { lastLine = -1; document.body.classList.remove('np-open'); });
+    var el = UI.openOverlay('<div class="np-bgl"></div><div class="np"></div>', 'np-ov', function () { lastLine = -1; npBgId = null; document.body.classList.remove('np-open'); });
     renderNP(true);
     // from the queue button: land on the track playing now in Up next
     setTimeout(function () { var p = (tab === 'queue' && el.querySelector('#np-panel .tr.playing .tr-main')) || el.querySelector('.np-play'); if (p) Nav.focus(p); }, 0);
+  }
+  // Now playing's background: only redrawn when the cover changes (same album = untouched), and the new one replaces
+  // the old only once it's drawn, so a track change never flashes black
+  var npBgId = null;
+  function setNPBg(id) {
+    var layer = $('.np-bgl');
+    if (!layer || id === npBgId) return;
+    npBgId = id;
+    if (!id) { layer.innerHTML = ''; return; }
+    var im = new Image();
+    im.onload = function () {
+      if (npBgId !== id) return; // another track came meanwhile
+      var cv = document.createElement('canvas'); cv.className = 'np-bg';
+      layer.appendChild(cv); UI.drawBlur(cv, im);
+      while (layer.firstChild !== cv) layer.removeChild(layer.firstChild);
+    };
+    im.src = API.coverUrl(id, 32);
   }
   function renderNP(first) {
     var np = $('.np'); if (!np) return;
@@ -296,8 +313,9 @@ var App = (function () {
     var focusAct = document.activeElement && document.activeElement.getAttribute('data-act');
     if (s.radio) return renderRadioNP(np, s, first, focusAct);
     if (npTab === 'stations') npTab = 'queue';
+    setNPBg(s.coverArt || s.albumId);
     np.innerHTML =
-      UI.blurBg(s.coverArt || s.albumId, 'np-bg') + '<div class="np-shade"></div>' +
+      '<div class="np-shade"></div>' +
       '<div class="np-left" data-col><div class="np-back" data-group="np-back"><button class="ib back f" tabindex="-1" data-act="close-overlay" title="Back">' + icon('chevron-left') + '</button></div>' + UI.img(s.coverArt || s.albumId, 800, 'np-art') +
       '<div class="np-meta"><div class="np-title">' + esc(s.title) + '</div>' +
       '<div class="np-sub"><button class="meta-link f" tabindex="-1" data-act="np-artist">' + esc(s.artist || '') + '</button>' +
@@ -329,7 +347,8 @@ var App = (function () {
   // Now playing for an internet radio station: name, play / pause, and the other stations to switch to
   function renderRadioNP(np, s, first, focusAct) {
     // with a station image: blurred like a track; without: the theme's page background
-    np.innerHTML = (s.coverArt ? UI.blurBg(s.coverArt, 'np-bg') + '<div class="np-shade"></div>' : '') +
+    setNPBg(s.coverArt || null);
+    np.innerHTML = (s.coverArt ? '<div class="np-shade"></div>' : '') +
       '<div class="np-left" data-col><div class="np-back" data-group="np-back"><button class="ib back f" tabindex="-1" data-act="close-overlay" title="Back">' + icon('chevron-left') + '</button></div>' + UI.radioArt(s, 800, 'np-art') +
       '<div class="np-meta"><div class="np-title">' + esc(s.title) + '</div>' +
       '<div class="np-sub"><span>Internet radio</span>' + (s.homePageUrl ? '<span class="dot">•</span><span>' + esc(s.homePageUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) + '</span>' : '') + '</div></div>' +

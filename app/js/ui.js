@@ -44,10 +44,12 @@ var UI = (function () {
     return '<div class="ph ' + (cls || '') + '">' + icon('user', 'ph-ic') +
       (src ? '<img class="chk" loading="lazy" decoding="async" src="' + esc(src) + '" onload="UI.artPh(this)" onerror="this.remove()">' : '') + '</div>';
   }
-  /* Blurred cover background, cheap for the TV: a full-size CSS blur is redrawn on every change on top of it (it made
-     Now playing lag). Instead the cover is fetched small, blurred ONCE into a small canvas, and the canvas is stretched by CSS
-     like a plain image (smooth, since its source is already blurred). Drawing a server image into a canvas needs no CORS
-     (nothing is read back). The cover is drawn with a margin so the blur's faded edges fall outside. */
+  /* Blurred cover background, cheap for the TV: a CSS blur (or even a CSS colour filter) on a big background is redrawn
+     on every change on top of it (it made Now playing lag, worst when moving focus). Instead the cover is fetched small and
+     drawn ONCE into a small canvas with the blur and the colours baked in; CSS only stretches the canvas like a plain image
+     (smooth, since its source is already blurred). Drawing a server image into a canvas needs no CORS (nothing is read back).
+     The cover is drawn with a margin so the blur's faded edges fall outside. */
+  var BG_FX = { 'np-bg': 'saturate(1.6) brightness(.5)', 'hero-bg': 'saturate(1.4) brightness(.6)', 'dh-bg': 'saturate(1.5) var' };
   function blurBg(id, cls) {
     if (!id) return '';
     return '<canvas class="' + cls + '" width="64" height="64"></canvas><img class="bg-src" alt="" src="' + esc(API.coverUrl(id, 32)) + '" onload="UI.paintBg(this)" onerror="this.remove()">';
@@ -55,11 +57,16 @@ var UI = (function () {
   function paintBg(im) {
     var cv = im.previousElementSibling;
     im.remove();
-    if (!cv || cv.tagName !== 'CANVAS') return;
+    if (cv && cv.tagName === 'CANVAS') drawBlur(cv, im);
+  }
+  function drawBlur(cv, im) {
     var w = cv.clientWidth || 1, h = cv.clientHeight || 1, W = 64, H = Math.max(8, Math.round(W * h / w));
     cv.width = W; cv.height = H;
+    var fx = BG_FX[cv.classList[0]] || '';
+    // the headers' brightness / opacity depends on the theme (--head-blur)
+    if (fx.slice(-3) === 'var') fx = fx.slice(0, -3) + getComputedStyle(document.documentElement).getPropertyValue('--head-blur');
     var x = cv.getContext('2d'), m = 6, s = Math.max((W + 2 * m) / im.naturalWidth, (H + 2 * m) / im.naturalHeight);
-    x.filter = 'blur(3px)';
+    x.filter = 'blur(3px) ' + fx;
     x.drawImage(im, (W - im.naturalWidth * s) / 2, (H - im.naturalHeight * s) / 2, im.naturalWidth * s, im.naturalHeight * s);
   }
   function artPh(im) {
@@ -503,7 +510,7 @@ var UI = (function () {
       });
     },
     gridCols: function (el) { return el._m ? el._m.cols : 1; },
-    esc: esc, dur: dur, isVirtual: function (el) { return el && el.hasAttribute && el.hasAttribute('data-virtual'); }, stars: stars, rateBtn: rateBtn, blurBg: blurBg, paintBg: paintBg, longDur: longDur, plural: plural, img: img, artistImg: artistImg, artPh: artPh, radioArt: radioArt,
+    esc: esc, dur: dur, isVirtual: function (el) { return el && el.hasAttribute && el.hasAttribute('data-virtual'); }, stars: stars, rateBtn: rateBtn, blurBg: blurBg, paintBg: paintBg, drawBlur: drawBlur, longDur: longDur, plural: plural, img: img, artistImg: artistImg, artPh: artPh, radioArt: radioArt,
     register: register, list: list, pruneLists: pruneLists,
     row: row, grid: grid, collection: collection, appendCollection: appendCollection, trackTable: trackTable, appendRows: appendRows, appendCards: appendCards,
     markPlaying: markPlaying, loading: loading, empty: empty, toast: toast,
