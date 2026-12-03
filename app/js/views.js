@@ -38,7 +38,6 @@ var Views = (function () {
   };
   SORTS['genre-albums'] = SORTS.albums;
   SORTS['genre-tracks'] = SORTS.tracks;
-  // Favorites tabs: the normal lists with "favorites only" fixed on; default sort = most recently favorited
   // Favorites / Top rated tabs: the page's own sort first (the default), then the usual order
   function first(list, keys) { return list.filter(function (x) { return keys.indexOf(x[0]) >= 0; }).concat(list.filter(function (x) { return keys.indexOf(x[0]) < 0; })); }
   var FAV_KEYS = ['starred_at', 'favorited', 'starredAt'];
@@ -289,8 +288,7 @@ var Views = (function () {
       var tabs = '<div class="tabs-row" data-group="genre-tabs" data-restore>' +
         '<button class="tab f' + (tab === 'albums' ? ' on' : '') + '" tabindex="-1" data-act="genre-tab" data-v="albums">Albums</button>' +
         '<button class="tab f' + (tab === 'tracks' ? ' on' : '') + '" tabindex="-1" data-act="genre-tab" data-v="tracks">Tracks</button></div>';
-      var play = '<button class="pill f primary" tabindex="-1" data-act="genre-play">' + icon('play') + 'Play</button>' +
-        '';
+      var play = '<button class="pill f primary" tabindex="-1" data-act="genre-play">' + icon('play') + 'Play</button>';
       setView('<div class="page">' + pageHead(p.name, '', headActions(controls(page, pr) + play), true) + tabs +
         '<div id="' + (tab === 'albums' ? 'albums-grid-wrap' : 'tracks-wrap') + '">' + UI.loading() + '</div></div>');
       return genreId(p.name).then(function (gid) {
@@ -308,8 +306,7 @@ var Views = (function () {
       return (p.id ? API.musicDirectory(p.id) : API.musicFolders()).then(function (r) {
         if (!ctx.alive()) return;
         App.ctxFolder = p.id ? { id: p.id, name: p.name } : null;
-        var acts = p.id ? headActions('<button class="pill f primary" tabindex="-1" data-act="folder-play">' + icon('play') + 'Play</button>' +
-          '') : '';
+        var acts = p.id ? headActions('<button class="pill f primary" tabindex="-1" data-act="folder-play">' + icon('play') + 'Play</button>') : '';
         var html = '';
         if (r.dirs.length) html += UI.collection('folder', r.dirs, 'folders', 'list');
         if (r.songs.length) html += '<section class="sec"><h2>Tracks</h2>' + UI.trackTable(r.songs) + '</section>';
@@ -334,8 +331,7 @@ var Views = (function () {
       var saved; try { saved = localStorage.getItem('teledrome.favtab'); } catch (e) {}
       var tab = p.tab || saved || 'albums'; if (['albums', 'artists', 'tracks'].indexOf(tab) < 0) tab = 'albums';
       var page = 'fav-' + tab, pr = prefs(page, p), fixed = { starred: 'true' };
-      var play = '<button class="pill f primary" tabindex="-1" data-act="play-favs">' + icon('play') + 'Play tracks</button>' +
-        '';
+      var play = '<button class="pill f primary" tabindex="-1" data-act="play-favs">' + icon('play') + 'Play tracks</button>';
       var tabs = '<div class="tabs-row" data-group="fav-tabs" data-restore>' + [['albums', 'Albums'], ['artists', 'Artists'], ['tracks', 'Tracks']].map(function (t) {
         return '<button class="tab f' + (tab === t[0] ? ' on' : '') + '" tabindex="-1" data-act="fav-tab" data-v="' + t[0] + '">' + t[1] + '</button>';
       }).join('') + '</div>';
@@ -365,6 +361,7 @@ var Views = (function () {
         '<div id="results"></div></div>');
       var input = $('#q'), timer;
       function run() {
+        if (!ctx.alive()) return; // left the page before the delayed search ran
         var q = input.value.trim();
         App.replaceParams({ q: q });
         if (!q) { $('#results').innerHTML = ''; return; }
@@ -374,7 +371,7 @@ var Views = (function () {
           var html = UI.row('Artists', 'artist', r.artists, { key: 's-artists' }) + UI.row('Albums', 'album', r.albums, { key: 's-albums' });
           if (r.songs.length) html += '<section class="sec"><h2>Tracks</h2>' + UI.trackTable(r.songs) + '</section>';
           $('#results').innerHTML = html || UI.empty('No results for "' + q + '"');
-        }).catch(function (e) { $('#results').innerHTML = UI.empty(e.message); });
+        }).catch(function (e) { if (ctx.alive()) $('#results').innerHTML = UI.empty(e.message); });
       }
       input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 450); });
       input.addEventListener('submit-input', function () { clearTimeout(timer); run(); input.blur(); var f = $('#results .f'); if (f) Nav.focus(f); });

@@ -23,7 +23,7 @@ async def main():
         await pg.screenshot(path='/tmp/teledrome-shots/radiobg.png')
         await pg.evaluate("document.dispatchEvent(new KeyboardEvent('keydown',{keyCode:461,bubbles:true}))"); await pg.wait_for_timeout(500)
         await pg.evaluate("document.querySelector('.nav-item[data-v=settings]').click()"); await pg.wait_for_timeout(1000)
-        await pg.evaluate("document.querySelector('[data-k=showFolders][data-v=false]').click()"); await pg.wait_for_timeout(800)
+        await pg.evaluate("document.querySelector('[data-act=nav-show][data-v=folders]').click()"); await pg.wait_for_timeout(800)
         print('sidebar w/o folders:', await pg.evaluate("[...document.querySelectorAll('.nav-item')].map(n=>n.textContent.trim()).join(', ')"))
         print('accent White:', await pg.evaluate("[...document.querySelectorAll('[data-k=accent]')].filter(e=>e.textContent.includes('White')).map(e=>e.dataset.v).join()"))
         print(errs or 'no errors'); await b.close()

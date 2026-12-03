@@ -111,7 +111,7 @@ var Player = (function () {
     if (!queue.length) { playList(songs, 0); return; }
     var at = next ? index + 1 : queue.length;
     Array.prototype.splice.apply(queue, [at, 0].concat(songs));
-    if (original) original = next ? original.concat(songs) : original.concat(songs);
+    if (original) original = original.concat(songs);
     emit('queue'); persist();
   }
 

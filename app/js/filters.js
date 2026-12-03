@@ -242,7 +242,6 @@ var Filters = (function () {
       return Promise.resolve(d.opts.map(function (o) { return { label: o[1], value: o[0], icon: o[0] === cur ? 'check' : '' }; }));
     }, { done: set });
   }
-  function closePickers() { while (UI.hasOverlay('pick-ov')) UI.closeOverlay(); }
   function pickYear(set) {
     var now = new Date().getFullYear(), decades = [];
     for (var d = Math.floor(now / 10) * 10; d >= 1950; d -= 10) decades.push(d);

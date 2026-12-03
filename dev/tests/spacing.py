@@ -26,7 +26,7 @@ async def main():
         await pg.evaluate("document.querySelectorAll('.ir-main')[1].focus()"); await pg.wait_for_timeout(300)
         print('album list', await pg.evaluate("""(()=>{const r=document.querySelectorAll('.ir')[1];const c=r.querySelectorAll('.c-i');const d=c[c.length-1].getBoundingClientRect(), st=r.querySelector('.rate .st').getBoundingClientRect();return 'duration->stars '+Math.round(st.left-d.right)+'px'})()"""))
         await pg.screenshot(path='/tmp/teledrome-shots/h3-list.png')
-        await pg.evaluate("API.randomSongs(5).then(s=>Player.playList(s,0))"); await pg.wait_for_timeout(600)
+        await pg.evaluate("API.ndSongs('title','ASC',0,5,{}).then(r=>Player.playList(r.songs,0))"); await pg.wait_for_timeout(600)
         await pg.evaluate("document.querySelector('[data-act=open-np]').click()"); await pg.wait_for_timeout(800)
         await pg.evaluate("document.querySelector('.tab[data-v=related]').click()"); await pg.wait_for_timeout(1000)
         await pg.screenshot(path='/tmp/teledrome-shots/h4-np-related.png')

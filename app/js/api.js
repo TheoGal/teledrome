@@ -81,13 +81,15 @@ var API = (function () {
   /* Short-lived memory cache, so going back to a page doesn't fetch it all again (Feishin does the same).
      Random lists are never cached; favorites changes clear it. */
   var CACHE_MS = 5 * 60 * 1000, memo = {};
-  var CACHEABLE = { getIndexes: 1, getMusicDirectory: 1, getAlbumList2: 1, getAlbum: 1, getArtists: 1, getArtist: 1, getArtistInfo2: 1, getTopSongs: 1, getPlaylists: 1, getPlaylist: 1, getGenres: 1, search3: 1, getStarred2: 1, getInternetRadioStations: 1, getMusicFolders: 1, getLyricsBySongId: 1 };
+  var CACHEABLE = { getIndexes: 1, getMusicDirectory: 1, getAlbumList2: 1, getAlbum: 1, getArtist: 1, getArtistInfo2: 1, getTopSongs: 1, getPlaylists: 1, getPlaylist: 1, search3: 1, getStarred2: 1, getInternetRadioStations: 1, getMusicFolders: 1, getLyricsBySongId: 1 };
   function cached(key, ok, fn) {
     if (!ok) return fn();
     var hit = memo[key];
     if (hit && Date.now() - hit.t < CACHE_MS) return hit.p;
-    var pr = fn();
-    memo[key] = { t: Date.now(), p: pr };
+    var pr = fn(), now = Date.now();
+    // expired entries are dropped as new ones come in (they would only be fetched again), so the cache doesn't keep growing
+    Object.keys(memo).forEach(function (k) { if (now - memo[k].t >= CACHE_MS) delete memo[k]; });
+    memo[key] = { t: now, p: pr };
     pr.catch(function () { if (memo[key] && memo[key].p === pr) delete memo[key]; });
     return pr;
   }
@@ -224,8 +226,6 @@ var API = (function () {
       return call('getMusicFolders').then(function (r) { return arr(r.musicFolders && r.musicFolders.musicFolder).map(function (f) { return { id: String(f.id), name: f.name }; }); });
     },
     get cfg() { return cfg; },
-    clearCache: clearCache,
-    get native() { return nd.ok; },
     ndLogin: ndLogin,
     // Tracks with server-side sorting and a total count (Navidrome only)
     ndSongs: function (sort, order, start, end, filters) {
@@ -284,9 +284,6 @@ var API = (function () {
       clearCache();
       return call('setRating', { id: id, rating: rating || 0 });
     },
-    ndCount: function (resource) {
-      return ndGet(resource, { _start: 0, _end: 1 }).then(function (r) { return r.total; });
-    },
     // playlist ids that are smart playlists (they carry rules)
     ndSmartPlaylists: function () {
       return ndGet('playlist', { _start: 0, _end: 1000 }).then(function (r) {
@@ -295,7 +292,6 @@ var API = (function () {
         return ids;
       });
     },
-    ping: function (c) { return call('ping', {}, c); },
     coverUrl: function (id, size) {
       if (!id || !cfg) return '';
       return url('getCoverArt', { id: id, size: size || 300 });
@@ -320,13 +316,6 @@ var API = (function () {
       return call('getInternetRadioStations').then(function (r) { return arr(r.internetRadioStations && r.internetRadioStations.internetRadioStation); });
     },
     album: function (id) { return call('getAlbum', { id: id }).then(function (r) { return r.album; }); },
-    artists: function () {
-      return call('getArtists').then(function (r) {
-        var out = [];
-        arr(r.artists && r.artists.index).forEach(function (ix) { arr(ix.artist).forEach(function (a) { out.push(a); }); });
-        return out;
-      });
-    },
     artist: function (id) { return call('getArtist', { id: id }).then(function (r) { return r.artist; }); },
     artistInfo: function (id) {
       return call('getArtistInfo2', { id: id }).then(function (r) { return r.artistInfo2 || {}; }).catch(function () { return {}; });
@@ -339,13 +328,6 @@ var API = (function () {
     },
     playlists: function () { return call('getPlaylists').then(function (r) { return arr(r.playlists && r.playlists.playlist); }); },
     playlist: function (id) { return call('getPlaylist', { id: id }).then(function (r) { return r.playlist; }); },
-    genres: function () {
-      return call('getGenres').then(function (r) {
-        return arr(r.genres && r.genres.genre).map(function (g) {
-          return { name: g.value, songCount: g.songCount, albumCount: g.albumCount };
-        });
-      });
-    },
     search: function (q, counts) {
       counts = counts || {};
       return perLib(function (extra) {
@@ -371,12 +353,6 @@ var API = (function () {
       clearCache(); // favorites show up in many lists
       return call(on ? 'star' : 'unstar', p);
     },
-    randomSongs: function (size, extra) {
-      var L = libs(), p = Object.assign({ size: size || 50 }, extra || {});
-      if (L && L.length > 1 && !(extra && extra.genre)) return API.ndSongs('random', 'ASC', 0, size || 50, {}).then(function (r) { return r.songs; });
-      if (L) p.musicFolderId = L[0];
-      return call('getRandomSongs', p).then(function (r) { return arr(r.randomSongs && r.randomSongs.song); });
-    },
     scrobble: function (id, submission) {
       return call('scrobble', { id: id, submission: submission ? 'true' : 'false', time: Date.now() }).catch(function () {});
     },
@@ -388,9 +364,6 @@ var API = (function () {
         var best = list.filter(function (l) { return l.synced; })[0] || list[0];
         return { synced: !!best.synced, lines: arr(best.line).map(function (l) { return { t: l.start, v: l.value }; }) };
       }).catch(function () { return null; });
-    },
-    savePlayQueue: function (ids, current, pos) {
-      return call('savePlayQueue', { id: ids, current: current, position: Math.floor(pos || 0) }).catch(function () {});
     }
   };
 })();

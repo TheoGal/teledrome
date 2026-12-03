@@ -5,7 +5,6 @@ var App = (function () {
   var settings = Object.assign({}, defaults);
   try {
     var saved = JSON.parse(localStorage.getItem('teledrome.settings') || '{}');
-    if (saved.theme && !THEMES.some(function (t) { return t.id === saved.theme; })) delete saved.theme; // unknown theme -> Default
     Object.assign(settings, saved);
   } catch (e) {}
   function saveSettings() { try { localStorage.setItem('teledrome.settings', JSON.stringify(settings)); } catch (e) {} }
@@ -69,6 +68,7 @@ var App = (function () {
         else { var f = $('#view .autofocus') || $('#view .f'); if (f) Nav.focus(f, { noScroll: f.classList.contains('autofocus') }); }
       }
       UI.markPlaying();
+      UI.pruneLists();
     }).catch(function (e) {
       if (!ctx.alive()) return;
       $('#view').innerHTML = '<div class="page"><div class="error-box">' + icon('x') + '<div><b>Could not load this page</b><div class="muted">' + esc(e.message) + '</div></div>' +
@@ -167,7 +167,7 @@ var App = (function () {
     ids.forEach(function (id, i) { if (saved.indexOf(id) < 0) saved.splice(Math.min(i, saved.length), 0, id); });
     return saved;
   }
-  // sidebar entries that can be hidden (tick boxes in Settings > Sidebar); the others are always shown
+  // sidebar entries that can be hidden (eyes in Settings > Sidebar); the others are always shown
   var NAV_OPTIONAL = { favorites: 'showFavorites', toprated: 'showTopRated', genres: 'showGenres', folders: 'showFolders', radio: 'showRadio' };
   function navHidden(id) { var k = NAV_OPTIONAL[id]; return !!k && !settings[k]; }
   function navItems() {
@@ -499,7 +499,7 @@ var App = (function () {
     API.similarSongs(s.id, 50).then(function (list) {
       list = list.filter(function (x) { return x.id !== s.id; });
       if (!list.length) { UI.toast('No similar tracks found'); return; } // leave the queue alone
-      Player.playList([s].concat(list.filter(function (x) { return x.id !== s.id; })), 0);
+      Player.playList([s].concat(list), 0);
       UI.toast('Radio started from ' + s.title);
     });
   }
@@ -528,7 +528,7 @@ var App = (function () {
       // the same item can be on screen more than once (track table, Now playing, queue copies)
       Player.queue.forEach(function (q) { if (q.id === obj.id) q.userRating = obj.userRating; });
       if (Player.current && Player.current.id === obj.id) Player.current.userRating = obj.userRating;
-      Array.prototype.forEach.call(document.querySelectorAll('.rate[data-rid="' + obj.id + '"], .rate-ro[data-rid="' + obj.id + '"]'), function (b) {
+      Array.prototype.forEach.call(document.querySelectorAll('.rate[data-rid="' + obj.id + '"]'), function (b) {
         Array.prototype.forEach.call(b.querySelectorAll('.st'), function (st, k) { st.classList.toggle('on', k < (value || 0)); });
       });
       UI.toast(value ? 'Rated ' + value + (value === 1 ? ' star' : ' stars') : 'Rating removed');
@@ -618,7 +618,7 @@ var App = (function () {
       var v = el.getAttribute('data-v');
       relist({ tab: v, sort: undefined, dir: undefined, view: undefined, filters: undefined }, 'genre-tab', '#view .tab[data-v="' + v + '"]');
     },
-    'genre-play': function () { genreSongs(false); },
+    'genre-play': function () { genreSongs(); },
     'filter-open': function (el) { Filters.open(el.getAttribute('data-page')); },
     'fl-row': function (el) { Filters.rowAction(el); },
     'fl-done': function () { UI.closeOverlay(); },
@@ -636,8 +636,6 @@ var App = (function () {
     'go-back': function () { back(); },
     'play-radio': function (el) { var st = item(el); if (st) Player.playRadio(st); },
     'card-play': function (el) {
-      var card = el.closest('.card');
-      if (card && card.getAttribute('data-play') === 'song') { Player.playNow(item(card)); return; } // a single track: only that track
       cardSongs(el, function (s) { Player.playList(s, 0); });
     },
     'card-next': function (el) { cardSongs(el, function (s) { Player.playNext(s); }); },
@@ -672,7 +670,6 @@ var App = (function () {
     'next-artist': function () { withSongs('artist', App.ctxItem, function (s) { Player.playNext(s); }); },
     'last-artist': function () { withSongs('artist', App.ctxItem, function (s) { Player.addToQueue(s); }); },
     'play-artist': function () { withSongs('artist', App.ctxItem, function (s) { Player.playList(s, 0); }); },
-    'genre-radio': function (el) { API.randomSongs(200, { genre: el.getAttribute('data-v') }).then(function (s) { if (s.length) Player.playList(s, 0); }); },
     'top-tab': function (el) {
       var v = el.getAttribute('data-v');
       try { localStorage.setItem('teledrome.toptab', v); } catch (e) {}
@@ -740,19 +737,18 @@ var App = (function () {
       settings[k] = k === 'maxBitRate' ? +v : /^(scrobble|show[A-Z])/.test(k) ? v === 'true' : v;
       saveSettings();
       if (k === 'showStars' || k === 'showHearts') { applyMarks(); relist({}, 'set', '#view [data-k="' + k + '"][data-v="' + v + '"]', true); return; }
-      if (k === 'showRadio' || k === 'showFolders' || k === 'showTopRated' || k === 'showFavorites') { buildSidebar(); relist({}, 'set', '#view [data-k="' + k + '"][data-v="' + v + '"]', true); return; }
       Array.prototype.forEach.call(el.parentNode.children, function (c) { c.classList.toggle('on', c === el); });
       if (k === 'accent' || k === 'theme') applyAccent();
       if (k === 'maxBitRate' || k === 'format') Player.reloadSource();
     },
-    // Settings > Sidebar: move an entry up / down among the visible ones
-    // tick box next to a sidebar entry in Settings: show / hide it (hidden entries stay in the order list)
+    // eye next to a sidebar entry in Settings: show / hide it (hidden entries stay in the order list)
     'nav-show': function (el) {
       var id = el.getAttribute('data-v'), k = NAV_OPTIONAL[id]; if (!k) return;
       settings[k] = !settings[k]; saveSettings(); buildSidebar();
       relist({}, 'nav-show', '#view [data-act="nav-show"][data-v="' + id + '"]', true);
       setTimeout(function () { Nav.scrollTo(document.activeElement); }, 50);
     },
+    // Settings > Sidebar: move an entry up / down
     'nav-move': function (el) {
       var id = el.getAttribute('data-v'), d = +el.getAttribute('data-d'), order = navOrder();
       var i = order.indexOf(id), other = order[i + d];
@@ -861,8 +857,8 @@ var App = (function () {
       case K.DOWN:
         // at the last loaded row of a list that is still loading: wait for the next page instead of leaving the list
         var mb = el && el.closest && el.closest('[data-more]');
-        var lastRow = mb && mb.classList.contains('grid') ? UI.gridCols(mb) : 1;
-        if (mb && UI.isVirtual(mb) && mb._hasMore && mb._hasMore() && +el.getAttribute('data-i') >= UI.list(mb.getAttribute('data-list')).length - lastRow) {
+        var lastN = mb && mb.classList.contains('grid') ? UI.gridCols(mb) : 1;
+        if (mb && UI.isVirtual(mb) && mb._hasMore && mb._hasMore() && +el.getAttribute('data-i') >= UI.list(mb.getAttribute('data-list')).length - lastN) {
           mb._loadMore();
           return true;
         }
@@ -947,12 +943,10 @@ var App = (function () {
       errEl.textContent = 'Connecting...';
       API.ndLogin(cfg).then(function (res) {
         if (!res.ok) { errEl.textContent = LOGIN_ERRORS[res.reason]; return; }
-        return API.ping(cfg).then(function () {
-          API.save(cfg); // becomes the account used from now on, also at the next launch
-          if (loginAdding) { location.reload(); return; }
-          UI.closeOverlay(el);
-          start();
-        });
+        API.save(cfg); // becomes the account used from now on, also at the next launch
+        if (loginAdding) { location.reload(); return; }
+        UI.closeOverlay(el);
+        start();
       }).catch(function (e) {
         errEl.textContent = 'Could not connect: ' + e.message;
       });
@@ -991,10 +985,10 @@ var App = (function () {
   }
 
   return {
-    version: VERSION, settings: settings, boot: boot, navItems: navItems, navAll: function () { return navOrder().map(function (id) { return { item: NAV.filter(function (n) { return n[0] === id; })[0], optional: !!NAV_OPTIONAL[id], shown: !navHidden(id) }; }); }, startHero: startHero,
+    version: VERSION, settings: settings, boot: boot, navAll: function () { return navOrder().map(function (id) { return { item: NAV.filter(function (n) { return n[0] === id; })[0], optional: !!NAV_OPTIONAL[id], shown: !navHidden(id) }; }); }, startHero: startHero,
     relist: relist,
     replaceParams: function (p) { var t = stack[stack.length - 1]; if (t) Object.assign(t.params, p); },
-    ctxSongs: null, ctxItem: null, favSongs: null, ctxBio: null, ctxGenre: null, ctxFolder: null
+    ctxSongs: null, ctxItem: null, ctxBio: null, ctxGenre: null, ctxFolder: null
   };
 })();
 

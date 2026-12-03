@@ -173,8 +173,8 @@ var Nav = (function () {
     var bestEl = (col && (dir === 'up' || dir === 'down')) ? pick(cur, pool.filter(function (el) { return col.contains(el); }), dir) : null;
     if (!bestEl) bestEl = pick(cur, pool, dir);
     if (!bestEl && reg) {
-      var target = REGION_MOVES[reg] && REGION_MOVES[reg][dir];
-      return target ? enterRegion(target, cur, dir, list) : null;
+      var to = REGION_MOVES[reg] && REGION_MOVES[reg][dir];
+      return to ? enterRegion(to, cur, dir, list) : null;
     }
     if (!bestEl) return null;
     // entering another group: restore its remembered element
@@ -286,10 +286,7 @@ var Nav = (function () {
           else el.click();
         } else focus(candidates()[0]);
         break;
-      case KEYS.BACK: case KEYS.ESC:
-        if (backHandler) backHandler();
-        break;
-      case KEYS.BACKSPACE:
+      case KEYS.BACK: case KEYS.ESC: case KEYS.BACKSPACE:
         if (backHandler) backHandler();
         break;
       default: return;
@@ -327,10 +324,6 @@ var Nav = (function () {
     setBack: function (fn) { backHandler = fn; },
     setKeyHandler: function (fn) { keyHandler = fn; },
     remember: remember,
-    forget: function (name) { delete groupMemory[name]; },
-    forgetRegion: function (name) { delete regionMem[name]; },
-    memory: function (name) { return groupMemory[name]; },
-    scrollTo: scrollTo,
-    get pointer() { return pointer; }
+    scrollTo: scrollTo
   };
 })();

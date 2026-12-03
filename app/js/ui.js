@@ -21,7 +21,13 @@ var UI = (function () {
 
   function register(items) { var id = 'l' + (++listSeq); lists[id] = items; return id; }
   function list(id) { return lists[id] || []; }
-  function resetLists() { lists = {}; }
+  // after a page change: forget the lists no longer on screen (every row / card finds its item through its list,
+  // so a list nothing on screen points to is never read again); otherwise every list ever drawn stays in memory
+  function pruneLists() {
+    var keep = {};
+    Array.prototype.forEach.call(document.querySelectorAll('[data-list]'), function (el) { keep[el.getAttribute('data-list')] = 1; });
+    Object.keys(lists).forEach(function (id) { if (!keep[id]) { delete lists[id]; delete tableOpts[id]; } });
+  }
 
   function img(id, size, cls) {
     var src = id ? API.coverUrl(id, size) : '';
@@ -73,13 +79,6 @@ var UI = (function () {
       '<div class="card-title">' + esc(p.name) + '</div>' +
       '<div class="card-sub">' + (p.smart ? 'Smart playlist • ' : '') + plural(p.songCount || 0, 'track') + (p.owner && !p.smart ? ' • ' + esc(p.owner) : '') + '</div></div>';
   }
-  // a single track as a card (Home: Top rated tracks): its album cover, then title and artist; selecting it plays only that track
-  function songCard(s, lid, i) {
-    return '<div class="card f" tabindex="-1" data-act="play-track" data-play="song" data-list="' + lid + '" data-i="' + i + '">' +
-      '<div class="card-art">' + img(s.coverArt || s.albumId, 300) + CARD_ACTS + '</div>' +
-      '<div class="card-title">' + esc(s.title) + '</div>' +
-      '<div class="card-sub">' + esc(s.artist || '') + '</div></div>';
-  }
   function cards(kind, items) {
     var lid = register(items);
     var fn = cardFn(kind);
@@ -99,7 +98,7 @@ var UI = (function () {
       '</div><div class="hs-arrow r" data-d="1"></div></div></section>';
   }
 
-  function cardFn(kind) { return kind === 'artist' ? artistCard : kind === 'playlist' ? playlistCard : kind === 'song' ? songCard : albumCard; }
+  function cardFn(kind) { return kind === 'artist' ? artistCard : kind === 'playlist' ? playlistCard : albumCard; }
   function grid(kind, items, gid, opts) {
     var virt = opts && opts.virtual || items.length > VIRTUAL_MIN;
     if (!virt) return '<div class="grid" id="' + (gid || '') + '" data-group="grid-' + (gid || 'x') + '">' + cards(kind, items) + '</div>';
@@ -109,7 +108,7 @@ var UI = (function () {
     return '<div class="grid" id="' + (gid || '') + '" data-virtual data-kind="' + kind + '" data-list="' + lid + '" data-group="grid-' + (gid || 'x') + '">' + first + '</div>';
   }
 
-  /* List view for albums, artists, playlists and genres (columns to be decided later) */
+  /* List view for albums, artists, playlists, genres, folders and radio */
   var ITEM_COLS = {
     album: [['Year', '120px', function (a) { return a.year || ''; }], ['Tracks', '120px', function (a) { return a.songCount != null ? a.songCount : ''; }]],
     artist: [['Albums', '120px', function (a) { return a.albumCount != null ? a.albumCount : ''; }], ['Tracks', '120px', function (a) { return a.songCount != null ? a.songCount : ''; }]],
@@ -172,8 +171,8 @@ var UI = (function () {
   function collection(kind, items, id, view, opts) {
     if (view === 'list') return itemTable(kind, items, id, opts);
     if (kind !== 'genre') return grid(kind, items, id, opts);
-    if (kind === 'genre') { var lid = register(items); return '<div class="genre-grid" id="' + (id || '') + '" data-group="grid-' + id + '">' + items.map(function (g, i) { return genreCard(g, lid, i); }).join('') + '</div>'; }
-    return grid(kind, items, id);
+    var lid = register(items);
+    return '<div class="genre-grid" id="' + (id || '') + '" data-group="grid-' + id + '">' + items.map(function (g, i) { return genreCard(g, lid, i); }).join('') + '</div>';
   }
   function appendCollection(el, kind, items) {
     if (!el.classList.contains('it')) return appendCards(el, kind, items);
@@ -306,7 +305,6 @@ var UI = (function () {
   function rateBtn(kind, obj, attrs) {
     return '<button class="rate f" tabindex="-1" data-act="rate-open" data-kind="' + kind + '" data-rid="' + esc(obj.id) + '"' + (attrs || '') + '>' + stars(obj.userRating) + '</button>';
   }
-  function starsStatic(r) { return '<span class="stars static">' + [1, 2, 3, 4, 5].map(function (n) { return '<i class="st' + (n <= (r || 0) ? ' on' : '') + '"></i>'; }).join('') + '</span>'; }
 
   /* Track table, Feishin style */
   /* Columns (fixed per page, decided with Ted). With stars or hearts hidden (Settings), extra columns fill the room:
@@ -399,7 +397,7 @@ var UI = (function () {
     var lid = first ? first.getAttribute('data-list') : register([]);
     var arr = lists[lid]; var start = arr.length;
     items.forEach(function (x) { arr.push(x); });
-    var fn = kind === 'artist' ? artistCard : kind === 'playlist' ? playlistCard : albumCard;
+    var fn = cardFn(kind);
     gridEl.insertAdjacentHTML('beforeend', items.map(function (x, k) { return fn(x, lid, start + k); }).join(''));
   }
 
@@ -487,9 +485,9 @@ var UI = (function () {
       });
     },
     gridCols: function (el) { return el._m ? el._m.cols : 1; },
-    esc: esc, dur: dur, isVirtual: function (el) { return el && el.hasAttribute && el.hasAttribute('data-virtual'); }, stars: stars, rateBtn: rateBtn, starsStatic: starsStatic, longDur: longDur, plural: plural, img: img, artistImg: artistImg, artPh: artPh, radioArt: radioArt,
-    register: register, list: list, resetLists: resetLists,
-    cards: cards, row: row, grid: grid, collection: collection, appendCollection: appendCollection, trackTable: trackTable, appendRows: appendRows, appendCards: appendCards,
+    esc: esc, dur: dur, isVirtual: function (el) { return el && el.hasAttribute && el.hasAttribute('data-virtual'); }, stars: stars, rateBtn: rateBtn, longDur: longDur, plural: plural, img: img, artistImg: artistImg, artPh: artPh, radioArt: radioArt,
+    register: register, list: list, pruneLists: pruneLists,
+    row: row, grid: grid, collection: collection, appendCollection: appendCollection, trackTable: trackTable, appendRows: appendRows, appendCards: appendCards,
     markPlaying: markPlaying, loading: loading, empty: empty, toast: toast,
     openOverlay: openOverlay, closeOverlay: closeOverlay, hasOverlay: hasOverlay, topOverlay: topOverlay, menu: menu
   };
