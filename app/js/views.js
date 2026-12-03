@@ -547,7 +547,7 @@ var Views = (function () {
       .then(function (r) {
         var nd = {};
         r[1].forEach(function (p) { nd[p.id] = p; });
-        r[0].forEach(function (p) { var n = nd[p.id] || {}; p.smart = !!n.rules; p.starred = n.starred ? true : undefined; p.userRating = n.rating || undefined; });
+        r[0].forEach(function (p) { p.smart = !!(nd[p.id] || {}).rules; });
         return r[0];
       });
   }

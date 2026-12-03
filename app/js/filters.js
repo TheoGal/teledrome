@@ -23,7 +23,7 @@ var Filters = (function () {
       ['lyricist', 'Lyricists'], ['arranger', 'Arrangers'], ['conductor', 'Conductors'], ['performer', 'Performers'], ['producer', 'Producers'],
       ['engineer', 'Engineers'], ['mixer', 'Mixers'], ['remixer', 'Remixers'], ['djmixer', 'DJ Mixers'], ['director', 'Directors']] },
       FAV, RATED, { k: 'name', label: 'Name contains', type: 'text' }],
-    playlists: [{ k: 'smart', label: 'Type', type: 'choice', opts: [['', 'Any'], ['true', 'Smart'], ['false', 'Regular']] }, FAV,
+    playlists: [{ k: 'smart', label: 'Type', type: 'choice', opts: [['', 'Any'], ['true', 'Smart'], ['false', 'Regular']] },
       { k: 'name', label: 'Name contains', type: 'text' }]
   };
   // genre pages: same filters minus Genre (the page already sets it)
@@ -76,9 +76,6 @@ var Filters = (function () {
     if (!count(f)) return list;
     var name = f.name ? String(f.name).toLowerCase() : '';
     return list.filter(function (x) {
-      if (f.starred && !x.starred) return false;
-      if (f.has_rating === 'true' && !x.userRating) return false;
-      if (f.has_rating === 'false' && x.userRating) return false;
       if (f.smart === 'true' && !x.smart) return false;
       if (f.smart === 'false' && x.smart) return false;
       if (name && String(x.name || '').toLowerCase().indexOf(name) < 0) return false;
