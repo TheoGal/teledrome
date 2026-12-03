@@ -290,8 +290,9 @@ var App = (function () {
     // from the queue button: land on the track playing now in Up next
     setTimeout(function () { var p = (tab === 'queue' && el.querySelector('#np-panel .tr.playing .tr-main')) || el.querySelector('.np-play'); if (p) Nav.focus(p); }, 0);
   }
-  // Now playing's background: only redrawn when the cover changes (same album = untouched), and the new one replaces
-  // the old only once it's drawn, so a track change never flashes black
+  // Now playing's background, by album (Navidrome gives every track its own cover id, even on the same album): untouched
+  // while the album stays the same; a new one is drawn into the same canvas once its image has loaded (no new element,
+  // nothing empty in between), so a track change never flashes black
   var npBgId = null;
   function setNPBg(id) {
     var layer = $('.np-bgl');
@@ -300,12 +301,28 @@ var App = (function () {
     if (!id) { layer.innerHTML = ''; return; }
     var im = new Image();
     im.onload = function () {
-      if (npBgId !== id) return; // another track came meanwhile
-      var cv = document.createElement('canvas'); cv.className = 'np-bg';
-      layer.appendChild(cv); UI.drawBlur(cv, im);
-      while (layer.firstChild !== cv) layer.removeChild(layer.firstChild);
+      if (npBgId !== id) return; // another album came meanwhile
+      var cv = layer.querySelector('canvas');
+      if (!cv) { cv = document.createElement('canvas'); cv.className = 'np-bg'; layer.appendChild(cv); }
+      UI.drawBlur(cv, im);
     };
     im.src = API.coverUrl(id, 32);
+  }
+  // the big cover: keep the one on screen until the new image is loaded and decoded, then swap in one step
+  // (otherwise the rebuilt cover shows its empty placeholder for a moment on every track change)
+  function keepNPArt(oldArt, np) {
+    var art = np.querySelector('.np-art');
+    if (!oldArt || !art) return;
+    var ni = art.querySelector('img'), oi = oldArt.querySelector('img');
+    if (!ni || !oi || !oi.complete || !oi.naturalWidth) return; // nothing worth keeping: show the new one as it loads
+    art.parentNode.replaceChild(oldArt, art);
+    if (ni.src === oi.src) return;
+    var pre = new Image();
+    pre.onload = function () {
+      var done = function () { if (oldArt.isConnected) oi.parentNode.replaceChild(pre, oi); };
+      if (pre.decode) pre.decode().then(done, done); else done();
+    };
+    pre.src = ni.src;
   }
   function renderNP(first) {
     var np = $('.np'); if (!np) return;
@@ -313,7 +330,8 @@ var App = (function () {
     var focusAct = document.activeElement && document.activeElement.getAttribute('data-act');
     if (s.radio) return renderRadioNP(np, s, first, focusAct);
     if (npTab === 'stations') npTab = 'queue';
-    setNPBg(s.coverArt || s.albumId);
+    setNPBg(s.albumId || s.coverArt);
+    var oldArt = np.querySelector('.np-art');
     np.innerHTML =
       '<div class="np-shade"></div>' +
       '<div class="np-left" data-col><div class="np-back" data-group="np-back"><button class="ib back f" tabindex="-1" data-act="close-overlay" title="Back">' + icon('chevron-left') + '</button></div>' + UI.img(s.coverArt || s.albumId, 800, 'np-art') +
@@ -339,6 +357,7 @@ var App = (function () {
       '</div><div class="np-qbar" id="np-qbar" data-group="np-qbar"' + (npTab === 'queue' ? '' : ' hidden') + '><span class="muted" id="np-qcount"></span>' +
       '<button class="pill f" tabindex="-1" data-act="q-clear">' + icon('x') + 'Clear</button></div>' +
       '<div class="np-panel vscroll" id="np-panel"></div></div>';
+    keepNPArt(oldArt, np);
     bindSlider(np.querySelector('#np-slider'));
     np.querySelector('#np-slider').style.setProperty('--p', (Player.duration ? Player.time / Player.duration * 100 : 0) + '%');
     renderNPPanel();
