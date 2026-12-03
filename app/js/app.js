@@ -384,7 +384,7 @@ var App = (function () {
       panel.innerHTML = UI.loading();
       API.similarSongs(s.id, 30).then(function (songs) {
         if (npTab !== 'related' || !$('#np-panel')) return;
-        $('#np-panel').innerHTML = songs.length ? UI.trackTable(songs, { noAlbum: true, noHead: true }) : UI.empty('No related tracks found');
+        $('#np-panel').innerHTML = songs.length ? UI.trackTable(songs, { noAlbum: true, noHead: true, extra: ['year', null] }) : UI.empty('No related tracks found');
         UI.markPlaying();
       });
     }
@@ -416,7 +416,7 @@ var App = (function () {
   function queueList() {
     var q = Player.queue;
     if (!q.length) return UI.empty('The queue is empty');
-    return UI.trackTable(q, { noAlbum: true, noHead: true, queue: true });
+    return UI.trackTable(q, { noAlbum: true, noHead: true, queue: true, extra: ['year', null] });
   }
   /* ---------- Helpers to resolve items ---------- */
   function item(el) { return UI.list(el.getAttribute('data-list'))[+el.getAttribute('data-i')]; }
@@ -501,6 +501,15 @@ var App = (function () {
       if (!list.length) { UI.toast('No similar tracks found'); return; } // leave the queue alone
       Player.playList([s].concat(list.filter(function (x) { return x.id !== s.id; })), 0);
       UI.toast('Radio started from ' + s.title);
+    });
+  }
+  // radio from an album / artist: tracks similar to the artist (wipes the queue, like Start radio on a track)
+  function radioFrom(name, artistId) {
+    if (!artistId) { UI.toast('No similar tracks found'); return; }
+    API.similarSongs(artistId, 50).then(function (list) {
+      if (!list.length) { UI.toast('No similar tracks found'); return; }
+      Player.playList(list, 0);
+      UI.toast('Radio started from ' + name);
     });
   }
   function closeAll() { while (UI.hasOverlay()) UI.closeOverlay(); }
@@ -640,6 +649,19 @@ var App = (function () {
     'play-track': function (el) { Player.playNow(item(el)); },
     'star-song': function (el) { toggleStar(item(el), 'song', el); },
     'star-item': function (el) { toggleStar(item(el), el.getAttribute('data-kind'), el); },
+    // ⋯ on an album / artist / playlist row in list view
+    'menu-item': function (el) {
+      var kind = el.getAttribute('data-kind'), x = item(el); if (!x) return;
+      var items = [
+        { icon: 'play', label: 'Play', run: function () { withSongs(kind, x, function (s) { Player.playList(s, 0); }); } },
+        { icon: 'queue-next', label: 'Play next', run: function () { withSongs(kind, x, function (s) { Player.playNext(s); }); } },
+        { icon: 'queue-last', label: 'Add to queue', run: function () { withSongs(kind, x, function (s) { Player.addToQueue(s); }); } }
+      ];
+      // radio from an album / artist: tracks similar to that artist
+      if (kind !== 'playlist') items.push({ icon: 'radio', label: 'Start radio', run: function () { radioFrom(x.name, kind === 'artist' ? x.id : x.artistId); } });
+      if (kind === 'album' && x.artistId) items.push({ icon: 'user', label: 'Go to artist', run: function () { closeAll(); go('artist', { id: x.artistId }); } });
+      UI.menu(x.name, items);
+    },
     'menu-song': function (el) { songMenu(item(el)); },
     'menu-q': function (el) { queueMenu(+el.getAttribute('data-i')); },
     'play-ctx': function () { if (App.ctxSongs && App.ctxSongs.length) Player.playList(App.ctxSongs, 0); },

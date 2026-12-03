@@ -189,7 +189,8 @@ var API = (function () {
     return {
       id: a.id, name: a.name, artist: a.albumArtist || a.artist, artistId: a.albumArtistId || a.artistId, coverArt: a.id,
       year: a.maxYear || a.minYear || a.year, songCount: a.songCount, duration: Math.round(a.duration || 0),
-      genre: a.genre, starred: a.starred ? (a.starredAt || true) : undefined, userRating: a.rating || undefined
+      genre: a.genre, starred: a.starred ? (a.starredAt || true) : undefined, userRating: a.rating || undefined,
+      playCount: a.playCount, played: a.playDate
     };
   }
 
@@ -198,7 +199,9 @@ var API = (function () {
     var st = a.stats || {}, aa = st.albumartist || st.total || {};
     return {
       id: a.id, name: a.name, coverArt: 'ar-' + a.id, albumCount: a.albumCount != null ? a.albumCount : aa.a,
-      starred: a.starred ? (a.starredAt || true) : undefined, userRating: a.rating || undefined
+      songCount: a.songCount != null ? a.songCount : aa.s,
+      starred: a.starred ? (a.starredAt || true) : undefined, userRating: a.rating || undefined,
+      playCount: a.playCount, played: a.playDate
     };
   }
 
@@ -208,7 +211,7 @@ var API = (function () {
       id: s.id, title: s.title, artist: s.artist, artistId: s.artistId, album: s.album, albumId: s.albumId,
       coverArt: s.albumId, duration: Math.round(s.duration || 0), track: s.trackNumber, discNumber: s.discNumber,
       year: s.year, genre: s.genre || (s.genres && s.genres[0] && s.genres[0].name), starred: s.starred ? (s.starredAt || true) : undefined,
-      suffix: s.suffix, bitRate: s.bitRate, samplingRate: s.sampleRate, playCount: s.playCount, userRating: s.rating || undefined
+      suffix: s.suffix, bitRate: s.bitRate, samplingRate: s.sampleRate, playCount: s.playCount, played: s.playDate, userRating: s.rating || undefined
     };
   }
 

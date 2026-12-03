@@ -152,7 +152,7 @@ var Views = (function () {
       if (!ctx.alive()) return;
       pos = r.songs.length;
       if (r.total != null) setSub(UI.plural(r.total, 'track'));
-      $('#tracks-wrap').innerHTML = r.songs.length ? UI.trackTable(r.songs, { genre: page !== 'genre-tracks', virtual: true }) : noneMsg(pr, 'tracks');
+      $('#tracks-wrap').innerHTML = r.songs.length ? UI.trackTable(r.songs, page === 'genre-tracks' ? { genreYear: true, extra: ['plays', 'last'], virtual: true } : { genre: true, virtual: true }) : noneMsg(pr, 'tracks');
       var t = $('#tracks-wrap .tt');
       if (t && r.songs.length === FIRST) infinite(t, function () {
         return API.ndSongs(pr.sort, order, pos, pos + N, fp).then(function (m) {
@@ -399,9 +399,9 @@ var Views = (function () {
         if (multi) {
           Object.keys(discs).sort(function (x, y) { return x - y; }).forEach(function (d) {
             var ds = songs.filter(function (s) { return (s.discNumber || 1) == d; });
-            body += '<div class="disc">' + icon('disc-3') + ' Disc ' + d + '</div>' + UI.trackTable(ds, { noAlbum: true, noCover: true, numbers: 'track', genre: true });
+            body += '<div class="disc">' + icon('disc-3') + ' Disc ' + d + '</div>' + UI.trackTable(ds, { extra: ['plays', 'year', 'ba'], noAlbum: true, noCover: true, numbers: 'track', genre: true });
           });
-        } else body = UI.trackTable(songs, { noAlbum: true, noCover: true, numbers: 'track', genre: true });
+        } else body = UI.trackTable(songs, { extra: ['plays', 'year', 'ba'], noAlbum: true, noCover: true, numbers: 'track', genre: true });
         setView('<div class="page detail">' + detailHeader({
           kind: a.releaseTypes && a.releaseTypes[0] ? a.releaseTypes[0] : 'Album', title: a.name, cover: a.coverArt || a.id, sub: sub, meta: meta, rate: UI.rateBtn('album', a),
           playAct: 'play-ctx', nextAct: 'next-ctx', lastAct: 'last-ctx', starAct: 'star-album', starred: !!a.starred

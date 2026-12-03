@@ -112,8 +112,9 @@ var UI = (function () {
   /* List view for albums, artists, playlists and genres (columns to be decided later) */
   var ITEM_COLS = {
     album: [['Year', '120px', function (a) { return a.year || ''; }], ['Tracks', '120px', function (a) { return a.songCount != null ? a.songCount : ''; }], ['Duration', '130px', function (a) { return a.duration ? longDur(a.duration) : ''; }]],
-    artist: [['Albums', '140px', function (a) { return a.albumCount != null ? a.albumCount : ''; }]],
-    playlist: [['Tracks', '120px', function (p) { return p.songCount != null ? p.songCount : ''; }], ['Duration', '150px', function (p) { return p.duration ? longDur(p.duration) : ''; }]],
+    artist: [['Albums', '120px', function (a) { return a.albumCount != null ? a.albumCount : ''; }], ['Tracks', '120px', function (a) { return a.songCount != null ? a.songCount : ''; }]],
+    playlist: [['Tracks', '120px', function (p) { return p.songCount != null ? p.songCount : ''; }], ['Duration', '150px', function (p) { return p.duration ? longDur(p.duration) : ''; }],
+      ['Public', '110px', function (p) { return p.public ? 'Yes' : 'No'; }], ['Last updated', '170px', function (p) { return shortDate(p.changed); }]],
     genre: [['Albums', '140px', function (g) { return g.albumCount || 0; }], ['Tracks', '140px', function (g) { return g.songCount || 0; }]],
     folder: [],
     radio: [['Website', '460px', function (r) { return hostOf(r.homePageUrl); }]]
@@ -121,9 +122,16 @@ var UI = (function () {
   var ITEM_ACT = { album: 'open-album', artist: 'open-artist', playlist: 'open-playlist', genre: 'open-genre', folder: 'open-folder', radio: 'play-radio' };
   function hostOf(u) { var m = /^[a-z]+:\/\/([^\/?#]+)/i.exec(u || ''); return m ? m[1].replace(/^www\./, '') : ''; }
   var RATED = { album: 1, artist: 1 };
-  function itemCols(kind) { return '70px minmax(0, 1fr) ' + ITEM_COLS[kind].map(function (c) { return c[1]; }).join(' ') + (kind === 'folder' ? ' 40px' : ''); }
+  var ITEM_MENU = { album: 1, artist: 1, playlist: 1 }; // ⋯ at the end of the row
+  // albums / artists: with stars or hearts hidden, Plays (either) and Last played (both) fill the room
+  function itemDefs(kind) {
+    var d = ITEM_COLS[kind].slice();
+    if (RATED[kind]) { var m = marks(); if (m.a) d.push(EXTRA.plays); if (m.b) d.push(EXTRA.last); }
+    return d;
+  }
+  function itemCols(kind) { return '70px minmax(0, 1fr) ' + itemDefs(kind).map(function (c) { return c[1]; }).join(' ') + (kind === 'folder' ? ' 40px' : ''); }
   function itemRow(kind, x, lid, i) {
-    var sub = kind === 'album' ? x.artist : kind === 'playlist' ? (x.smart ? 'Smart playlist' : x.owner) : '';
+    var sub = kind === 'album' ? x.artist : kind === 'playlist' ? (x.comment || '') : '';
     var thumb = kind === 'genre' ? '<div class="ph tiny g-sw" style="--h:' + (Math.abs(hashStr(x.name)) % 360) + '"></div>'
       : kind === 'folder' ? '<div class="ph tiny fold">' + icon('folder') + '</div>'
       : kind === 'radio' ? radioArt(x, 100, 'tiny')
@@ -135,19 +143,20 @@ var UI = (function () {
       '<div class="c-n">' + (i + 1) + '</div>' +
       '<div class="c-t">' + thumb + '<div class="tt-txt"><div class="t1">' + (x.smart ? icon('sparkles', 'smart-ic') + ' ' : '') + esc(x.name || x.title) + '</div>' +
       (sub ? '<div class="t2">' + esc(sub) + '</div>' : '') + '</div></div>' +
-      ITEM_COLS[kind].map(function (c) { var v = c[2](x); return '<div class="c-i">' + (v && v.html ? v.html : esc(v)) + '</div>'; }).join('') +
+      itemDefs(kind).map(function (c) { var v = c[2](x); return '<div class="c-i">' + (v && v.html ? v.html : esc(v)) + '</div>'; }).join('') +
       (kind === 'folder' ? icon('chevron-right', 'fl-go') : '') +
-      // albums / artists in list view: stars and heart, like track rows
-      '</div>' + (RATED[kind] ? '<div class="ir-x">' + rateBtn(kind, x, dl) +
-      '<button class="ib f fav' + (x.starred ? ' on' : '') + '" tabindex="-1" data-act="star-item" data-kind="' + kind + '"' + dl + '>' + icon('heart') + '</button></div>' : '') + '</div>';
+      // albums / artists in list view: stars, heart, ⋯ like track rows; playlists: ⋯ only
+      '</div>' + (ITEM_MENU[kind] ? '<div class="ir-x' + (RATED[kind] ? '' : ' pl') + '">' + (RATED[kind] ? rateBtn(kind, x, dl) +
+      '<button class="ib f fav' + (x.starred ? ' on' : '') + '" tabindex="-1" data-act="star-item" data-kind="' + kind + '"' + dl + '>' + icon('heart') + '</button>' : '') +
+      '<button class="ib f" tabindex="-1" data-act="menu-item" data-kind="' + kind + '"' + dl + '>' + icon('ellipsis') + '</button></div>' : '') + '</div>';
   }
   function itemTable(kind, items, id, opts) {
     var lid = register(items);
     var virt = opts && opts.virtual || items.length > VIRTUAL_MIN;
     return '<div class="tt it" id="' + (id || '') + '" data-kind="' + kind + '" data-list="' + lid + '"' + (virt ? ' data-virtual' : '') + ' data-group="it-' + (id || lid) + '" data-restore>' +
       '<div class="tt-head"><div class="tt-hm" style="grid-template-columns:' + itemCols(kind) + '"><div class="c-n">#</div><div class="c-t">Name</div>' +
-      ITEM_COLS[kind].map(function (c) { return '<div class="c-i">' + c[0] + '</div>'; }).join('') + (kind === 'folder' ? '<div></div>' : '') + '</div>' +
-      (RATED[kind] ? '<div class="ir-x"><span class="ir-h">Rating</span></div>' : '') + '</div>' +
+      itemDefs(kind).map(function (c) { return '<div class="c-i">' + c[0] + '</div>'; }).join('') + (kind === 'folder' ? '<div></div>' : '') + '</div>' +
+      (ITEM_MENU[kind] ? '<div class="ir-x' + (RATED[kind] ? '' : ' pl') + '">' + (RATED[kind] ? '<span class="ir-h">Rating</span>' : '') + '</div>' : '') + '</div>' +
       '<div class="tt-body">' + (virt ? '' : items.map(function (x, i) { return itemRow(kind, x, lid, i); }).join('')) + '</div></div>';
   }
   function genreCard(g, lid, i) {
@@ -295,38 +304,73 @@ var UI = (function () {
   function starsStatic(r) { return '<span class="stars static">' + [1, 2, 3, 4, 5].map(function (n) { return '<i class="st' + (n <= (r || 0) ? ' on' : '') + '"></i>'; }).join('') + '</span>'; }
 
   /* Track table, Feishin style */
+  /* Columns (fixed per page, decided with Ted). With stars or hearts hidden (Settings), extra columns fill the room:
+     A when either is hidden, A + B when both are. Pages pass opts.extra = [A, B, order] ('ba' = B drawn before A). */
+  function marks() {
+    var b = document.body.classList, st = !b.contains('no-stars'), he = !b.contains('no-hearts');
+    return { a: !(st && he), b: !st && !he };
+  }
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function shortDate(iso) {
+    if (!iso) return '';
+    var d = new Date(iso); if (isNaN(d) || d.getFullYear() < 1971) return '';
+    return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+  }
+  var EXTRA = {
+    year: ['Year', '90px', function (x) { return x.year || ''; }],
+    plays: ['Plays', '90px', function (x) { return x.playCount || 0; }],
+    last: ['Last played', '170px', function (x) { return shortDate(x.played); }]
+  };
+  function extraKeys(opts) {
+    var e = opts.extra || ['year', 'plays'], m = marks(), out = [];
+    if (m.a && e[0]) out.push(e[0]);
+    if (m.b && e[1]) { if (e[2] === 'ba') out.unshift(e[1]); else out.push(e[1]); }
+    return out;
+  }
+  // the columns of a track table: [class, width, header, value]
+  function trackCols(opts) {
+    var c = [['c-n', '70px', '#'], ['c-t', 'minmax(0, 3fr)', 'Title']];
+    if (!opts.noAlbum) c.push(['c-a', 'minmax(0, 2fr)', 'Album', function (s) { return s.album || ''; }]);
+    if (opts.genre) c.push(['c-g', opts.noAlbum ? '280px' : 'minmax(0, 1.2fr)', 'Genre', function (s) { return s.genre || ''; }]);
+    if (opts.genreYear) c.push(['c-e', '90px', 'Year', EXTRA.year[2]]); // genre page: Year in Genre's place
+    extraKeys(opts).forEach(function (k) { c.push(['c-e', EXTRA[k][1], EXTRA[k][0], EXTRA[k][2]]); });
+    c.push(['c-d', '110px', icon('clock-3')]);
+    return c;
+  }
   function trackTable(songs, opts) {
     opts = opts || {};
     var lid = register(songs);
-    var cur = Player.current;
-    var head = opts.noHead ? '' : '<div class="tt-head"><div class="tt-hm"><div class="c-n">#</div><div class="c-t">Title</div>' +
-      (opts.noAlbum ? '' : '<div class="c-a">Album</div>') +
-      (opts.genre ? '<div class="c-g">Genre</div>' : '') + '<div class="c-d">' + icon('clock-3') + '</div></div><div class="c-x">Rating</div></div>';
+    var cur = Player.current, cols = trackCols(opts);
+    opts._cols = cols;
+    var tpl = cols.map(function (c) { return c[1]; }).join(' ');
+    var head = opts.noHead ? '' : '<div class="tt-head"><div class="tt-hm">' + cols.map(function (c) { return '<div class="' + c[0] + '">' + (c[0] === 'c-d' ? c[2] : esc(c[2])) + '</div>'; }).join('') +
+      '</div><div class="c-x">Rating</div></div>';
     tableOpts[lid] = opts;
     var virt = opts.virtual || songs.length > VIRTUAL_MIN;
     var rows = virt ? '' : songs.map(function (s, i) { return trackRow(s, i, lid, opts, cur); }).join('');
-    return '<div class="tt' + (opts.noAlbum ? ' no-album' : '') + (opts.genre ? ' with-genre' : '') + (opts.queue ? ' q-table' : '') + '"' + (virt ? ' data-virtual' : '') +
+    return '<div class="tt' + (opts.queue ? ' q-table' : '') + '" style="--cols: ' + tpl + '"' + (virt ? ' data-virtual' : '') +
       ' data-list="' + lid + '" data-group="tt-' + lid + '" data-restore>' + head + '<div class="tt-body">' + rows + '</div></div>';
   }
-  // opts.queue: the Up next list (rows are queue positions: select = jump there, X removes, played ones dimmed)
   function trackRow(s, i, lid, opts, cur) {
-    var q = opts.queue, qi = Player.index;
+    var q = opts.queue, qi = Player.index, cols = opts._cols || trackCols(opts);
     var playing = q ? i === qi : cur && cur.id === s.id;
     var num = opts.numbers === 'track' ? (s.track || i + 1) : i + 1;
     return '<div class="tr' + (playing ? ' playing' : '') + (q && i < qi ? ' past' : '') + '" data-song="' + esc(s.id) + '">' +
       '<div class="tr-main f" tabindex="-1" data-act="' + (q ? 'q-go' : 'play-track') + '" data-list="' + lid + '" data-i="' + i + '">' +
-      '<div class="c-n"><span class="num">' + num + '</span><span class="eq"><i></i><i></i><i></i></span></div>' +
-      '<div class="c-t">' + (opts.noCover ? '' : img(s.coverArt || s.albumId, 100, 'tiny')) +
-      '<div class="tt-txt"><div class="t1">' + esc(s.title) + '</div><div class="t2">' + esc(s.artist || '') + '</div></div></div>' +
-      (opts.noAlbum ? '' : '<div class="c-a">' + esc(s.album || '') + '</div>') +
-      (opts.genre ? '<div class="c-g">' + esc(s.genre || '') + '</div>' : '') +
-      '<div class="c-d">' + dur(s.duration) + '</div></div>' +
+      cols.map(function (c) {
+        if (c[0] === 'c-n') return '<div class="c-n"><span class="num">' + num + '</span><span class="eq"><i></i><i></i><i></i></span></div>';
+        if (c[0] === 'c-t') return '<div class="c-t">' + (opts.noCover ? '' : img(s.coverArt || s.albumId, 100, 'tiny')) +
+          '<div class="tt-txt"><div class="t1">' + esc(s.title) + '</div><div class="t2">' + esc(s.artist || '') + '</div></div></div>';
+        if (c[0] === 'c-d') return '<div class="c-d">' + dur(s.duration) + '</div>';
+        return '<div class="' + c[0] + '">' + esc(c[3](s)) + '</div>';
+      }).join('') + '</div>' +
       '<div class="c-x">' + rateBtn('song', s, ' data-list="' + lid + '" data-i="' + i + '"') +
       '<button class="ib f fav' + (s.starred ? ' on' : '') + '" tabindex="-1" data-act="star-song" data-list="' + lid + '" data-i="' + i + '">' + icon('heart') + '</button>' +
       '<button class="ib f" tabindex="-1" data-act="' + (q ? 'menu-q' : 'menu-song') + '" data-list="' + lid + '" data-i="' + i + '">' + icon('ellipsis') + '</button>' +
       (q ? '<button class="ib f" tabindex="-1" data-act="q-remove" data-i="' + i + '">' + icon('x') + '</button>' : '') +
       '</div></div>';
   }
+
   function appendRows(table, songs) {
     var lid = table.getAttribute('data-list');
     var arr = lists[lid]; var start = arr.length;
