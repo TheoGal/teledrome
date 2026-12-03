@@ -39,7 +39,6 @@ input { font: inherit; color: inherit; }
 .small { font-size: 18px; }
 
 #app { position: absolute; inset: 0; display: grid; grid-template-columns: var(--side-w) 1fr; grid-template-rows: 1fr var(--bar-h); z-index: 1; }
-#bg-blur { display: none; }
 body.logged-out #app { visibility: hidden; }
 
 /* ---------- Sidebar ---------- */
@@ -159,7 +158,7 @@ h2 { font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
 .hero { position: relative; height: 440px; border-radius: 16px; overflow: hidden; background: var(--surface); }
 .hero-slide { position: absolute; inset: 0; opacity: 0; transition: opacity .8s; }
 .hero-slide.on { opacity: 1; }
-.hero-bg { position: absolute; inset: -60px; background-size: cover; background-position: center; filter: blur(36px) saturate(1.4) brightness(.6); will-change: transform; } /* own layer: blurred once, not again for every scrolled tile */
+.hero-bg { filter: saturate(1.4) brightness(.6); }
 .hero-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, .55), rgba(0, 0, 0, .1) 70%); }
 .hero-inner { position: absolute; inset: 0; display: flex; align-items: center; gap: 50px; padding: 0 60px 70px; }
 .hero-art { width: 290px; height: 290px; border-radius: 8px; box-shadow: 0 20px 50px rgba(0, 0, 0, .6); flex: none; }
@@ -176,7 +175,7 @@ h2 { font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
 /* ---------- Detail pages ---------- */
 .detail { padding: 0 0 60px; }
 .detail-head { position: relative; height: 470px; overflow: hidden; }
-.dh-bg { position: absolute; inset: -80px; background-size: cover; background-position: center; filter: blur(40px) saturate(1.5) var(--head-blur); will-change: transform; }
+.dh-bg { filter: saturate(1.5) var(--head-blur); }
 .dh-shade { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, var(--bg) 100%); }
 .dh-inner { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 44px; padding: 0 60px 40px; }
 .dh-art { width: 320px; height: 320px; border-radius: 8px; box-shadow: 0 20px 50px rgba(0, 0, 0, .6); flex: none; }
@@ -296,12 +295,16 @@ h2 { font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
 
 /* Now playing */
 .np-ov { background: #000; }
-/* radio has no cover to blur: use the theme's page background */
+/* radio without a station image: use the theme's page background */
 body.radio-on .np-ov { background: var(--bg); }
 .np { --text: #fff; --on-text: #111; --text-2: rgba(255, 255, 255, .7); --surface-2: rgba(255, 255, 255, .2); color: #fff; position: absolute; inset: 0; display: grid; grid-template-columns: 860px 1fr; overflow: hidden; }
-/* no blur filter (a full-screen blur is redrawn on every change on top of it and made Now playing lag on the TV):
-   a tiny (8px) cover stretched to full screen is smoothed into soft colour patches that look like a heavy blur, at the cost of a plain background */
-.np-bg { position: absolute; inset: 0; background-size: 100% 100%; filter: saturate(1.6) brightness(.5); }
+/* Blurred cover backgrounds (Now playing, album / artist / playlist headers, Home banner): a small canvas blurred once
+   (UI.blurBg), stretched here like a plain image; no CSS blur (redrawn on every change on top, it made Now playing lag).
+   The colour filters per background below cost nothing. */
+.np-bg, .dh-bg, .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bg-src { display: none; }
+body.np-open #app { visibility: hidden; }
+.np-bg { filter: saturate(1.6) brightness(.5); }
 .np-shade { position: absolute; inset: 0; background: radial-gradient(ellipse at 30% 40%, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, .55) 100%); }
 .np-left { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 50px 70px; gap: 24px; }
 .np-art { width: 540px; height: 540px; border-radius: 10px; box-shadow: 0 40px 100px rgba(0, 0, 0, .7); flex: none; }

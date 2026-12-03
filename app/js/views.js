@@ -181,9 +181,8 @@ var Views = (function () {
   function byName(a, b) { return String(a.name || '').localeCompare(String(b.name || ''), undefined, { sensitivity: 'base', numeric: true }); }
 
   function detailHeader(o) {
-    var bg = o.cover ? API.coverUrl(o.cover, 100) : '';
     return '<header class="detail-head">' + '<div class="dh-back" data-group="dh-back">' + BACK + '</div>' +
-      (bg ? '<div class="dh-bg" style="background-image:url(\'' + esc(bg) + '\')"></div>' : '') +
+      UI.blurBg(o.cover, 'dh-bg') +
       '<div class="dh-shade"></div>' +
       '<div class="dh-inner">' + (o.round ? UI.artistImg(o.cover, 600, 'dh-art round') : UI.img(o.cover, 600, 'dh-art')) +
       '<div class="dh-txt"><div class="dh-kind">' + esc(o.kind) + '</div><h1 class="' + (o.title.length > 40 ? 'long' : '') + '">' + esc(o.title) + '</h1>' +
@@ -212,9 +211,8 @@ var Views = (function () {
         var feat = r[0].slice(0, 5), lid = UI.register(feat);
         var hero = feat.length ? '<section class="hero" data-group="hero" data-restore>' +
           feat.map(function (a, i) {
-            var bg = API.coverUrl(a.coverArt || a.id, 100);
             return '<div class="hero-slide' + (i === 0 ? ' on' : '') + '" data-i="' + i + '">' +
-              '<div class="hero-bg" style="background-image:url(\'' + esc(bg) + '\')"></div><div class="hero-shade"></div>' +
+              UI.blurBg(a.coverArt || a.id, 'hero-bg') + '<div class="hero-shade"></div>' +
               '<div class="hero-inner">' + UI.img(a.coverArt || a.id, 600, 'hero-art') +
               '<div class="hero-txt"><div class="dh-kind">Explore from your library</div><h1>' + esc(a.name) + '</h1>' +
               '<div class="hero-sub">' + esc([a.artist, a.year, a.genre].filter(Boolean).join(' • ')) + '</div></div></div></div>';

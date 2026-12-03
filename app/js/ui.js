@@ -44,10 +44,28 @@ var UI = (function () {
     return '<div class="ph ' + (cls || '') + '">' + icon('user', 'ph-ic') +
       (src ? '<img class="chk" loading="lazy" decoding="async" src="' + esc(src) + '" onload="UI.artPh(this)" onerror="this.remove()">' : '') + '</div>';
   }
+  /* Blurred cover background, cheap for the TV: a full-size CSS blur is redrawn on every change on top of it (it made
+     Now playing lag). Instead the cover is fetched small, blurred ONCE into a small canvas, and the canvas is stretched by CSS
+     like a plain image (smooth, since its source is already blurred). Drawing a server image into a canvas needs no CORS
+     (nothing is read back). The cover is drawn with a margin so the blur's faded edges fall outside. */
+  function blurBg(id, cls) {
+    if (!id) return '';
+    return '<canvas class="' + cls + '" width="64" height="64"></canvas><img class="bg-src" alt="" src="' + esc(API.coverUrl(id, 32)) + '" onload="UI.paintBg(this)" onerror="this.remove()">';
+  }
+  function paintBg(im) {
+    var cv = im.previousElementSibling;
+    im.remove();
+    if (!cv || cv.tagName !== 'CANVAS') return;
+    var w = cv.clientWidth || 1, h = cv.clientHeight || 1, W = 64, H = Math.max(8, Math.round(W * h / w));
+    cv.width = W; cv.height = H;
+    var x = cv.getContext('2d'), m = 6, s = Math.max((W + 2 * m) / im.naturalWidth, (H + 2 * m) / im.naturalHeight);
+    x.filter = 'blur(3px)';
+    x.drawImage(im, (W - im.naturalWidth * s) / 2, (H - im.naturalHeight * s) / 2, im.naturalWidth * s, im.naturalHeight * s);
+  }
   function artPh(im) {
     if (im.naturalWidth !== 300 || im.naturalHeight !== 300) { im.classList.remove('chk'); return; }
     var head = im.closest('.detail-head'), bg = head && head.querySelector('.dh-bg');
-    if (bg) bg.remove(); // the artist page's blurred background is the same placeholder
+    if (bg) bg.remove(); // the artist page's background is the same placeholder
     im.remove();
   }
 
@@ -485,7 +503,7 @@ var UI = (function () {
       });
     },
     gridCols: function (el) { return el._m ? el._m.cols : 1; },
-    esc: esc, dur: dur, isVirtual: function (el) { return el && el.hasAttribute && el.hasAttribute('data-virtual'); }, stars: stars, rateBtn: rateBtn, longDur: longDur, plural: plural, img: img, artistImg: artistImg, artPh: artPh, radioArt: radioArt,
+    esc: esc, dur: dur, isVirtual: function (el) { return el && el.hasAttribute && el.hasAttribute('data-virtual'); }, stars: stars, rateBtn: rateBtn, blurBg: blurBg, paintBg: paintBg, longDur: longDur, plural: plural, img: img, artistImg: artistImg, artPh: artPh, radioArt: radioArt,
     register: register, list: list, pruneLists: pruneLists,
     row: row, grid: grid, collection: collection, appendCollection: appendCollection, trackTable: trackTable, appendRows: appendRows, appendCards: appendCards,
     markPlaying: markPlaying, loading: loading, empty: empty, toast: toast,
