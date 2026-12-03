@@ -6,6 +6,7 @@ Claude's notebook for this project: what the app is, how it is built, every deci
 
 - **Navidrome only.** Strictly a Navidrome client, like Feishin. Uses the Subsonic API plus Navidrome's own REST API (`/api/...`). No support for other Subsonic servers.
 - **Minimum server: Navidrome 0.65.0.** Checked at login (ping `serverVersion`), older servers are refused with "Teledrome needs Navidrome 0.65.0 or newer". **No fallbacks or workarounds for older servers, ever.**
+- **Navidrome's own API over Subsonic.** As Navidrome's own API keeps developing, the goal is to follow it: move a feature from the Subsonic API to Navidrome's own API when the latter covers it (sorting, filtering, paging, counts), so Teledrome behaves like Navidrome's web UI. Subsonic stays only for what Navidrome's own API doesn't offer yet. Currently on Subsonic, e.g.: album / playlist / artist details, playlists list (sorted locally), search, starred, lyrics, similar songs, cover art, streaming, scrobble, folders, radio.
 - **Never mention Ted's personal domain** (the one the old app id was built on) anywhere: code, ids, docs, commits. Only `TheoGal` / `theogal` is used. Repo `TheoGal/teledrome`.
 - **No long dashes** (em dash or en dash) anywhere, in text or code. Use a plain `-`.
 - **No one-time / migration code** (Ted): never add code that only fixes old saved state or a stuck mode once. Tell Ted instead; he deletes the app from the TV and starts fresh.
