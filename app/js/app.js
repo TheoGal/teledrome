@@ -336,8 +336,9 @@ var App = (function () {
       '<div class="np-shade"></div>' +
       '<div class="np-left" data-col><div class="np-back" data-group="np-back"><button class="ib back f" tabindex="-1" data-act="close-overlay" title="Back">' + icon('chevron-left') + '</button></div>' + UI.img(s.coverArt || s.albumId, 800, 'np-art') +
       '<div class="np-meta"><div class="np-title">' + esc(s.title) + '</div>' +
-      // only the artist under the title (with the album too it got too wide and was often cut)
-      '<div class="np-sub"><button class="meta-link f" tabindex="-1" data-act="np-artist">' + esc(s.artist || '') + '</button></div>' +
+      '<div class="np-sub"><button class="meta-link f" tabindex="-1" data-act="np-artist">' + esc(s.artist || '') + '</button>' +
+      (s.album ? '<span class="dot">•</span><button class="meta-link f" tabindex="-1" data-act="np-album">' + esc(s.album) + '</button>' : '') +
+      (s.year ? '<span class="dot">•</span><span>' + s.year + '</span>' : '') + '</div>' +
       '<div>' + UI.rateBtn('current', s) + '</div>' +
       '<div class="np-tech">' + esc([s.suffix && s.suffix.toUpperCase(), s.bitRate && s.bitRate + ' kbps', s.samplingRate && (s.samplingRate / 1000) + ' kHz'].filter(Boolean).join(' • ')) + '</div></div>' +
       '<div class="np-prog"><span class="np-t">' + UI.dur(Player.time) + '</span><div class="slider big f" tabindex="-1" data-slider data-act="seek" id="np-slider"><div class="sl-track"><div class="sl-fill"></div><div class="sl-knob"></div></div></div><span class="np-d">' + UI.dur(Player.duration) + '</span></div>' +
@@ -453,7 +454,7 @@ var App = (function () {
   function queueList() {
     var q = Player.queue;
     if (!q.length) return UI.empty('The queue is empty');
-    return UI.trackTable(q, { noAlbum: true, noHead: true, queue: true, subAlbum: true, noFold: true, extra: [null, null] });
+    return UI.trackTable(q, { noAlbum: true, noHead: true, queue: true, noFold: true, extra: [null, null] }); // artist only under the title (with the album it got too wide)
   }
   /* ---------- Helpers to resolve items ---------- */
   function item(el) { return UI.list(el.getAttribute('data-list'))[+el.getAttribute('data-i')]; }
@@ -744,6 +745,7 @@ var App = (function () {
     'pb-album': function () { var s = Player.current; if (s && s.albumId) { closeAll(); go('album', { id: s.albumId }); } },
     'pb-artist': function () { var s = Player.current; if (s && s.artistId) { closeAll(); go('artist', { id: s.artistId }); } },
     'np-artist': function () { actions['pb-artist'](); },
+    'np-album': function () { actions['pb-album'](); },
     'np-tab': function (el) {
       npTab = el.getAttribute('data-v');
       Array.prototype.forEach.call(document.querySelectorAll('.np-tabs .tab'), function (t) { t.classList.toggle('on', t === el); });

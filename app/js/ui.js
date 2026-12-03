@@ -392,7 +392,7 @@ var UI = (function () {
         if (c[0] === 'c-n') return '<div class="c-n"><span class="num">' + num + '</span><span class="eq">' + icon('play') + '</span></div>';
         if (c[0] === 'c-t') return '<div class="c-t">' + (opts.noCover ? '' : img(s.coverArt || s.albumId, 100, 'tiny')) +
           '<div class="tt-txt"><div class="t1">' + esc(s.title) + '</div><div class="t2">' + esc(s.artist || '') +
-          (opts.subAlbum && s.album ? ' · ' + esc(s.album) : '') + '</div></div></div>'; // Up next / Related: artist · album
+          (opts.subAlbum && s.album ? ' · ' + esc(s.album) : '') + '</div></div></div>'; // Related: artist · album
         if (c[0] === 'c-d') return '<div class="c-d">' + dur(s.duration) + '</div>';
         return '<div class="' + c[0] + '">' + esc(c[3](s)) + '</div>';
       }).join('') + '</div>' +

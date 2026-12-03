@@ -28,6 +28,6 @@ async def main():
         print('NP Up next, held Up   ->', await pg.evaluate(where))
         await pg.wait_for_timeout(300); await key(38, False); await pg.wait_for_timeout(300)
         print('then a single Up ->', await pg.evaluate(where))
-        print('NP subtitle:', await pg.evaluate("document.querySelector('.np-sub').textContent"))
+        print('NP subtitle:', await pg.evaluate("document.querySelector('.np-sub').textContent"), '| Up next row:', await pg.evaluate("document.querySelector('#np-panel .t2').textContent"))
         print(errs or 'no errors'); await b.close()
 asyncio.run(main())
