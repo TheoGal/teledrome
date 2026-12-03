@@ -223,14 +223,11 @@ h2 { font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
 .c-d { color: var(--text-2); font-variant-numeric: tabular-nums; text-align: right; }
 .tt-head .c-d .ic { font-size: 20px; vertical-align: middle; }
 .tr.playing .t1, .tr.playing .c-n { color: var(--primary); }
-.eq { display: none; height: 22px; gap: 3px; align-items: flex-end; justify-content: center; }
-.eq i { width: 4px; background: var(--primary); border-radius: 2px; animation: eq 1s ease-in-out infinite; }
-.eq i:nth-child(2) { animation-delay: -.4s; }
-.eq i:nth-child(3) { animation-delay: -.7s; }
-@keyframes eq { 0%, 100% { height: 5px; } 50% { height: 22px; } }
+/* playing track: a static play icon in the accent (no animation: an animated one costs frames on the TV, worst in Now playing) */
+.eq { display: none; color: var(--primary); justify-content: center; }
+.eq .ic { font-size: 24px; fill: currentColor; }
 .tr.playing .num { display: none; }
 .tr.playing .eq { display: flex; }
-.tr.playing.paused .eq i, body:not(.is-playing) .eq i { animation-play-state: paused; }
 
 /* ---------- Search ---------- */
 .search-box { display: flex; align-items: center; gap: 16px; background: var(--surface); border-radius: 14px; padding: 0 26px; height: 84px; max-width: 1100px; border: 2px solid transparent; }
@@ -302,7 +299,9 @@ h2 { font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
 /* radio has no cover to blur: use the theme's page background */
 body.radio-on .np-ov { background: var(--bg); }
 .np { --text: #fff; --on-text: #111; --text-2: rgba(255, 255, 255, .7); --surface-2: rgba(255, 255, 255, .2); color: #fff; position: absolute; inset: 0; display: grid; grid-template-columns: 860px 1fr; overflow: hidden; }
-.np-bg { position: absolute; inset: -120px; background-size: cover; background-position: center; filter: blur(50px) saturate(1.6) brightness(.5); transform: scale(1.1); }
+/* no blur filter (a full-screen blur is redrawn on every change on top of it and made Now playing lag on the TV):
+   a tiny (8px) cover stretched to full screen is smoothed into soft colour patches that look like a heavy blur, at the cost of a plain background */
+.np-bg { position: absolute; inset: 0; background-size: 100% 100%; filter: saturate(1.6) brightness(.5); }
 .np-shade { position: absolute; inset: 0; background: radial-gradient(ellipse at 30% 40%, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, .55) 100%); }
 .np-left { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 50px 70px; gap: 24px; }
 .np-art { width: 540px; height: 540px; border-radius: 10px; box-shadow: 0 40px 100px rgba(0, 0, 0, .7); flex: none; }

@@ -364,7 +364,7 @@ var UI = (function () {
     return '<div class="tr' + (playing ? ' playing' : '') + (q && i < qi ? ' past' : '') + '" data-song="' + esc(s.id) + '">' +
       '<div class="tr-main f" tabindex="-1" data-act="' + (q ? 'q-go' : 'play-track') + '" data-list="' + lid + '" data-i="' + i + '">' +
       cols.map(function (c) {
-        if (c[0] === 'c-n') return '<div class="c-n"><span class="num">' + num + '</span><span class="eq"><i></i><i></i><i></i></span></div>';
+        if (c[0] === 'c-n') return '<div class="c-n"><span class="num">' + num + '</span><span class="eq">' + icon('play') + '</span></div>';
         if (c[0] === 'c-t') return '<div class="c-t">' + (opts.noCover ? '' : img(s.coverArt || s.albumId, 100, 'tiny')) +
           '<div class="tt-txt"><div class="t1">' + esc(s.title) + '</div><div class="t2">' + esc(s.artist || '') +
           (opts.subAlbum && s.album ? ' · ' + esc(s.album) : '') + '</div></div></div>'; // Up next / Related: artist · album
