@@ -215,7 +215,7 @@ h2 { font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
 .tr-main { flex: 1; min-width: 0; height: 76px; padding: 0 36px 0 20px; border-radius: var(--radius); }
 .tr .c-x { width: 300px; align-items: center; display: flex; gap: 14px; justify-content: flex-start; padding-right: 14px; flex: none; }
 .tr .c-x .ib { width: 48px; height: 48px; opacity: 0; }
-.tr .c-x .ib.fav.on { opacity: 1; }
+.tr .c-x .ib.fav { opacity: 1; } /* hearts always visible (when enabled); the other row buttons show on focus */
 .tr:focus-within { background: var(--surface); }
 .tr:focus-within .c-x .ib { opacity: 1; }
 .tr-main:focus { background: var(--surface-2); box-shadow: inset 4px 0 0 var(--primary); }
@@ -395,7 +395,7 @@ body.radio-on .np-ov { background: var(--bg); }
 .ir-x { width: 300px; flex: none; padding-right: 14px; display: flex; align-items: center; gap: 14px; }
 .ir-x .rate { margin: 0 auto 0 0; }
 .ir-x .ib { width: 48px; height: 48px; opacity: 0; }
-.ir-x .ib.fav.on, .ir:focus-within .ir-x .ib { opacity: 1; }
+.ir-x .ib.fav, .ir:focus-within .ir-x .ib { opacity: 1; }
 body.no-stars .ir-x { width: 90px; }
 body.no-hearts .ir-x { width: 230px; }
 body.no-stars.no-hearts .ir-x { display: none; }
