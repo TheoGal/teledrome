@@ -123,33 +123,15 @@ var App = (function () {
   function hsAll() {
     var now = Date.now(); if (now - hsAllT < 250) return; hsAllT = now;
     Array.prototype.forEach.call(document.querySelectorAll('.hs-wrap'), hsUpdate);
-    vsUpdate();
-  }
-  // page strips (top of the screen / above the player bar)
-  function vsUpdate() {
-    var m = $('#main'), t = document.querySelector('.vs-strip.t'), b = document.querySelector('.vs-strip.b');
-    if (t) t.classList.toggle('can', m.scrollTop > 4);
-    if (b) b.classList.toggle('can', m.scrollTop + m.clientHeight < m.scrollHeight - 4);
   }
   document.addEventListener('mousemove', function () { if (document.body.classList.contains('pointer')) hsAll(); }, { passive: true });
   var hsRun = null;
-  function hsStop() { if (hsRun) { cancelAnimationFrame(hsRun.raf); clearTimeout(hsRun.wait); hsRun = null; } }
+  function hsStop() { if (hsRun) { cancelAnimationFrame(hsRun.raf); hsRun = null; } }
   document.addEventListener('mouseover', function (e) {
     var wrap = e.target.closest && e.target.closest('.hs-wrap'); if (wrap) hsUpdate(wrap);
-    var arrow = e.target.closest && e.target.closest('.hs-arrow, .vs-strip');
+    var arrow = e.target.closest && e.target.closest('.hs-arrow');
     if (!arrow || (hsRun && hsRun.arrow === arrow)) return;
     hsStop();
-    if (arrow.classList.contains('vs-strip')) {
-      var main = $('#main'), vd = +arrow.getAttribute('data-d');
-      hsRun = { arrow: arrow };
-      // page strips wait a quarter of a second first, so passing over them on the way to something does not scroll
-      hsRun.wait = setTimeout(function vstep() {
-        main.scrollTop += vd * 12; vsUpdate();
-        if (!arrow.classList.contains('can')) { hsStop(); return; }
-        if (hsRun && hsRun.arrow === arrow) hsRun.raf = requestAnimationFrame(vstep);
-      }, 250);
-      return;
-    }
     var sc = arrow.parentNode.querySelector('.hscroll'), d = +arrow.getAttribute('data-d');
     hsRun = { arrow: arrow };
     (function step() {
@@ -159,11 +141,10 @@ var App = (function () {
     })();
   });
   document.addEventListener('mouseout', function (e) {
-    if (hsRun && e.target.closest && e.target.closest('.hs-arrow, .vs-strip') === hsRun.arrow && !(e.relatedTarget && hsRun.arrow.contains(e.relatedTarget))) hsStop();
+    if (hsRun && e.target.closest && e.target.closest('.hs-arrow') === hsRun.arrow && !(e.relatedTarget && hsRun.arrow.contains(e.relatedTarget))) hsStop();
   });
   document.addEventListener('scroll', function (e) {
     if (e.target.classList && e.target.classList.contains('hscroll')) hsUpdate(e.target.parentNode);
-    else if (e.target.id === 'main' && document.body.classList.contains('pointer')) vsUpdate();
   }, true);
 
   /* ---------- Sidebar ---------- */
