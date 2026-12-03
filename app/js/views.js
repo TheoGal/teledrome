@@ -399,9 +399,9 @@ var Views = (function () {
         if (multi) {
           Object.keys(discs).sort(function (x, y) { return x - y; }).forEach(function (d) {
             var ds = songs.filter(function (s) { return (s.discNumber || 1) == d; });
-            body += '<div class="disc">' + icon('disc-3') + ' Disc ' + d + '</div>' + UI.trackTable(ds, { extra: ['plays', 'year', 'ba'], noAlbum: true, noCover: true, numbers: 'track', genre: true });
+            body += '<div class="disc">' + icon('disc-3') + ' Disc ' + d + '</div>' + UI.trackTable(ds, { extra: ['plays', 'last'], noAlbum: true, noCover: true, numbers: 'track', genre: true });
           });
-        } else body = UI.trackTable(songs, { extra: ['plays', 'year', 'ba'], noAlbum: true, noCover: true, numbers: 'track', genre: true });
+        } else body = UI.trackTable(songs, { extra: ['plays', 'last'], noAlbum: true, noCover: true, numbers: 'track', genre: true });
         setView('<div class="page detail">' + detailHeader({
           kind: a.releaseTypes && a.releaseTypes[0] ? a.releaseTypes[0] : 'Album', title: a.name, cover: a.coverArt || a.id, sub: sub, meta: meta, rate: UI.rateBtn('album', a),
           playAct: 'play-ctx', nextAct: 'next-ctx', lastAct: 'last-ctx', starAct: 'star-album', starred: !!a.starred

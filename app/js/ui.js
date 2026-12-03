@@ -111,7 +111,7 @@ var UI = (function () {
 
   /* List view for albums, artists, playlists and genres (columns to be decided later) */
   var ITEM_COLS = {
-    album: [['Year', '120px', function (a) { return a.year || ''; }], ['Tracks', '120px', function (a) { return a.songCount != null ? a.songCount : ''; }], ['Duration', '130px', function (a) { return a.duration ? longDur(a.duration) : ''; }]],
+    album: [['Year', '120px', function (a) { return a.year || ''; }], ['Tracks', '120px', function (a) { return a.songCount != null ? a.songCount : ''; }]],
     artist: [['Albums', '120px', function (a) { return a.albumCount != null ? a.albumCount : ''; }], ['Tracks', '120px', function (a) { return a.songCount != null ? a.songCount : ''; }]],
     playlist: [['Tracks', '120px', function (p) { return p.songCount != null ? p.songCount : ''; }], ['Duration', '150px', function (p) { return p.duration ? longDur(p.duration) : ''; }],
       ['Public', '110px', function (p) { return p.public ? 'Yes' : 'No'; }], ['Last updated', '170px', function (p) { return shortDate(p.changed); }]],
@@ -122,11 +122,16 @@ var UI = (function () {
   var ITEM_ACT = { album: 'open-album', artist: 'open-artist', playlist: 'open-playlist', genre: 'open-genre', folder: 'open-folder', radio: 'play-radio' };
   function hostOf(u) { var m = /^[a-z]+:\/\/([^\/?#]+)/i.exec(u || ''); return m ? m[1].replace(/^www\./, '') : ''; }
   var RATED = { album: 1, artist: 1 };
+  var ALBUM_DUR = ['Duration', '150px', function (a) { return a.duration ? longDur(a.duration) : ''; }];
   var ITEM_MENU = { album: 1, artist: 1, playlist: 1 }; // ⋯ at the end of the row
   // albums / artists: with stars or hearts hidden, Plays (either) and Last played (both) fill the room
   function itemDefs(kind) {
     var d = ITEM_COLS[kind].slice();
-    if (RATED[kind]) { var m = marks(); if (m.a) d.push(EXTRA.plays); if (m.b) d.push(EXTRA.last); }
+    if (RATED[kind]) {
+      var m = marks();
+      if (kind === 'album') { if (m.a) d.push(ALBUM_DUR); if (m.b) d.push(EXTRA.plays); }
+      else { if (m.a) d.push(EXTRA.plays); if (m.b) d.push(EXTRA.last); }
+    }
     return d;
   }
   function itemCols(kind) { return '70px minmax(0, 1fr) ' + itemDefs(kind).map(function (c) { return c[1]; }).join(' ') + (kind === 'folder' ? ' 40px' : ''); }
@@ -360,7 +365,8 @@ var UI = (function () {
       cols.map(function (c) {
         if (c[0] === 'c-n') return '<div class="c-n"><span class="num">' + num + '</span><span class="eq"><i></i><i></i><i></i></span></div>';
         if (c[0] === 'c-t') return '<div class="c-t">' + (opts.noCover ? '' : img(s.coverArt || s.albumId, 100, 'tiny')) +
-          '<div class="tt-txt"><div class="t1">' + esc(s.title) + '</div><div class="t2">' + esc(s.artist || '') + '</div></div></div>';
+          '<div class="tt-txt"><div class="t1">' + esc(s.title) + '</div><div class="t2">' + esc(s.artist || '') +
+          (opts.subAlbum && s.album ? ' · ' + esc(s.album) : '') + '</div></div></div>'; // Up next / Related: artist · album
         if (c[0] === 'c-d') return '<div class="c-d">' + dur(s.duration) + '</div>';
         return '<div class="' + c[0] + '">' + esc(c[3](s)) + '</div>';
       }).join('') + '</div>' +

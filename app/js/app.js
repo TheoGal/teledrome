@@ -384,7 +384,7 @@ var App = (function () {
       panel.innerHTML = UI.loading();
       API.similarSongs(s.id, 30).then(function (songs) {
         if (npTab !== 'related' || !$('#np-panel')) return;
-        $('#np-panel').innerHTML = songs.length ? UI.trackTable(songs, { noAlbum: true, noHead: true, extra: ['year', null] }) : UI.empty('No related tracks found');
+        $('#np-panel').innerHTML = songs.length ? UI.trackTable(songs, { noAlbum: true, noHead: true, subAlbum: true, extra: ['year', null] }) : UI.empty('No related tracks found');
         UI.markPlaying();
       });
     }
@@ -416,7 +416,7 @@ var App = (function () {
   function queueList() {
     var q = Player.queue;
     if (!q.length) return UI.empty('The queue is empty');
-    return UI.trackTable(q, { noAlbum: true, noHead: true, queue: true, extra: ['year', null] });
+    return UI.trackTable(q, { noAlbum: true, noHead: true, queue: true, subAlbum: true, extra: [null, null] });
   }
   /* ---------- Helpers to resolve items ---------- */
   function item(el) { return UI.list(el.getAttribute('data-list'))[+el.getAttribute('data-i')]; }
