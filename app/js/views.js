@@ -389,6 +389,9 @@ var Views = (function () {
         var discs = {};
         songs.forEach(function (s) { discs[s.discNumber || 1] = 1; });
         var multi = Object.keys(discs).length > 1;
+        // disc subtitles (DISCSUBTITLE / TSST tags), sent by Navidrome as OpenSubsonic discTitles: "Disc 2 - Live"
+        var discTitle = {};
+        (a.discTitles || []).forEach(function (t) { if (t.title) discTitle[t.disc] = t.title; });
         // album name, then the artist on its own (bigger) row, then the info, then the stars on their own row (easier D-pad)
         var sub = '<button class="meta-link f" tabindex="-1" data-act="open-artist" data-id="' + esc(a.artistId) + '">' + esc(a.artist) + '</button>';
         // year range when the tracks span several years (as Navidrome's own album header), from the track tags;
@@ -402,7 +405,7 @@ var Views = (function () {
         if (multi) {
           Object.keys(discs).sort(function (x, y) { return x - y; }).forEach(function (d) {
             var ds = songs.filter(function (s) { return (s.discNumber || 1) == d; });
-            body += '<div class="disc">' + icon('disc-3') + ' Disc ' + d + '</div>' + UI.trackTable(ds, { extra: ['plays', 'last'], noAlbum: true, noCover: true, numbers: 'track', genre: true });
+            body += '<div class="disc">' + icon('disc-3') + ' Disc ' + d + (discTitle[d] ? ' - ' + esc(discTitle[d]) : '') + '</div>' + UI.trackTable(ds, { extra: ['plays', 'last'], noAlbum: true, noCover: true, numbers: 'track', genre: true });
           });
         } else body = UI.trackTable(songs, { extra: ['plays', 'last'], noAlbum: true, noCover: true, numbers: 'track', genre: true });
         setView('<div class="page detail">' + detailHeader({

@@ -77,7 +77,7 @@ http.createServer((req,res)=>{const u=url.parse(req.url,true),q=u.query,ep=u.pat
  case 'ping':return ok(res,{});
  case 'getMusicFolders':return ok(res,{musicFolders:{musicFolder:[{id:1,name:'Music'},{id:2,name:'Classical'}]}});
  case 'getAlbumList2':{let l=albums.filter(a=>inLib(a,q.musicFolderId));if(q.type==='random')l.sort(()=>Math.random()-.5);if(q.type==='highest')l=l.filter(a=>a.userRating).sort((a,b)=>b.userRating-a.userRating);if(q.type==='alphabeticalByName')l.sort((a,b)=>a.name.localeCompare(b.name));if(q.type==='byGenre')l=l.filter(a=>a.genre===q.genre);if(q.type==='starred')l=l.filter(a=>a.starred);return ok(res,{albumList2:{album:l.slice(off,off+size)}})}
- case 'getAlbum':{const a=albums.find(x=>x.id===q.id);return ok(res,{album:Object.assign({},a,{song:songs.filter(s=>s.albumId===a.id)})})}
+ case 'getAlbum':{const a=albums.find(x=>x.id===q.id);return ok(res,{album:Object.assign({},a,{song:songs.filter(s=>s.albumId===a.id)},a.id==='al11'?{discTitles:[{disc:1,title:'Studio'},{disc:2,title:'Live at the Roundhouse'}]}:{})})}
  case 'getArtists':return ok(res,{artists:{index:[{name:'A',artist:artists}]}});
  case 'getArtist':{const a=artists.find(x=>x.id===q.id);return ok(res,{artist:Object.assign({},a,{album:albums.filter(x=>x.artistId===a.id)})})}
  case 'getArtistInfo2':return ok(res,{artistInfo2:{biography:Array(9).fill('An influential electronic musician known for intricate rhythms and textures, whose albums shaped ambient and IDM for decades.').join(' ')+' <a href="#">Read more on Last.fm</a>',similarArtist:artists.slice(3,9)}});
