@@ -1,12 +1,12 @@
 /* Built-in themes. Keys map to CSS variables in css/app.css */
 var THEMES = [
-  // alphabetical (Ted)
+  // Default first, the rest alphabetical (Ted)
+  { id: 'default', name: 'Default', accent: '#fabd2f', c: { bg: '#282828', side: '#1d2021', surface: '#3c3836', surface2: '#504945', border: '#3c3836', text: '#ffffff', text2: 'rgba(255, 255, 255, .7)', text3: 'rgba(255, 255, 255, .45)' } },
   // Catppuccin Latte: Navidrome's / the official palette, toned down one step (crust / surface0 instead of base / mantle)
   // like our Light, which was too bright on the TV
   { id: 'latte', name: 'Catppuccin Latte', light: true, accent: '#8839ef', c: { bg: '#dce0e8', side: '#d0d4de', surface: '#ccd0da', surface2: '#bcc0cc', border: '#c4c8d3', text: '#4c4f69', text2: '#5c5f77', text3: '#7c7f93' } },
   { id: 'blue', name: 'Catppuccin Mocha', accent: '#cba6f7', c: { bg: '#1e1e2e', side: '#181825', surface: '#313244', surface2: '#45475a', border: '#313244', text: '#cdd6f4', text2: '#a6adc8', text3: '#7f849c' } },
   { id: 'dark', name: 'Dark', accent: '#3574fc', c: { bg: '#111113', side: '#070708', surface: '#1b1b1e', surface2: '#252529', border: '#26262a', text: '#ececee', text2: '#a1a1aa', text3: '#6b6b73' } },
-  { id: 'default', name: 'Default', accent: '#fabd2f', c: { bg: '#282828', side: '#1d2021', surface: '#3c3836', surface2: '#504945', border: '#3c3836', text: '#ffffff', text2: 'rgba(255, 255, 255, .7)', text3: 'rgba(255, 255, 255, .45)' } },
   { id: 'greyblue', name: 'Dracula', accent: '#bd93f9', c: { bg: '#282a36', side: '#21222c', surface: '#343746', surface2: '#44475a', border: '#343746', text: '#f8f8f2', text2: '#b9bbd0', text3: '#6272a4' } },
   { id: 'green', name: 'Green', accent: '#a3be8c', c: { bg: '#26332d', side: '#1f2a25', surface: '#2f3e37', surface2: '#3a4b43', border: '#2f3e37', text: '#e5eee8', text2: '#b0c1b6', text3: '#74867b' } },
   { id: 'light', name: 'Light', light: true, accent: '#5e81ac', c: { bg: '#c8d0dc', side: '#bcc5d2', surface: '#b2bbc9', surface2: '#a4aebe', border: '#adb7c5', text: '#252b36', text2: '#3f4859', text3: '#646e82' } },
