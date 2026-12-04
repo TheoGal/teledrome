@@ -12,7 +12,12 @@ var THEMES = [
   { id: 'tokyonight', name: 'Tokyo Night', accent: '#7aa2f7', c: { bg: '#1a1b26', side: '#16161e', surface: '#24283b', surface2: '#292e42', border: '#292e42', text: '#c0caf5', text2: '#a9b1d6', text3: '#6b7394' } },
   { id: 'rosepine', name: 'Rosé Pine', accent: '#ebbcba', c: { bg: '#191724', side: '#15131e', surface: '#1f1d2e', surface2: '#26233a', border: '#26233a', text: '#e0def4', text2: '#908caa', text3: '#6e6a86' } },
   // Solarized Dark: Navidrome's (base03 / base02 / its hover colour), main text one step brighter than base1 for the TV
-  { id: 'solarized', name: 'Solarized Dark', accent: '#268bd2', c: { bg: '#002b36', side: '#00252f', surface: '#073642', surface2: '#0d4251', border: '#0d4251', text: '#b3c0c0', text2: '#93a1a1', text3: '#657b83' } }
+  { id: 'solarized', name: 'Solarized Dark', accent: '#268bd2', c: { bg: '#002b36', side: '#00252f', surface: '#073642', surface2: '#0d4251', border: '#0d4251', text: '#b3c0c0', text2: '#93a1a1', text3: '#657b83' } },
+  // Spotify: Navidrome's Spotify-ish theme (#121212 page, black sidebar, Spotify green)
+  { id: 'spotify', name: 'Spotify', accent: '#1db954', c: { bg: '#121212', side: '#000000', surface: '#181818', surface2: '#282828', border: '#282828', text: '#ffffff', text2: '#b3b3b3', text3: '#7a7a7a' } },
+  // Catppuccin Latte: Navidrome's / the official palette, toned down one step (crust / surface0 instead of base / mantle)
+  // like our Light, which was too bright on the TV
+  { id: 'latte', name: 'Catppuccin Latte', light: true, accent: '#8839ef', c: { bg: '#dce0e8', side: '#d0d4de', surface: '#ccd0da', surface2: '#bcc0cc', border: '#c4c8d3', text: '#4c4f69', text2: '#5c5f77', text3: '#7c7f93' } }
 ];
 
 function themeById(id) { return THEMES.filter(function (t) { return t.id === id; })[0] || THEMES[0]; }
