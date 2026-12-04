@@ -154,8 +154,8 @@ Six built-ins, CSS variables, optional accent override (Blue, Violet, Pink, Oran
 | dark | Dark | near black | `#3574fc` |
 | light | Light | dark-ish Nord blue-gray (Ted wanted it darker twice) | `#5e81ac` |
 | green | Green | dark green ("Green b") | `#a3be8c` |
-| blue | PurpleBlue | Catppuccin Mocha | `#cba6f7` |
-| greyblue | GreyBlue | Dracula | `#bd93f9` |
+| blue | Catppuccin Mocha | Catppuccin Mocha | `#cba6f7` |
+| greyblue | Dracula | Dracula | `#bd93f9` |
 
 ## 10. Storage keys
 
