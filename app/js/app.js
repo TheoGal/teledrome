@@ -237,7 +237,22 @@ var App = (function () {
   function updateTrack() {
     var s = Player.current;
     var art = $('#pb-art');
-    art.innerHTML = s ? UI.img(s.coverArt || s.albumId, 150) : '<div class="ph">' + icon('music', 'ph-ic') + '</div>';
+    // keep the cover on screen until the next one is loaded and decoded (no empty placeholder flash on track change)
+    var oi = art.querySelector('img'), id = s && (s.coverArt || s.albumId);
+    if (id && oi && oi.complete && oi.naturalWidth) {
+      var pre = new Image();
+      pre.src = API.coverUrl(id, 150);
+      art._want = pre.src;
+      if (pre.src !== oi.src) {
+        pre.onload = function () {
+          var done = function () { if (art._want === pre.src && oi.isConnected) oi.parentNode.replaceChild(pre, oi); };
+          if (pre.decode) pre.decode().then(done, done); else done();
+        };
+      }
+    } else {
+      art._want = null;
+      art.innerHTML = id ? UI.img(id, 150) : '<div class="ph">' + icon('music', 'ph-ic') + '</div>';
+    }
     $('#pb-title').textContent = s ? s.title : 'Nothing playing';
     $('#pb-artist').textContent = s ? (s.artist || '') : '';
     $('#pb-fav').classList.toggle('on', !!(s && s.starred));
@@ -293,7 +308,7 @@ var App = (function () {
   // Now playing's background, by album (Navidrome gives every track its own cover id, even on the same album): untouched
   // while the album stays the same; a new one is drawn into the same canvas once its image has loaded (no new element,
   // nothing empty in between), so a track change never flashes black
-  var npBgId = null;
+  var npBgId = null, relSongs = [];
   function setNPBg(id) {
     var layer = $('.np-bgl');
     if (!layer || id === npBgId) return;
@@ -356,6 +371,10 @@ var App = (function () {
       '<button class="tab f' + (npTab === 'related' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="related">Related</button>' +
       '</div><div class="np-qbar" id="np-qbar" data-group="np-qbar"' + (npTab === 'queue' ? '' : ' hidden') + '><span class="muted" id="np-qcount"></span>' +
       '<button class="pill f" tabindex="-1" data-act="q-clear">' + icon('x') + 'Clear</button></div>' +
+      '<div class="np-qbar" id="np-rbar" data-group="np-rbar" hidden><span class="muted" id="np-rcount"></span>' +
+      '<button class="pill f" tabindex="-1" data-act="rel-play">' + icon('play') + 'All</button>' +
+      '<button class="pill f" tabindex="-1" data-act="rel-next">' + icon('queue-next') + 'All</button>' +
+      '<button class="pill f" tabindex="-1" data-act="rel-queue">' + icon('queue-last') + 'All</button></div>' +
       '<div class="np-panel vscroll" id="np-panel"></div></div>';
     keepNPArt(oldArt, np);
     bindSlider(np.querySelector('#np-slider'));
@@ -389,6 +408,7 @@ var App = (function () {
     var s = Player.current;
     lastLine = -1;
     var qbar = $('#np-qbar'); if (qbar) qbar.hidden = npTab !== 'queue';
+    var rbar = $('#np-rbar'); if (rbar) rbar.hidden = true; // shown once related tracks are found
     if (npTab === 'stations') {
       panel.innerHTML = UI.loading();
       API.radioStations().then(function (list) {
@@ -422,7 +442,9 @@ var App = (function () {
       panel.innerHTML = UI.loading();
       API.similarSongs(s.id, 30).then(function (songs) {
         if (npTab !== 'related' || !$('#np-panel')) return;
-        $('#np-panel').innerHTML = songs.length ? UI.trackTable(songs, { noAlbum: true, noHead: true, subAlbum: true, noFold: true, extra: ['year', null] }) : UI.empty('No related tracks found');
+        relSongs = songs;
+        var rb = $('#np-rbar'); if (rb) { rb.hidden = !songs.length; $('#np-rcount').textContent = UI.plural(songs.length, 'track'); }
+        $('#np-panel').innerHTML = songs.length ? UI.trackTable(songs, { noAlbum: true, noHead: true, noFold: true, extra: ['year', null] }) : UI.empty('No related tracks found');
         UI.markPlaying();
       });
     }
@@ -770,6 +792,10 @@ var App = (function () {
     'q-go': function (el) { Player.go(+el.getAttribute('data-i')); },
     'q-remove': function (el) { Player.remove(+el.getAttribute('data-i')); },
     'q-clear': function () { Player.clearOthers(); },
+    // Now playing > Related: the whole list
+    'rel-play': function () { if (relSongs.length) Player.playList(relSongs.slice(), 0); },
+    'rel-next': function () { if (relSongs.length) { Player.playNext(relSongs.slice()); UI.toast(UI.plural(relSongs.length, 'track') + ' will play next'); } },
+    'rel-queue': function () { if (relSongs.length) { Player.addToQueue(relSongs.slice()); UI.toast(UI.plural(relSongs.length, 'track') + ' added to the queue'); } },
     set: function (el) {
       var k = el.getAttribute('data-k'), v = el.getAttribute('data-v');
       settings[k] = k === 'maxBitRate' ? +v : /^(scrobble|show[A-Z])/.test(k) ? v === 'true' : v;

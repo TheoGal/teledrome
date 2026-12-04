@@ -147,6 +147,8 @@ var Nav = (function () {
   }
 
   function enterRegion(name, cur, dir, list) {
+    // the player bar is always entered on Play / Pause, wherever focus comes from
+    if (name === 'playerbar') { var pp = list.filter(function (el) { return regionOf(el) === name && el.getAttribute('data-act') === 'toggle'; })[0]; if (pp) return pp; }
     var mem = regionMem[name];
     if (mem && list.indexOf(mem) >= 0) return mem;
     var inRegion = list.filter(function (el) { return regionOf(el) === name; });
@@ -221,6 +223,8 @@ var Nav = (function () {
     }
     var next = best(cur, dir);
     if (next && held && (dir === 'up' || dir === 'down') && listKind(cur) && listKind(cur) !== listKind(next)) return;
+    // held Left / Right: stay inside the row or list (e.g. a Home row's first cover doesn't run on into the sidebar)
+    if (next && held && (dir === 'left' || dir === 'right') && cur.closest(LISTS) && cur.closest(LISTS) !== next.closest(LISTS)) return;
     if (next) focus(next);
     else if (cur.dataset.edge) document.dispatchEvent(new CustomEvent('nav-edge', { detail: { dir: dir, el: cur } }));
   }
@@ -289,8 +293,8 @@ var Nav = (function () {
     }
 
     switch (k) {
-      case KEYS.LEFT: move('left'); break;
-      case KEYS.RIGHT: move('right'); break;
+      case KEYS.LEFT: move('left', held); break;
+      case KEYS.RIGHT: move('right', held); break;
       case KEYS.UP: move('up', held); break;
       case KEYS.DOWN: move('down', held); break;
       case KEYS.ENTER:
