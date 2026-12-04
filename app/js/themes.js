@@ -10,7 +10,9 @@ var THEMES = [
   // Nord's accent is Nord frost #88c0d0 instead of Navidrome's #5e81ac, which is too faint as a focus ring on a TV
   { id: 'nord', name: 'Nord', accent: '#88c0d0', c: { bg: '#3b4252', side: '#2e3440', surface: '#434c5e', surface2: '#4c566a', border: '#434c5e', text: '#e5e9f0', text2: '#b8c1d1', text3: '#8590a6' } },
   { id: 'tokyonight', name: 'Tokyo Night', accent: '#7aa2f7', c: { bg: '#1a1b26', side: '#16161e', surface: '#24283b', surface2: '#292e42', border: '#292e42', text: '#c0caf5', text2: '#a9b1d6', text3: '#6b7394' } },
-  { id: 'rosepine', name: 'Rosé Pine', accent: '#ebbcba', c: { bg: '#191724', side: '#15131e', surface: '#1f1d2e', surface2: '#26233a', border: '#26233a', text: '#e0def4', text2: '#908caa', text3: '#6e6a86' } }
+  { id: 'rosepine', name: 'Rosé Pine', accent: '#ebbcba', c: { bg: '#191724', side: '#15131e', surface: '#1f1d2e', surface2: '#26233a', border: '#26233a', text: '#e0def4', text2: '#908caa', text3: '#6e6a86' } },
+  // Solarized Dark: Navidrome's (base03 / base02 / its hover colour), main text one step brighter than base1 for the TV
+  { id: 'solarized', name: 'Solarized Dark', accent: '#268bd2', c: { bg: '#002b36', side: '#00252f', surface: '#073642', surface2: '#0d4251', border: '#0d4251', text: '#b3c0c0', text2: '#93a1a1', text3: '#657b83' } }
 ];
 
 function themeById(id) { return THEMES.filter(function (t) { return t.id === id; })[0] || THEMES[0]; }

@@ -6,7 +6,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1920,'height':1080})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(APP_URL)
-        for th in ['nord','tokyonight','rosepine']:
+        for th in ['solarized']:
             await pg.evaluate(f"localStorage.clear();localStorage.setItem('teledrome.accounts', JSON.stringify([{{id:'t1',server:'http://localhost:4533',user:'ted',pass:'pw'}}]));localStorage.setItem('teledrome.current', JSON.stringify('t1'));localStorage.setItem('teledrome.settings', JSON.stringify({{theme:'{th}'}}))")
             await pg.reload(); await pg.wait_for_timeout(1800)
             await pg.evaluate("document.querySelector('.nav-item[data-v=tracks]').click()"); await pg.wait_for_timeout(1300)
