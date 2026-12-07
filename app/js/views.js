@@ -221,33 +221,59 @@ var Views = (function () {
   function colFixed(c) { return c.genre ? genreId(c.genre).then(function (gid) { return gid ? { genre_id: gid } : null; }) : Promise.resolve({}); }
   // 2x2 mosaic: covers of the collection's first four albums (for tracks: of the first four different albums among them),
   // in its own sort; fewer than four = the first cover alone; none = the icon
-  function colMosaic(c, el) {
+  // the same request also gives the collection's count (shown in the card subtitle and the list's Count column)
+  function colMosaic(c, el, size) {
     var page = c.page, pr = prefs(page, {}), order = pr.dir === 'desc' ? 'DESC' : 'ASC', isAlb = page.indexOf('albums') >= 0;
+    var big = size || 300, small = Math.round(big / 2);
     colFixed(c).then(function (fixed) {
-      if (!fixed) return [];
+      if (!fixed) return { ids: [], total: 0 };
       var params = Object.assign(Filters.toParams(page, pr.filters), fixed, (isAlb ? SORT_FILTER.album : SORT_FILTER.song)[pr.sort]);
-      return isAlb ? API.ndAlbums(pr.sort, order, 0, 4, params).then(function (r) { return r.albums.map(function (a) { return a.coverArt || a.id; }); })
+      return isAlb ? API.ndAlbums(pr.sort, order, 0, 4, params).then(function (r) { return { ids: r.albums.map(function (a) { return a.coverArt || a.id; }), total: r.total }; })
         : API.ndSongs(pr.sort, order, 0, 40, params).then(function (r) {
           var seen = {}, out = [];
           r.songs.forEach(function (s) { if (out.length < 4 && s.albumId && !seen[s.albumId]) { seen[s.albumId] = 1; out.push(s.albumId); } });
-          return out;
+          return { ids: out, total: r.total };
         });
-    }).then(function (ids) {
-      if (!el.isConnected || !ids.length) return;
-      el.innerHTML = ids.length < 4 ? UI.img(ids[0], 300) : '<div class="mosaic">' + ids.map(function (id) { return UI.img(id, 150); }).join('') + '</div>';
+    }).then(function (res) {
+      if (res.total != null) Array.prototype.forEach.call(document.querySelectorAll('[data-count="' + c.id + '"]'), function (n) {
+        n.textContent = UI.plural(res.total, isAlb ? 'album' : 'track') + (n.getAttribute('data-post') || '');
+      });
+      if (!el.isConnected || !res.ids.length) return;
+      el.innerHTML = res.ids.length < 4 ? UI.img(res.ids[0], big) : '<div class="mosaic">' + res.ids.map(function (id) { return UI.img(id, small); }).join('') + '</div>';
     }).catch(function () {});
   }
+  function colSort(c) {
+    var o = (SORTS[c.page] || []).filter(function (x) { return x[0] === c.sort; })[0];
+    return o ? o[1] + (c.dir ? ', ' + (c.dir === 'desc' ? 'descending' : 'ascending') : '') : '';
+  }
+  var COL_COLS = '70px minmax(0, 1fr) 220px 320px';
 
   var views = {
     collections: function (p, ctx) {
-      var list = API.collections();
-      setView('<div class="page">' + pageHead('Collections', list.length ? UI.plural(list.length, 'collection') : '') +
-        (list.length ? '<div class="grid" id="collections" data-group="grid-collections">' + list.map(function (c) {
+      var list = API.collections(), saved = prefsAll().collections || {}, view = p.view || saved.view || 'grid';
+      var phIc = function (c) { return '<div class="ph">' + icon(c.page.indexOf('albums') >= 0 ? 'disc-3' : 'music', 'ph-ic') + '</div>'; };
+      var toggle = list.length ? headActions('<button class="pill f" tabindex="-1" data-act="view-toggle" data-page="collections" data-v="' + view + '">' +
+        icon(view === 'list' ? 'list' : 'layout-grid') + (view === 'list' ? 'List' : 'Grid') + '</button>') : '';
+      var body;
+      if (!list.length) body = UI.empty('No collections saved yet');
+      else if (view === 'list')
+        // list view: small mosaic, name (type underneath), Count, Sort
+        body = '<div class="tt it" id="collections" data-group="it-collections" data-restore>' +
+          '<div class="tt-head"><div class="tt-hm" style="grid-template-columns:' + COL_COLS + '"><div class="c-n">#</div><div class="c-t">Name</div><div class="c-i">Count</div><div class="c-i">Sort</div></div></div>' +
+          '<div class="tt-body">' + list.map(function (c, i) {
+            return '<div class="ir"><div class="ir-main f" tabindex="-1" style="grid-template-columns:' + COL_COLS + '" data-act="open-collection" data-id="' + esc(c.id) + '">' +
+              '<div class="c-n">' + (i + 1) + '</div>' +
+              '<div class="c-t"><div class="ph tiny col-art" data-cid="' + esc(c.id) + '">' + icon(c.page.indexOf('albums') >= 0 ? 'disc-3' : 'music', 'ph-ic') + '</div>' +
+              '<div class="tt-txt"><div class="t1">' + esc(c.name) + '</div><div class="t2">' + esc(colSub(c)) + '</div></div></div>' +
+              '<div class="c-i" data-count="' + esc(c.id) + '"></div><div class="c-i">' + esc(colSort(c)) + '</div></div></div>';
+          }).join('') + '</div></div>';
+      else body = '<div class="grid" id="collections" data-group="grid-collections">' + list.map(function (c) {
           return '<div class="card f" tabindex="-1" data-act="open-collection" data-id="' + esc(c.id) + '">' +
-            '<div class="card-art col-art" data-cid="' + esc(c.id) + '"><div class="ph">' + icon(c.page.indexOf('albums') >= 0 ? 'disc-3' : 'music', 'ph-ic') + '</div></div>' +
-            '<div class="card-title">' + esc(c.name) + '</div><div class="card-sub">' + esc(colSub(c)) + '</div></div>';
-        }).join('') + '</div>' : UI.empty('No collections saved yet')) + '</div>');
-      list.forEach(function (c) { var el = $('.col-art[data-cid="' + c.id + '"]'); if (el) colMosaic(c, el); });
+            '<div class="card-art col-art" data-cid="' + esc(c.id) + '">' + phIc(c) + '</div>' +
+            '<div class="card-title">' + esc(c.name) + '</div><div class="card-sub" data-count="' + esc(c.id) + '" data-post="' + (c.genre ? esc(' \u2022 ' + c.genre) : '') + '">' + esc(colSub(c)) + '</div></div>';
+        }).join('') + '</div>';
+      setView('<div class="page">' + pageHead('Collections', list.length ? UI.plural(list.length, 'collection') : '', toggle) + body + '</div>');
+      list.forEach(function (c) { var el = $('.col-art[data-cid="' + c.id + '"]'); if (el) colMosaic(c, el, view === 'list' ? 100 : 300); });
     },
 
     collection: function (p, ctx) {
