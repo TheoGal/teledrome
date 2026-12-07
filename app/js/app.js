@@ -19,8 +19,8 @@ var App = (function () {
   var NAV = [
     ['home', 'house', 'Home'], ['search', 'search', 'Search'], ['favorites', 'heart', 'Favorites'], ['toprated', 'star', 'Top rated'],
     ['albums', 'disc-3', 'Albums'], ['artists', 'user', 'Artists'],
-    ['tracks', 'music', 'Tracks'], ['genres', 'tags', 'Genres'], ['folders', 'folder', 'Folders'],
-    ['radio', 'radio', 'Radio'], ['collections', 'package-2', 'Collections'], ['playlists', 'list', 'Playlists']
+    ['tracks', 'music', 'Tracks'], ['genres', 'tags', 'Genres'], ['collections', 'package-2', 'Collections'], ['folders', 'folder', 'Folders'],
+    ['radio', 'radio', 'Radio'], ['playlists', 'list', 'Playlists']
   ];
 
   function snapshot() {
