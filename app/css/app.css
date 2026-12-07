@@ -68,6 +68,11 @@ body.side-mini .nav-item { justify-content: center; padding: 14px 0; position: r
 body.side-mini .nav-item span { display: none; position: absolute; left: calc(100% + 18px); top: 50%; transform: translateY(-50%); background: var(--surface-2); color: var(--text); padding: 8px 16px; border-radius: 10px; white-space: nowrap; font-size: 21px; box-shadow: 0 6px 18px rgba(0, 0, 0, .4); pointer-events: none; }
 body.side-mini .nav-item span::before { content: ''; position: absolute; left: -8px; top: 50%; transform: translateY(-50%); border: 8px solid transparent; border-left: 0; border-right-color: var(--surface-2); }
 body.side-mini .nav-item:focus span { display: block; }
+/* library switcher (sidebar top, with two or more libraries picked in Settings) */
+.sb-lib { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.lib-btn span { flex: 1; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text); }
+.lib-btn .dd { opacity: .6; }
+body.side-mini .lib-btn .dd { display: none; }
 .sb-spacer { flex: 1; }
 .sb-foot { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 8px; }
 

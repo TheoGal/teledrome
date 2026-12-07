@@ -14,6 +14,7 @@ var API = (function () {
     var list = accounts(), cur = lsGet('teledrome.current', null);
     cfg = list.filter(function (a) { return a.id === cur; })[0] || list[0] || null;
     libSel = cfg ? lsGet('teledrome.libs.' + cfg.id, null) : null;
+    libActive = cfg ? lsGet('teledrome.libActive.' + cfg.id, null) : null;
     return cfg;
   }
   // add or update an account (same server + user = same account) and make it the current one
@@ -22,13 +23,13 @@ var API = (function () {
     var list = accounts().filter(function (a) { return a.id !== c.id; });
     list.unshift(c);
     lsSet('teledrome.accounts', list); lsSet('teledrome.current', c.id);
-    cfg = c; libSel = lsGet('teledrome.libs.' + c.id, null); clearCache();
+    cfg = c; libSel = lsGet('teledrome.libs.' + c.id, null); libActive = lsGet('teledrome.libActive.' + c.id, null); clearCache();
   }
   function switchTo(id) { lsSet('teledrome.current', id); }
   function removeAccount(id) {
     var list = accounts().filter(function (a) { return a.id !== id; });
     lsSet('teledrome.accounts', list);
-    lsSet('teledrome.queue.' + id, null); lsSet('teledrome.libs.' + id, null);
+    lsSet('teledrome.queue.' + id, null); lsSet('teledrome.libs.' + id, null); lsSet('teledrome.libActive.' + id, null);
     if (lsGet('teledrome.current', null) === id) lsSet('teledrome.current', list[0] ? list[0].id : null);
   }
   function clear() { cfg = null; clearCache(); nd.token = null; nd.ok = false; }
@@ -53,10 +54,15 @@ var API = (function () {
   function mergeLists(rs) { return { artists: mergeById(rs, 'artists'), albums: mergeById(rs, 'albums'), songs: mergeById(rs, 'songs') }; }
 
   /* ---------- Libraries (Navidrome multi-library) ----------
-     libSel = null for all libraries, or the ids picked in Settings. Native lists get library_id (like Navidrome's
-     own web UI); Subsonic calls get musicFolderId for one library, or are merged / sent to the native API for several. */
-  var libSel = null;
-  function libs() { return libSel && libSel.length ? libSel : null; }
+     libSel = the ids picked in Settings (null = None = all libraries). With two or more picked, the sidebar's library
+     switcher shows them and one is active at a time (libActive, remembered per account, like Plex); the filter is then
+     that one library. Native lists get library_id (like Navidrome's own web UI); Subsonic calls get musicFolderId for one
+     library, or are merged / sent to the native API for several. */
+  var libSel = null, libActive = null;
+  function picked() { return libSel && libSel.length ? libSel : null; }
+  function switchable() { var p = picked(); return p && p.length >= 2 ? p : null; }
+  function active() { var p = switchable(); return !p ? null : p.indexOf(libActive) >= 0 ? libActive : p[0]; }
+  function libs() { return switchable() ? [active()] : picked(); }
 
   function normServer(s) {
     s = (s || '').trim().replace(/\/+$/, '');
@@ -221,7 +227,10 @@ var API = (function () {
   return {
     load: load, save: save, clear: clear, normServer: normServer,
     accounts: accounts, switchTo: switchTo, removeAccount: removeAccount,
-    get libs() { return libs(); },
+    get libs() { return picked(); },          // the libraries picked in Settings (null = None)
+    get libSwitch() { return switchable(); }, // the switcher's libraries (two or more picked), else null
+    get libActive() { return active(); },
+    setLibActive: function (id) { libActive = id; lsSet('teledrome.libActive.' + cfg.id, id); clearCache(); },
     setLibs: function (ids) { libSel = ids && ids.length ? ids : null; lsSet('teledrome.libs.' + cfg.id, libSel); clearCache(); },
     libraries: function () {
       return call('getMusicFolders').then(function (r) { return arr(r.musicFolders && r.musicFolders.musicFolder).map(function (f) { return { id: String(f.id), name: f.name }; }); });

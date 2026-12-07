@@ -173,11 +173,21 @@ var App = (function () {
   function navItems() {
     return navOrder().filter(function (id) { return !navHidden(id); }).map(function (id) { return NAV.filter(function (n) { return n[0] === id; })[0]; });
   }
+  // library names for the switcher (fetched once per run; the button fills in when they arrive)
+  var libNames = null;
+  function libName(id) {
+    if (libNames) { var l = libNames.filter(function (x) { return x.id === id; })[0]; return l ? l.name : ''; }
+    API.libraries().then(function (list) { libNames = list; var el = $('#sb-lib-name'); if (el) el.textContent = libName(API.libActive); }).catch(function () {});
+    return '';
+  }
   function buildSidebar() {
     $('#sidebar').innerHTML =
       // the logo folds / unfolds the sidebar: it turns into a chevron when focused or hovered
       '<div class="brand"><button class="logo f" tabindex="-1" data-act="side-fold" title="' + (settings.sideMini ? 'Unfold' : 'Fold') + ' sidebar">' +
       '<span class="lg">' + icon('disc-3') + '</span><span class="ch">' + icon(settings.sideMini ? 'chevron-right' : 'chevron-left') + '</span></button><span>Teledrome</span></div>' +
+      // library switcher: only with two or more libraries picked in Settings (None or one: hidden)
+      (API.libSwitch ? '<div class="sb-lib"><button class="nav-item lib-btn f" tabindex="-1" data-act="lib-switch">' + icon('library-big') +
+        '<span id="sb-lib-name">' + esc(libName(API.libActive)) + '</span>' + icon('chevron-down', 'dd') + '</button></div>' : '') +
       '<nav>' + navItems().map(function (n) {
         return '<button class="nav-item f" tabindex="-1" data-act="nav" data-v="' + n[0] + '">' + icon(n[1]) + '<span>' + n[2] + '</span></button>';
       }).join('') + '</nav>' +
@@ -857,12 +867,25 @@ var App = (function () {
       API.clear(); showLogin();
     },
     /* Settings > Libraries: None (no filter = all, like Navidrome and Feishin), or any mix of the user's libraries */
-    'lib-all': function () { API.setLibs(null); relist({}, 'lib-all', null, true); },
+    'lib-all': function () { API.setLibs(null); buildSidebar(); relist({}, 'lib-all', null, true); },
+    // sidebar: pick the active library among those picked in Settings (like Plex)
+    'lib-switch': function () {
+      var cur = API.libActive;
+      UI.menu('Library', (API.libSwitch || []).map(function (id) {
+        return { icon: id === cur ? 'check' : '', on: id === cur, label: libName(id) || id, run: function () {
+          if (id === cur) return;
+          API.setLibActive(id);
+          buildSidebar();
+          relist({}, 'lib-switch', '#sidebar .lib-btn'); // the page shows the new library (from the top); focus stays on the switcher
+        } };
+      }));
+    },
     'lib-toggle': function (el) {
       var id = el.getAttribute('data-v');
       var sel = (API.libs || []).slice(), i = sel.indexOf(id);
       if (i >= 0) sel.splice(i, 1); else sel.push(id);
       API.setLibs(sel.length ? sel : null); // picking every library keeps them all picked (as Navidrome / Feishin); the last one off = None
+      buildSidebar(); // the library switcher appears with two or more picked
       relist({}, 'lib-toggle', '#view [data-act="lib-toggle"][data-v="' + id + '"]', true);
     }
   };
