@@ -151,10 +151,20 @@ var Player = (function () {
     go(index - 1);
   }
 
+  // radio has no real pause: pausing cuts the stream (nothing keeps downloading), Play reconnects to the live stream
+  function cutRadio() { audio.pause(); audio.removeAttribute('src'); audio.load(); emit('state'); }
   function toggle() {
     if (!current()) return;
-    if (audio.paused) { var p = audio.play(); if (p && p.catch) p.catch(function () {}); }
+    if (audio.paused) {
+      if (radio && !audio.getAttribute('src')) audio.src = radio.streamUrl;
+      var p = audio.play(); if (p && p.catch) p.catch(function () {});
+    } else if (radio) cutRadio();
     else audio.pause();
+  }
+  // leaving the app (Home, another app): pause; a track stays where it was, radio is cut
+  function suspend() {
+    if (radio) { if (audio.getAttribute('src')) cutRadio(); }
+    else if (current() && !audio.paused) audio.pause();
   }
 
   function setShuffle(on) {
@@ -245,7 +255,8 @@ var Player = (function () {
     addToQueue: function (songs) { insert(songs, false); UI.toast(songs.length > 1 ? songs.length + ' tracks added to queue' : 'Added to queue'); },
     next: function () { next(false); }, prev: prev, toggle: toggle, go: go, remove: remove, moveNext: moveNext, clear: clear, clearOthers: clearOthers,
     play: function () { if (current() && audio.paused) toggle(); },
-    pause: function () { audio.pause(); },
+    pause: function () { if (radio) cutRadio(); else audio.pause(); },
+    suspend: suspend,
     stop: function () { audio.pause(); audio.currentTime = 0; },
     seek: function (t) { if (current() && !radio && isFinite(t)) audio.currentTime = Math.max(0, t); },
     seekBy: function (d) { if (current() && !radio) audio.currentTime = Math.max(0, audio.currentTime + d); },

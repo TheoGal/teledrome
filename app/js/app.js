@@ -192,6 +192,9 @@ var App = (function () {
     inp.addEventListener('submit-input', function () { this.blur(); Nav.focus(el.querySelector('#ask-ok')); });
     el.querySelector('#ask-ok').addEventListener('click', ok);
   }
+  // leaving the app (Home button, switching apps): webOS keeps it running in the background, so pause playback
+  // (radio: the stream is cut, nothing keeps downloading); coming back, it stays paused until Play
+  document.addEventListener('visibilitychange', function () { if (document.hidden) Player.suspend(); });
   function buildSidebar() {
     $('#sidebar').innerHTML =
       // the logo folds / unfolds the sidebar: it turns into a chevron when focused or hovered
