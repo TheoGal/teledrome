@@ -192,36 +192,12 @@ var App = (function () {
     inp.addEventListener('submit-input', function () { this.blur(); Nav.focus(el.querySelector('#ask-ok')); });
     el.querySelector('#ask-ok').addEventListener('click', ok);
   }
-  // leaving the app (Home button, switching apps): webOS keeps it running in the background, so pause playback
-  // (radio: the stream is cut, nothing keeps downloading); coming back, it stays paused until Play
+  // leaving the app (any launcher): webOS sends hidden, then freezes the app; pause (radio: cut the stream, nothing downloads)
   document.addEventListener('visibilitychange', function () { if (document.hidden) Player.suspend(); });
-  ['pagehide', 'freeze'].forEach(function (n) { (n === 'freeze' ? document : window).addEventListener(n, function () { Player.suspend(); }); });
-  // coming back via the icon or Recents while still running: make sure it is paused
-  document.addEventListener('webOSRelaunch', function () { Player.suspend(); });
-  // TEMPORARY diagnostics: which lifecycle events the TV really sends on Home / return; remove once known
-  (function () {
-    var log = [], beat = Date.now(), gap = 0, au = document.querySelector('audio'), box = null, t0 = Date.now();
-    setInterval(function () { var n = Date.now(); if (n - beat > gap) gap = n - beat; beat = n; }, 1000);
-    function add(n) {
-      var s = ((Date.now() - t0) / 1000).toFixed(1) + 's ' + n + ' hidden=' + document.hidden + (au ? ' paused=' + au.paused + ' t=' + au.currentTime.toFixed(1) + ' src=' + (au.getAttribute('src') ? 'yes' : 'no') : '') + ' biggest timer gap=' + (gap / 1000).toFixed(1) + 's';
-      log.push(s); if (log.length > 14) log.shift();
-      if (n === 'webOSRelaunch' || n === 'focus' || (n === 'visibilitychange' && !document.hidden) || n === 'resume' || n === 'pageshow') show();
-    }
-    function show() {
-      if (!box) { box = document.createElement('div'); box.style.cssText = 'position:fixed;left:40px;top:40px;z-index:99999;background:#000;color:#0f0;font:20px monospace;padding:16px 20px;white-space:pre;border:2px solid #0f0'; document.body.appendChild(box); }
-      box.textContent = 'Lifecycle log (closes in 30s)\n' + log.join('\n'); box.style.display = 'block';
-      clearTimeout(box._t); box._t = setTimeout(function () { box.style.display = 'none'; }, 30000);
-    }
-    document.addEventListener('visibilitychange', function () { add('visibilitychange'); });
-    document.addEventListener('webOSRelaunch', function () { add('webOSRelaunch'); });
-    document.addEventListener('freeze', function () { add('freeze'); });
-    document.addEventListener('resume', function () { add('resume'); });
-    window.addEventListener('pagehide', function () { add('pagehide'); });
-    window.addEventListener('pageshow', function () { add('pageshow'); });
-    window.addEventListener('blur', function () { add('blur'); });
-    window.addEventListener('focus', function () { add('focus'); });
-    if (au) ['pause', 'play', 'emptied'].forEach(function (n) { au.addEventListener(n, function () { add('audio ' + n); }); });
-  })();
+  // coming back: webOS resumes the audio on its own, so pause it again; it stays paused until Play
+  var backAt = 0;
+  document.addEventListener('webOSRelaunch', function () { backAt = Date.now(); Player.suspend(); });
+  document.getElementById('audio').addEventListener('play', function () { if (Date.now() - backAt < 1500) Player.suspend(); });
   function buildSidebar() {
     $('#sidebar').innerHTML =
       // the logo folds / unfolds the sidebar: it turns into a chevron when focused or hovered

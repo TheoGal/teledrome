@@ -20,6 +20,7 @@ async def main():
         t = await pg.evaluate(f"{A}.currentTime")
         print('left the app -> paused:', await pg.evaluate("Player.paused"), '| position kept:', t > 0.2)
         await pg.evaluate(SHOW); await pg.wait_for_timeout(500)
+        await pg.evaluate("document.dispatchEvent(new Event('webOSRelaunch')); document.getElementById('audio').play()"); await pg.wait_for_timeout(300)
         print('back in the app -> still paused:', await pg.evaluate("Player.paused"))
         # radio
         await pg.evaluate("document.querySelector('.nav-item[data-v=radio]').click()"); await pg.wait_for_timeout(1300)
