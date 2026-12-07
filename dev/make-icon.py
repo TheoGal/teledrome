@@ -6,9 +6,12 @@ from PIL import Image, ImageDraw, ImageFont
 import os
 APP_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app')
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
-# disc-3.svg from the lucide-static npm package
-ICON_SVG = os.environ.get('ICON_SVG', 'node_modules/lucide-static/icons/disc-3.svg')
-svg = open(ICON_SVG).read().replace('stroke-width="2"','stroke-width="1.8"').replace('<svg','<svg style="width:100%;height:100%"')
+# Lucide disc-3, taken from the app's own icon map (app/js/icons.js)
+import re, json
+_icons = open(os.path.join(APP_DIR, 'js', 'icons.js'), encoding='utf-8').read()
+_inner = json.loads(re.search(r'"disc-3":("(?:[^"\\]|\\.)*")', _icons).group(1))
+svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
+       'stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%">' + _inner + '</svg>')
 async def render(pg, color, size, path):
     html = f'<html><body style="margin:0"><div id="i" style="width:{size}px;height:{size}px;background:{color};display:grid;place-items:center;color:#fff"><div style="width:{int(size*0.62)}px;height:{int(size*0.62)}px">{svg}</div></div></body></html>'
     await pg.set_content(html)
@@ -19,8 +22,9 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME)
         pg = await b.new_page()
         if len(colors) == 1:
-            await render(pg, colors[0], 80, APP_DIR + '/icon.png')
-            await render(pg, colors[0], 130, APP_DIR + '/largeIcon.png')
+            # 512px both (LG's docs list 80 / 130, but newer launchers draw tiles bigger and scale small icons up, soft)
+            await render(pg, colors[0], 512, APP_DIR + '/icon.png')
+            await render(pg, colors[0], 512, APP_DIR + '/largeIcon.png')
         else:
             tiles=[]
             for i,c in enumerate(colors):

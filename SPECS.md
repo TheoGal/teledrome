@@ -24,7 +24,7 @@ Claude's notebook for this project: what the app is, how it is built, every deci
 | App id | `theogal.teledrome` |
 | Vendor | TheoGal |
 | Version | 1.0.0 (frozen while testing) |
-| Icon | Square PNGs (`icon.png` 80px, `largeIcon.png` 130px), background `#1e2a4f`, white Lucide `disc-3`. **Must be square, no rounded corners**: the TV rounds them itself. Ted rejected an almost-black background. Regenerate with `dev/make-icon.py`. |
+| Icon | Square PNGs, both 512px (`icon.png`, `largeIcon.png`; LG docs list 80 / 130, but newer launchers scale small icons up and they look soft; Ted's other webOS apps use 512), background `#1e2a4f`, white Lucide `disc-3`. **Must be square, no rounded corners**: the TV rounds them itself. Ted rejected an almost-black background. Regenerate with `dev/make-icon.py`. |
 | License | MIT (Copyright TheoGal). Third-party: Inter font (OFL 1.1), Lucide icons (ISC, some MIT via Feather), see THIRD_PARTY_NOTICES.md |
 
 ## 3. Repo layout and workflow
