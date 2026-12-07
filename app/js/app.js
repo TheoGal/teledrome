@@ -260,10 +260,18 @@ var App = (function () {
     pr.setAttribute('data-rid', s && !s.radio ? s.id : '');
     Array.prototype.forEach.call(pr.querySelectorAll('.st'), function (st, k) { st.classList.toggle('on', !!(s && k < (s.userRating || 0))); });
     document.body.classList.toggle('radio-on', !!(s && s.radio));
-    if (s && s.radio) { art.innerHTML = UI.radioArt(s, 150); $('#pb-d').textContent = 'LIVE'; }
+    if (s && s.radio) art.innerHTML = UI.radioArt(s, 150);
+    // radio: the controls that don't apply stay in place, greyed out, not focusable, not clickable
+    Array.prototype.forEach.call(document.querySelectorAll(RADIO_OFF), function (el) { setOff(el, !!(s && s.radio)); });
     document.body.classList.toggle('has-track', !!s);
     UI.markPlaying();
     if (UI.hasOverlay('np-ov')) renderNP();
+  }
+  var RADIO_OFF = '#pb-shuffle, #playerbar [data-act="prev"], #playerbar [data-act="next"], #pb-repeat, #pb-slider, #pb-rate, #pb-fav, #playerbar [data-act="open-lyrics"]';
+  function setOff(el, off) {
+    el.classList.toggle('dis', off);
+    if (el.tagName === 'BUTTON') el.disabled = off;
+    Array.prototype.forEach.call(el.querySelectorAll('button'), function (b) { b.disabled = off; }); // the rating's stars
   }
   function updateState() {
     $('#pb-play').innerHTML = icon(Player.paused ? 'play' : 'pause');
@@ -286,7 +294,7 @@ var App = (function () {
     Array.prototype.forEach.call(document.querySelectorAll('.slider'), function (sl) {
       sl.style.setProperty('--p', pct + '%');
     });
-    $('#pb-t').textContent = UI.dur(d.t); $('#pb-d').textContent = d.live ? 'LIVE' : UI.dur(d.d);
+    $('#pb-t').textContent = d.live ? '' : UI.dur(d.t); $('#pb-d').textContent = d.live ? '' : UI.dur(d.d);
     var np = $('.np');
     if (np && d.live) return;
     if (np) { np.querySelector('.np-t').textContent = UI.dur(d.t); np.querySelector('.np-d').textContent = UI.dur(d.d); syncLyrics(d.t); }
@@ -390,8 +398,13 @@ var App = (function () {
       '<div class="np-left" data-col><div class="np-back" data-group="np-back"><button class="ib back f" tabindex="-1" data-act="close-overlay" title="Back">' + icon('chevron-left') + '</button></div>' + UI.radioArt(s, 800, 'np-art') +
       '<div class="np-meta"><div class="np-title">' + esc(s.title) + '</div>' +
       '<div class="np-sub"><span>Internet radio</span>' + (s.homePageUrl ? '<span class="dot">•</span><span>' + esc(s.homePageUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) + '</span>' : '') + '</div></div>' +
-      '<div class="np-ctl" data-group="np-ctl" data-restore><span class="live-badge">LIVE</span>' +
-      '<button class="np-play f" tabindex="-1" data-act="toggle">' + icon(Player.paused ? 'play' : 'pause') + '</button></div></div>' +
+      // the same controls as for a track; all but Play / Pause greyed out, not focusable, not clickable
+      '<div class="np-ctl" data-group="np-ctl" data-restore>' +
+      '<button class="ib big f np-shuffle dis" tabindex="-1" data-act="shuffle" disabled>' + icon('shuffle') + '</button>' +
+      '<button class="ib big f dis" tabindex="-1" data-act="prev" disabled>' + icon('skip-back') + '</button>' +
+      '<button class="np-play f" tabindex="-1" data-act="toggle">' + icon(Player.paused ? 'play' : 'pause') + '</button>' +
+      '<button class="ib big f dis" tabindex="-1" data-act="next" disabled>' + icon('skip-forward') + '</button>' +
+      '<button class="ib big f np-repeat dis" tabindex="-1" data-act="repeat" disabled>' + icon('repeat') + '</button></div></div>' +
       // Stations to switch to, and the music queue (kept while the radio plays; picking a track there resumes it)
       '<div class="np-right" data-col><div class="np-tabs" data-group="np-tabs" data-restore>' +
       '<button class="tab f' + (npTab !== 'queue' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="stations">Stations</button>' +

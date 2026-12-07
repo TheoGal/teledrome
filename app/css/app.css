@@ -493,14 +493,12 @@ body.pointer .card:focus .card-acts { opacity: 1; pointer-events: auto; }
 .dh-back .back:focus { box-shadow: var(--focus); }
 
 /* internet radio */
-body.radio-on #pb-shuffle, body.radio-on #pb-repeat, body.radio-on #pb-fav, body.radio-on #pb-rate, body:not(.has-track) #pb-rate,
-body.radio-on .pb-ctl [data-act="prev"], body.radio-on .pb-ctl [data-act="next"], body.radio-on .pb-right [data-act="open-lyrics"] { visibility: hidden; }
-body.radio-on #pb-t, body.radio-on #pb-slider { display: none; }
-body.radio-on .pb-prog { justify-content: center; }
-body.radio-on #pb-d { color: var(--primary); font-weight: 700; letter-spacing: 1px; }
+body:not(.has-track) #pb-rate { visibility: hidden; }
+/* radio: controls that don't apply stay in place, greyed out (not focusable or clickable: .dis / disabled) */
+.dis { opacity: .3; pointer-events: none; }
+body.radio-on .sl-fill, body.radio-on .sl-knob { visibility: hidden; }
 .pb-art .ph.fold .ic { font-size: 40px; }
 .np-art.fold .ic { font-size: 220px; }
-.live-badge { padding: 8px 18px; border-radius: 20px; background: var(--primary); color: var(--on-primary); font-weight: 800; letter-spacing: 2px; font-size: 18px; }
 .ir-main.playing .t1 { color: var(--primary); }
 
 /* Settings > Sidebar */

@@ -23,7 +23,7 @@ var Nav = (function () {
 
   function candidates() {
     return Array.prototype.filter.call(layer().querySelectorAll('.f'), function (el) {
-      return !el.disabled && visible(el);
+      return !el.disabled && !el.classList.contains('dis') && visible(el); // .dis: shown greyed out, not focusable
     });
   }
 

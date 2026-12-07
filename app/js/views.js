@@ -171,6 +171,13 @@ var Views = (function () {
 
   function noneMsg(pr, what) { return UI.empty(Filters.count(pr.filters) ? 'Nothing matches these filters' : 'No ' + what); }
   function headActions(html) { return '<div class="head-actions" data-group="head-actions">' + html + '</div>'; }
+  // the label above an album's title: all its release types (as Navidrome splits the tag, with the separator set on the
+  // server), plus "Compilation" when Navidrome's compilation flag is set and it isn't already one of them; "Album" if none
+  function releaseLabel(a) {
+    var rt = (a.releaseTypes || []).filter(function (x) { return x && x.trim(); });
+    if (a.isCompilation && !rt.some(function (x) { return x.trim().toLowerCase() === 'compilation'; })) rt.push('Compilation');
+    return rt.length ? rt.join(', ') : 'Album';
+  }
   function sortItems(list, pr, numKey) {
     if (pr.sort === 'random') { list.sort(function () { return Math.random() - 0.5; }); return list; }
     if (pr.sort === 'name') list.sort(byName);
@@ -407,7 +414,7 @@ var Views = (function () {
           });
         } else body = UI.trackTable(songs, { extra: ['plays', 'last'], noAlbum: true, noCover: true, numbers: 'track', genre: true });
         setView('<div class="page detail">' + detailHeader({
-          kind: a.releaseTypes && a.releaseTypes[0] ? a.releaseTypes[0] : 'Album', title: a.name, cover: a.coverArt || a.id, sub: sub, meta: meta, rate: UI.rateBtn('album', a),
+          kind: releaseLabel(a), title: a.name, cover: a.coverArt || a.id, sub: sub, meta: meta, rate: UI.rateBtn('album', a),
           playAct: 'play-ctx', nextAct: 'next-ctx', lastAct: 'last-ctx', starAct: 'star-album', starred: !!a.starred
         }) + '<div class="detail-body">' + body + '</div><div id="more-by"></div></div>');
         API.artist(a.artistId).then(function (ar) {
