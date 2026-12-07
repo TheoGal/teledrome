@@ -537,8 +537,9 @@ var Views = (function () {
         var box = $('#set-libs'); if (!ctx.alive() || !box || list.length < 2) return;
         var sel = API.libs;
         box.hidden = false;
-        box.innerHTML = '<h3>Libraries</h3><div class="muted small">Albums, artists, tracks, Home, search and favorites only show music from the picked libraries.</div>' +
-          '<div class="chips" data-group="set-lib"><button class="chip f' + (sel ? '' : ' on') + '" tabindex="-1" data-act="lib-all">All libraries</button>' +
+        // like Navidrome and Feishin: "None" = no library filter, so all of the user's libraries
+        box.innerHTML = '<h3>Libraries</h3><div class="muted small">Albums, artists, tracks, Home, search and favorites only show music from the picked libraries. None picked: all of them.</div>' +
+          '<div class="chips" data-group="set-lib"><button class="chip f' + (sel ? '' : ' on') + '" tabindex="-1" data-act="lib-all">None</button>' +
           list.map(function (l) {
             return '<button class="chip f' + (sel && sel.indexOf(l.id) >= 0 ? ' on' : '') + '" tabindex="-1" data-act="lib-toggle" data-v="' + esc(l.id) + '">' + esc(l.name) + '</button>';
           }).join('') + '</div>';

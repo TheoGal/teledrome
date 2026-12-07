@@ -856,13 +856,13 @@ var App = (function () {
       if (API.accounts().length) { location.reload(); return; }
       API.clear(); showLogin();
     },
-    /* Settings > Libraries: All, or any mix of the user's libraries */
+    /* Settings > Libraries: None (no filter = all, like Navidrome and Feishin), or any mix of the user's libraries */
     'lib-all': function () { API.setLibs(null); relist({}, 'lib-all', null, true); },
     'lib-toggle': function (el) {
-      var id = el.getAttribute('data-v'), all = document.querySelectorAll('#view [data-act="lib-toggle"]').length;
+      var id = el.getAttribute('data-v');
       var sel = (API.libs || []).slice(), i = sel.indexOf(id);
       if (i >= 0) sel.splice(i, 1); else sel.push(id);
-      API.setLibs(sel.length >= all ? null : sel);
+      API.setLibs(sel.length ? sel : null); // picking every library keeps them all picked (as Navidrome / Feishin); the last one off = None
       relist({}, 'lib-toggle', '#view [data-act="lib-toggle"][data-v="' + id + '"]', true);
     }
   };
