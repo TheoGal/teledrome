@@ -29,7 +29,7 @@ var API = (function () {
   function removeAccount(id) {
     var list = accounts().filter(function (a) { return a.id !== id; });
     lsSet('teledrome.accounts', list);
-    lsSet('teledrome.queue.' + id, null); lsSet('teledrome.libs.' + id, null); lsSet('teledrome.libActive.' + id, null);
+    lsSet('teledrome.queue.' + id, null); lsSet('teledrome.libs.' + id, null); lsSet('teledrome.libActive.' + id, null); lsSet('teledrome.collections.' + id, null);
     if (lsGet('teledrome.current', null) === id) lsSet('teledrome.current', list[0] ? list[0].id : null);
   }
   function clear() { cfg = null; clearCache(); nd.token = null; nd.ok = false; }
@@ -230,6 +230,9 @@ var API = (function () {
     get libs() { return picked(); },          // the libraries picked in Settings (null = None)
     get libSwitch() { return switchable(); }, // the switcher's libraries (two or more picked), else null
     get libActive() { return active(); },
+    // collections (saved album / track lists with their sort and filters, like Feishin's), kept per account on the TV
+    collections: function () { return cfg ? lsGet('teledrome.collections.' + cfg.id, []) : []; },
+    saveCollections: function (list) { if (cfg) lsSet('teledrome.collections.' + cfg.id, list && list.length ? list : null); },
     setLibActive: function (id) { libActive = id; lsSet('teledrome.libActive.' + cfg.id, id); clearCache(); },
     setLibs: function (ids) { libSel = ids && ids.length ? ids : null; lsSet('teledrome.libs.' + cfg.id, libSel); clearCache(); },
     libraries: function () {

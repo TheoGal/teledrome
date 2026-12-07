@@ -1,7 +1,7 @@
 /* App shell: router, sidebar, player bar, now playing, queue, login, remote keys */
 var App = (function () {
   var VERSION = '1.0.0';
-  var defaults = { maxBitRate: 0, format: 'raw', scrobble: true, theme: 'default', accent: '', navOrder: null, showRadio: true, showFolders: true, showFavorites: true, showTopRated: true, showGenres: true, showStars: true, showHearts: true, sideMini: false };
+  var defaults = { maxBitRate: 0, format: 'raw', scrobble: true, theme: 'default', accent: '', navOrder: null, showRadio: true, showFolders: true, showCollections: true, showFavorites: true, showTopRated: true, showGenres: true, showStars: true, showHearts: true, sideMini: false };
   var settings = Object.assign({}, defaults);
   try {
     var saved = JSON.parse(localStorage.getItem('teledrome.settings') || '{}');
@@ -20,7 +20,7 @@ var App = (function () {
     ['home', 'house', 'Home'], ['search', 'search', 'Search'], ['favorites', 'heart', 'Favorites'], ['toprated', 'star', 'Top rated'],
     ['albums', 'disc-3', 'Albums'], ['artists', 'user', 'Artists'],
     ['tracks', 'music', 'Tracks'], ['genres', 'tags', 'Genres'], ['folders', 'folder', 'Folders'],
-    ['radio', 'radio', 'Radio'], ['playlists', 'list', 'Playlists']
+    ['radio', 'radio', 'Radio'], ['collections', 'package-2', 'Collections'], ['playlists', 'list', 'Playlists']
   ];
 
   function snapshot() {
@@ -52,6 +52,7 @@ var App = (function () {
     $('#main').scrollTop = 0;
     var fn = Views[entry.name];
     if (!fn) return;
+    Views.resetCol(); // only a collection's page saves sort / filters into the collection
     var p = fn(entry.params, ctx);
     if (keep) $('#main').scrollTop = keep;
     if (opts.focusSel) { var fs = $(opts.focusSel); if (fs) Nav.focus(fs, { noScroll: true }); }
@@ -168,7 +169,7 @@ var App = (function () {
     return saved;
   }
   // sidebar entries that can be hidden (eyes in Settings > Sidebar); the others are always shown
-  var NAV_OPTIONAL = { favorites: 'showFavorites', toprated: 'showTopRated', genres: 'showGenres', folders: 'showFolders', radio: 'showRadio' };
+  var NAV_OPTIONAL = { favorites: 'showFavorites', toprated: 'showTopRated', genres: 'showGenres', folders: 'showFolders', radio: 'showRadio', collections: 'showCollections' };
   function navHidden(id) { var k = NAV_OPTIONAL[id]; return !!k && !settings[k]; }
   function navItems() {
     return navOrder().filter(function (id) { return !navHidden(id); }).map(function (id) { return NAV.filter(function (n) { return n[0] === id; })[0]; });
@@ -179,6 +180,17 @@ var App = (function () {
     if (libNames) { var l = libNames.filter(function (x) { return x.id === id; })[0]; return l ? l.name : ''; }
     API.libraries().then(function (list) { libNames = list; var el = $('#sb-lib-name'); if (el) el.textContent = libName(API.libActive); }).catch(function () {});
     return '';
+  }
+  // a small card asking for a name (Save as collection, Rename); Enter on the field or Save confirms
+  function askName(title, value, done) {
+    var el = UI.openOverlay('<div class="ask"><h3>' + esc(title) + '</h3>' +
+      '<input class="f autofocus" tabindex="-1" type="text" id="ask-name" autocomplete="off" spellcheck="false" value="' + esc(value || '') + '">' +
+      '<div class="ask-btns" data-group="ask-btns"><button class="pill f primary" tabindex="-1" id="ask-ok">' + icon('check') + 'Save</button>' +
+      '<button class="pill f" tabindex="-1" data-act="close-overlay">Cancel</button></div></div>', 'ask-ov');
+    var inp = el.querySelector('#ask-name');
+    function ok() { var v = inp.value.trim(); if (!v) { Nav.focus(inp); return; } UI.closeOverlay(el); done(v); }
+    inp.addEventListener('submit-input', function () { this.blur(); Nav.focus(el.querySelector('#ask-ok')); });
+    el.querySelector('#ask-ok').addEventListener('click', ok);
   }
   function buildSidebar() {
     $('#sidebar').innerHTML =
@@ -772,6 +784,44 @@ var App = (function () {
     // favorite tracks (up to 500, newest favorites first), whichever Favorites tab is open
     'play-favs': function () { favSongs(Player.shuffle ? 'random' : 'starredAt', function (s) { Player.playList(s, 0); }); },
     // Tracks > Play all: as sorted and filtered, up to 500 (a random 500 of them in shuffle mode)
+    /* ---------- Collections ---------- */
+    'open-collection': function (el) { go('collection', { id: el.getAttribute('data-id') }); },
+    // Save as collection (Albums, Tracks, genre pages): the list as it is now (sort, filters, view), under a name
+    'col-save': function (el) {
+      var page = el.getAttribute('data-page'), top = stack[stack.length - 1], pr = Views.prefs(page, top.params);
+      var genre = page.indexOf('genre-') === 0 ? top.params.name : null;
+      var what = page.indexOf('albums') >= 0 ? 'albums' : 'tracks';
+      askName('Save as collection', (genre ? genre + ' ' + what : what.charAt(0).toUpperCase() + what.slice(1)) + ' (' + pr.label + ')', function (name) {
+        var c = { id: Date.now().toString(36), name: name, page: page, sort: pr.sort, dir: pr.dir, filters: pr.filters, view: pr.view };
+        if (genre) c.genre = genre;
+        API.saveCollections(API.collections().concat([c]));
+        UI.toast('Saved as collection "' + name + '"');
+      });
+    },
+    'col-rename': function () {
+      var top = stack[stack.length - 1], c = API.collections().filter(function (x) { return x.id === top.params.id; })[0];
+      if (!c) return;
+      askName('Rename collection', c.name, function (name) {
+        API.saveCollections(API.collections().map(function (x) { if (x.id === c.id) x.name = name; return x; }));
+        relist({}, 'col-rename', null, true);
+      });
+    },
+    'col-delete': function () {
+      var top = stack[stack.length - 1], c = API.collections().filter(function (x) { return x.id === top.params.id; })[0];
+      if (!c) return;
+      UI.menu('Delete "' + c.name + '"?', [
+        { icon: 'trash-2', label: 'Delete collection', run: function () { API.saveCollections(API.collections().filter(function (x) { return x.id !== c.id; })); back(); } },
+        { icon: 'x', label: 'Cancel', on: true, run: function () {} }
+      ]);
+    },
+    // a tracks collection: Play all, like the Tracks page (up to 500, in shuffle mode a random 500)
+    'col-play': function () {
+      var x = App.ctxCol; if (!x) return;
+      var fp = Object.assign(Filters.toParams(x.page, x.pr.filters), x.fixed, x.pr.sort === 'rating' ? { has_rating: 'true' } : {});
+      API.ndSongs(Player.shuffle ? 'random' : x.pr.sort, x.pr.dir === 'desc' ? 'DESC' : 'ASC', 0, 500, fp).then(function (r) {
+        if (r.songs.length) Player.playList(r.songs, 0); else UI.toast('No tracks');
+      }).catch(function (e) { UI.toast(e.message); });
+    },
     'play-all-tracks': function () {
       var pr = Views.prefs('tracks', {});
       var fp = Object.assign(Filters.toParams('tracks', pr.filters), pr.sort === 'rating' ? { has_rating: 'true' } : {});

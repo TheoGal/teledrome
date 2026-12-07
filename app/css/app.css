@@ -68,6 +68,15 @@ body.side-mini .nav-item { justify-content: center; padding: 14px 0; position: r
 body.side-mini .nav-item span { display: none; position: absolute; left: calc(100% + 18px); top: 50%; transform: translateY(-50%); background: var(--surface-2); color: var(--text); padding: 8px 16px; border-radius: 10px; white-space: nowrap; font-size: 21px; box-shadow: 0 6px 18px rgba(0, 0, 0, .4); pointer-events: none; }
 body.side-mini .nav-item span::before { content: ''; position: absolute; left: -8px; top: 50%; transform: translateY(-50%); border: 8px solid transparent; border-left: 0; border-right-color: var(--surface-2); }
 body.side-mini .nav-item:focus span { display: block; }
+/* Collections: 2x2 mosaic of the first four album covers */
+.col-art .mosaic { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; width: 100%; height: 100%; }
+.col-art .mosaic .ph { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+.col-art .mosaic .ph-ic { width: 36px; height: 36px; }
+/* name card (Save as collection, Rename) */
+.ask { background: var(--surface); border-radius: 16px; padding: 30px; width: 640px; display: flex; flex-direction: column; gap: 18px; }
+.ask h3 { margin: 0; font-size: 28px; }
+.ask input { font-size: 24px; padding: 14px 18px; border-radius: 10px; border: 2px solid var(--border); background: var(--bg); color: var(--text); }
+.ask-btns { display: flex; gap: 14px; }
 /* library switcher (sidebar top, with two or more libraries picked in Settings) */
 .sb-lib { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
 .lib-btn span { flex: 1; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text); }
@@ -280,6 +289,7 @@ h2 { font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
 /* ---------- Overlays ---------- */
 #overlay-root .overlay { position: fixed; inset: 0; z-index: 20; }
 .menu-ov { background: rgba(0, 0, 0, .55); display: grid; place-items: center; }
+.ask-ov { background: rgba(0, 0, 0, .55); display: grid; place-items: center; }
 .menu { background: var(--surface); border-radius: 14px; padding: 12px; min-width: 520px; max-width: 760px; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
 .menu-title { padding: 14px 20px 16px; font-weight: 700; font-size: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
 .menu-item { display: flex; align-items: center; gap: 18px; width: 100%; padding: 16px 20px; border-radius: var(--radius); font-size: 22px; }

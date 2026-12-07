@@ -61,8 +61,10 @@ var Views = (function () {
 
   // per page: { sort, dir, view }, kept between launches
   function prefsAll() { try { return JSON.parse(localStorage.getItem('teledrome.sorts') || '{}'); } catch (e) { return {}; } }
+  // on a collection's page, its sort / filters / view come from (and are saved to) the collection, not the page's own prefs
+  var curCol = null;
   function prefs(page, p) {
-    var saved = prefsAll()[page];
+    var saved = curCol && curCol.page === page ? curCol : prefsAll()[page];
     if (typeof saved !== 'object' || !saved) saved = {};
     var sort = p.sort || saved.sort;
     var opt = SORTS[page].filter(function (o) { return o[0] === sort; })[0] || SORTS[page][0];
@@ -74,6 +76,12 @@ var Views = (function () {
     return { sort: opt[0], label: opt[1], natural: opt[2], dir: opt[2] ? dir : '', view: view, filters: filters };
   }
   function savePrefs(page, o) {
+    if (curCol && curCol.page === page) {
+      ['sort', 'dir', 'filters', 'view'].forEach(function (k) { if (k in o) curCol[k] = o[k]; });
+      var list = API.collections().map(function (c) { return c.id === curCol.id ? curCol : c; });
+      API.saveCollections(list);
+      return;
+    }
     var all = prefsAll(), cur = (typeof all[page] === 'object' && all[page]) || {};
     Object.keys(o).forEach(function (k) { cur[k] = o[k]; });
     all[page] = cur;
@@ -205,7 +213,62 @@ var Views = (function () {
       '</div>';
   }
 
+  /* ---------- Collections (like Feishin's): a saved Albums / Tracks / genre list with its sort, filters and view ----------
+     { id, name, page: albums | tracks | genre-albums | genre-tracks, genre (name, genre pages), sort, dir, filters, view } */
+  function SAVE_COL(page) { return '<button class="pill f" tabindex="-1" data-act="col-save" data-page="' + page + '">' + icon('package-2') + 'Save as collection</button>'; }
+  var COL_KIND = { albums: 'Albums', tracks: 'Tracks', 'genre-albums': 'Albums', 'genre-tracks': 'Tracks' };
+  function colSub(c) { return COL_KIND[c.page] + (c.genre ? ' \u2022 ' + c.genre : ''); }
+  function colFixed(c) { return c.genre ? genreId(c.genre).then(function (gid) { return gid ? { genre_id: gid } : null; }) : Promise.resolve({}); }
+  // 2x2 mosaic: covers of the collection's first four albums (for tracks: of the first four different albums among them),
+  // in its own sort; fewer than four = the first cover alone; none = the icon
+  function colMosaic(c, el) {
+    var page = c.page, pr = prefs(page, {}), order = pr.dir === 'desc' ? 'DESC' : 'ASC', isAlb = page.indexOf('albums') >= 0;
+    colFixed(c).then(function (fixed) {
+      if (!fixed) return [];
+      var params = Object.assign(Filters.toParams(page, pr.filters), fixed, (isAlb ? SORT_FILTER.album : SORT_FILTER.song)[pr.sort]);
+      return isAlb ? API.ndAlbums(pr.sort, order, 0, 4, params).then(function (r) { return r.albums.map(function (a) { return a.coverArt || a.id; }); })
+        : API.ndSongs(pr.sort, order, 0, 40, params).then(function (r) {
+          var seen = {}, out = [];
+          r.songs.forEach(function (s) { if (out.length < 4 && s.albumId && !seen[s.albumId]) { seen[s.albumId] = 1; out.push(s.albumId); } });
+          return out;
+        });
+    }).then(function (ids) {
+      if (!el.isConnected || !ids.length) return;
+      el.innerHTML = ids.length < 4 ? UI.img(ids[0], 300) : '<div class="mosaic">' + ids.map(function (id) { return UI.img(id, 150); }).join('') + '</div>';
+    }).catch(function () {});
+  }
+
   var views = {
+    collections: function (p, ctx) {
+      var list = API.collections();
+      setView('<div class="page">' + pageHead('Collections', list.length ? UI.plural(list.length, 'collection') : '') +
+        (list.length ? '<div class="grid" id="collections" data-group="grid-collections">' + list.map(function (c) {
+          return '<div class="card f" tabindex="-1" data-act="open-collection" data-id="' + esc(c.id) + '">' +
+            '<div class="card-art col-art" data-cid="' + esc(c.id) + '"><div class="ph">' + icon(c.page.indexOf('albums') >= 0 ? 'disc-3' : 'music', 'ph-ic') + '</div></div>' +
+            '<div class="card-title">' + esc(c.name) + '</div><div class="card-sub">' + esc(colSub(c)) + '</div></div>';
+        }).join('') + '</div>' : UI.empty('No collections saved yet')) + '</div>');
+      list.forEach(function (c) { var el = $('.col-art[data-cid="' + c.id + '"]'); if (el) colMosaic(c, el); });
+    },
+
+    collection: function (p, ctx) {
+      var c = API.collections().filter(function (x) { return x.id === p.id; })[0];
+      if (!c) { setView('<div class="page">' + pageHead('Collection', '', '', true) + UI.empty('This collection no longer exists') + '</div>'); return; }
+      curCol = c;
+      var page = c.page, pr = prefs(page, p), isAlb = page.indexOf('albums') >= 0;
+      var acts = controls(page, pr) +
+        (isAlb ? '' : '<button class="pill f primary" tabindex="-1" data-act="col-play">' + icon('play') + 'Play all</button>') +
+        '<button class="pill f" tabindex="-1" data-act="col-rename">' + icon('pencil') + 'Rename</button>' +
+        '<button class="pill f" tabindex="-1" data-act="col-delete">' + icon('trash-2') + 'Delete</button>';
+      setView('<div class="page">' + pageHead(c.name, '', headActions(acts), true) +
+        '<div id="' + (isAlb ? 'albums-grid-wrap' : 'tracks-wrap') + '">' + UI.loading() + '</div></div>');
+      return colFixed(c).then(function (fixed) {
+        if (!ctx.alive()) return;
+        if (!fixed) { $(isAlb ? '#albums-grid-wrap' : '#tracks-wrap').innerHTML = UI.empty('Could not find this genre on the server'); return; }
+        App.ctxCol = { page: page, pr: pr, fixed: fixed };
+        return isAlb ? albumList(page, pr, fixed, ctx) : trackList(page, pr, fixed, ctx);
+      });
+    },
+
     home: function (p, ctx) {
       setView(UI.loading());
       return Promise.all([
@@ -245,7 +308,7 @@ var Views = (function () {
 
     albums: function (p, ctx) {
       var pr = prefs('albums', p);
-      setView('<div class="page">' + pageHead('Albums', '', headActions(controls('albums', pr))) + '<div id="albums-grid-wrap">' + UI.loading() + '</div></div>');
+      setView('<div class="page">' + pageHead('Albums', '', headActions(controls('albums', pr) + SAVE_COL('albums'))) + '<div id="albums-grid-wrap">' + UI.loading() + '</div></div>');
       return albumList('albums', pr, {}, ctx);
     },
 
@@ -259,7 +322,7 @@ var Views = (function () {
       // Play all: the list as sorted and filtered (up to 500); in shuffle mode a random 500 from it
       var playBtn = '<button class="pill f primary" tabindex="-1" data-act="play-all-tracks">' + icon('play') + 'Play all</button>';
       var pr = prefs('tracks', p);
-      setView('<div class="page">' + pageHead('Tracks', '', headActions(controls('tracks', pr) + playBtn)) +
+      setView('<div class="page">' + pageHead('Tracks', '', headActions(controls('tracks', pr) + playBtn + SAVE_COL('tracks'))) +
         '<div id="tracks-wrap">' + UI.loading() + '</div></div>');
       return trackList('tracks', pr, {}, ctx);
     },
@@ -294,7 +357,7 @@ var Views = (function () {
         '<button class="tab f' + (tab === 'albums' ? ' on' : '') + '" tabindex="-1" data-act="genre-tab" data-v="albums">Albums</button>' +
         '<button class="tab f' + (tab === 'tracks' ? ' on' : '') + '" tabindex="-1" data-act="genre-tab" data-v="tracks">Tracks</button></div>';
       var play = '<button class="pill f primary" tabindex="-1" data-act="genre-play">' + icon('play') + 'Play</button>';
-      setView('<div class="page">' + pageHead(p.name, '', headActions(controls(page, pr) + play), true) + tabs +
+      setView('<div class="page">' + pageHead(p.name, '', headActions(controls(page, pr) + play + SAVE_COL(page)), true) + tabs +
         '<div id="' + (tab === 'albums' ? 'albums-grid-wrap' : 'tracks-wrap') + '">' + UI.loading() + '</div></div>');
       return genreId(p.name).then(function (gid) {
         if (!ctx.alive()) return;
@@ -569,6 +632,8 @@ var Views = (function () {
   views.SORTS = SORTS;
   views.prefs = prefs;
   views.savePrefs = savePrefs;
+  views.resetCol = function () { curCol = null; };
+  views.colSub = colSub;
   views.impliedFor = impliedFor;
   return views;
 })();
