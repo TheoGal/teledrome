@@ -578,3 +578,9 @@ body.pointer .hs-arrow.can { display: block; }
 /* active shuffle / repeat: filled so they stand out (plain while focused, like every filled button) */
 .ib[data-act="shuffle"].on, .ib[data-act="repeat"].on { background: var(--fill); color: var(--on-fill); }
 .ib[data-act="shuffle"].on:focus, .ib[data-act="repeat"].on:focus { background: var(--surface-2); color: var(--text); }
+
+/* startup: shown while the saved account logs in */
+.boot { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 500; background: var(--bg); text-align: center; padding-top: 34vh; }
+.boot .brand { display: inline-flex; margin-bottom: 36px; }
+.boot .loading { padding: 0; height: 64px; }
+.boot p { margin-top: 18px; font-size: 22px; }

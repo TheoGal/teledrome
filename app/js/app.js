@@ -1146,12 +1146,37 @@ var App = (function () {
   Player.on('state', updateState);
   Player.on('time', updateTime);
 
+  // a startup error shows on screen (with Retry) instead of leaving a blank page
+  function safeStart() {
+    try { start(); } catch (e) {
+      closeAll();
+      document.body.classList.add('logged-out');
+      var el = UI.openOverlay('<div class="login"><div class="login-card">' +
+        '<div class="brand big"><div class="logo">' + icon('disc-3') + '</div><span>Teledrome</span></div>' +
+        '<p class="muted">Teledrome could not start</p><div class="login-err">' + esc((e && e.message) || String(e)) + '</div>' +
+        '<button class="pill f primary wide autofocus" tabindex="-1" id="st-retry">Retry</button></div></div>', 'login');
+      el.querySelector('#st-retry').addEventListener('click', function () { location.reload(); });
+    }
+  }
+
+  var BOOT_WAIT = 15000; // the startup login gives up after this; a request that never answers would otherwise leave a blank screen
   function boot() {
     if (!(API.load() && API.cfg.server)) { showLogin(); return; }
-    API.ndLogin().then(function (res) {
-      if (res.ok) start();
+    var box = document.createElement('div');
+    box.className = 'boot';
+    box.innerHTML = '<div class="brand big"><div class="logo">' + icon('disc-3') + '</div><span>Teledrome</span></div>' + UI.loading() +
+      '<p class="muted">Connecting to ' + esc(API.cfg.server.replace(/^https?:\/\//, '')) + '...</p>';
+    document.body.appendChild(box);
+    var done = false, timer = null;
+    var finish = function (res) {
+      if (done) return;
+      done = true; clearTimeout(timer);
+      if (box.parentNode) box.parentNode.removeChild(box);
+      if (res.ok) safeStart();
       else showLogin(LOGIN_ERRORS[res.reason]); // saved details stay filled in, so Connect retries
-    });
+    };
+    timer = setTimeout(function () { finish({ ok: false, reason: 'network' }); }, BOOT_WAIT);
+    API.ndLogin().then(finish, function () { finish({ ok: false, reason: 'network' }); });
   }
 
   return {
