@@ -181,6 +181,21 @@ var Views = (function () {
   function headActions(html) { return '<div class="head-actions" data-group="head-actions">' + html + '</div>'; }
   // the label above an album's title: all its release types (as Navidrome splits the tag, with the separator set on the
   // server), plus "Compilation" when Navidrome's compilation flag is set and it isn't already one of them; "Album" if none
+  // artist page groups (Feishin's types, Ted's order); the most specific type wins: an "Album; Live" release goes to Live,
+  // a compilation (flag or type) to Compilations; plain ones to their primary type; not album artist -> Appears on
+  var PRIMARY = ['album', 'ep', 'single', 'broadcast', 'other'];
+  var SECONDARY = ['compilation', 'live', 'remix', 'soundtrack', 'dj-mix', 'demo', 'mixtape/street', 'audiobook', 'audio drama', 'interview', 'field recording', 'spokenword'];
+  var GROUP_ORDER = PRIMARY.concat(['appears']).concat(SECONDARY);
+  var GROUP_NAME = { album: 'Albums', ep: 'EPs', single: 'Singles', broadcast: 'Broadcasts', other: 'Other', appears: 'Appears on', compilation: 'Compilations', live: 'Live', remix: 'Remixes', soundtrack: 'Soundtracks', 'dj-mix': 'DJ mixes', demo: 'Demos', 'mixtape/street': 'Mixtapes', audiobook: 'Audiobooks', 'audio drama': 'Audio dramas', interview: 'Interviews', 'field recording': 'Field recordings', spokenword: 'Spoken word' };
+  function releaseGroup(a, artistId) {
+    if (a.albumArtistIds && a.albumArtistIds.length && a.albumArtistIds.indexOf(artistId) < 0) return 'appears';
+    var t = (a.releaseTypes || []).map(function (x) { return String(x).trim().toLowerCase().replace(/^spoken word$/, 'spokenword').replace(/^dj mix$/, 'dj-mix').replace(/^mixtape$/, 'mixtape/street'); });
+    if (a.isCompilation) t.push('compilation');
+    var sec = SECONDARY.filter(function (x) { return t.indexOf(x) >= 0; })[0];
+    if (sec) return sec;
+    return PRIMARY.filter(function (x) { return t.indexOf(x) >= 0; })[0] || (t.length ? 'other' : 'album');
+  }
+
   function releaseLabel(a) {
     var rt = (a.releaseTypes || []).filter(function (x) { return x && x.trim(); });
     if (a.isCompilation && !rt.some(function (x) { return x.trim().toLowerCase() === 'compilation'; })) rt.push('Compilation');
@@ -539,16 +554,28 @@ var Views = (function () {
       return API.artist(p.id).then(function (ar) {
         if (!ctx.alive()) return;
         App.ctxItem = ar; App.ctxSongs = null;
-        var albums = (ar.album || []).slice().sort(function (x, y) { return (y.year || 0) - (x.year || 0); });
-        var meta = '<span>' + UI.plural(ar.albumCount || albums.length, 'album') + '</span>' + UI.rateBtn('artist', ar);
+        var meta = '<span>' + UI.plural(ar.albumCount || (ar.album || []).length, 'album') + '</span>' + UI.rateBtn('artist', ar);
         setView('<div class="page detail">' + detailHeader({
           kind: 'Artist', title: ar.name, cover: ar.coverArt || ar.id, round: true, meta: meta + '<div class="dh-desc" id="bio"></div>',
           playAct: 'play-artist', nextAct: 'next-artist', lastAct: 'last-artist', starAct: 'star-artist', starred: !!ar.starred
-        }) + '<div class="detail-body"><div id="top-songs"></div>' +
-          UI.row('Discography', 'album', albums, { key: 'disco' }) + '<div id="similar"></div></div></div>');
-        API.topSongs(ar.name).then(function (top) {
+        }) + '<div class="detail-body"><div id="top-tracks"></div><div id="fav-tracks"></div><div id="releases">' + UI.loading() + '</div><div id="similar"></div></div></div>');
+        API.artistTopTracks(ar.id).then(function (top) {
           if (!ctx.alive() || !top.length) return;
-          $('#top-songs').innerHTML = '<section class="sec"><h2>Top songs</h2>' + UI.trackTable(top.slice(0, 10)) + '</section>';
+          $('#top-tracks').innerHTML = '<section class="sec"><h2>Top tracks</h2>' + UI.trackTable(top) + '</section>';
+        });
+        // hearted and / or rated, following Settings > Stars / Hearts; both hidden: no section
+        var hearts = !document.body.classList.contains('no-hearts'), stars = !document.body.classList.contains('no-stars');
+        if (hearts || stars) API.artistFavTracks(ar.id, hearts, stars).then(function (fav) {
+          if (!ctx.alive() || !fav.length) return;
+          $('#fav-tracks').innerHTML = '<section class="sec"><h2>Favorite tracks</h2>' + UI.trackTable(fav) + '</section>';
+        });
+        API.artistAlbums(ar.id).catch(function () { return ar.album || []; }).then(function (albums) {
+          if (!ctx.alive()) return;
+          var g = {};
+          albums.forEach(function (a) { var k = releaseGroup(a, ar.id); (g[k] = g[k] || []).push(a); });
+          $('#releases').innerHTML = GROUP_ORDER.filter(function (k) { return g[k]; }).map(function (k) {
+            return UI.row(GROUP_NAME[k], 'album', g[k], { key: 'rel-' + k });
+          }).join('');
         });
         API.artistInfo(ar.id).then(function (info) {
           if (!ctx.alive()) return;

@@ -199,7 +199,9 @@ var API = (function () {
       // original year first, as Navidrome's Subsonic API does for albums (and its year sort)
       year: a.maxOriginalYear || a.maxYear || a.minYear || a.year, songCount: a.songCount, duration: Math.round(a.duration || 0),
       genre: a.genre, starred: a.starred ? (a.starredAt || true) : undefined, userRating: a.rating || undefined,
-      playCount: a.playCount, played: a.playDate
+      playCount: a.playCount, played: a.playDate,
+      releaseTypes: (a.tags && a.tags.releasetype) || [], isCompilation: !!a.compilation,
+      albumArtistIds: ((a.participants && a.participants.albumartist) || []).map(function (p) { return p.id; }).concat(a.albumArtistId ? [a.albumArtistId] : [])
     };
   }
 
@@ -333,8 +335,24 @@ var API = (function () {
     artistInfo: function (id) {
       return call('getArtistInfo2', { id: id }).then(function (r) { return r.artistInfo2 || {}; }).catch(function () { return {}; });
     },
-    topSongs: function (name) {
-      return call('getTopSongs', { artist: name, count: 10 }).then(function (r) { return arr(r.topSongs && r.topSongs.song); }).catch(function () { return []; });
+    // every album the artist is on (album artist or track artist; the latter is "Appears on"), newest first
+    artistAlbums: function (id) {
+      return API.ndAlbums('max_year', 'DESC', 0, 1000, { artist_id: id }).then(function (r) { return r.albums; });
+    },
+    // the artist's most played tracks (played ones only)
+    artistTopTracks: function (id) {
+      return API.ndSongs('play_count', 'DESC', 0, 10, { artists_id: id }).then(function (r) {
+        return r.songs.filter(function (s) { return s.playCount > 0; });
+      });
+    },
+    // hearted and / or rated tracks of the artist: rated first (best first), then hearted-only ones
+    artistFavTracks: function (id, hearts, stars) {
+      var get = function (on, sort, f) { return on ? API.ndSongs(sort, 'DESC', 0, 10, Object.assign({ artists_id: id }, f)).then(function (r) { return r.songs; }) : Promise.resolve([]); };
+      return Promise.all([get(stars, 'rating', { has_rating: true }), get(hearts, 'starred_at', { starred: true })]).then(function (r) {
+        var seen = {}, out = [];
+        r[0].concat(r[1]).forEach(function (s) { if (!seen[s.id]) { seen[s.id] = 1; out.push(s); } });
+        return out.slice(0, 10);
+      });
     },
     similarSongs: function (id, count) {
       return call('getSimilarSongs2', { id: id, count: count || 50 }).then(function (r) { return arr(r.similarSongs2 && r.similarSongs2.song); }).catch(function () { return []; });

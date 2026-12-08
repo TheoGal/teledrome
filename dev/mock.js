@@ -19,6 +19,8 @@ for(let i=4;i<=16;i++)playlists.push({id:'pl'+i,name:'Mix '+i,owner:'ted',songCo
 function wav(){const sr=8000,secs=2,n=sr*secs,b=Buffer.alloc(44+n*2);b.write('RIFF',0);b.writeUInt32LE(36+n*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(sr,24);b.writeUInt32LE(sr*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);for(let i=0;i<n;i++)b.writeInt16LE(Math.round(Math.sin(i/sr*2*Math.PI*220)*2000),44+i*2);return b}
 const moods=['Calm','Dark','Happy','Dreamy'];
 songs.forEach((x,i)=>{x.userRating=i%7===0?(i%5)+1:undefined;x.mood=moods[i%4];x.path=x.artist+'/'+x.album+'/'+String(x.track).padStart(2,'0')+'.'+x.suffix;x.playCount=i%3===0?0:(i%17)});
+// artist page groups: ar4 (Burial) is also album artist of al3 (compilation flag), al6 (Album; Compilation), al11, al18 (Album; Live), al25 (EP); guest on al20 (Appears on)
+albums.forEach(a=>{if(['al3','al6','al11','al18','al25'].includes(a.id))a.aa=['ar4'];if(a.id==='al20')a.guests=['ar4'];a.types={al4:['Album','Live'],al3:['Album'],al6:['Album','Compilation'],al18:['Album','Live'],al25:['EP']}[a.id]});
 albums.forEach((a,i)=>{a.libraryId=i%3===0?'2':'1';songs.filter(x=>x.albumId===a.id).forEach(x=>x.libraryId=a.libraryId);a.userRating=i%6===0?(i%5)+1:undefined;a.compilation=i%10===0;a.playCount=i%4===0?0:i;a.mood=moods[i%4]});
 artists.forEach((a,i)=>{a.userRating=i%3===0?4:undefined});
 playlists.forEach((p,i)=>{p.starred=i%2===0});
@@ -34,7 +36,7 @@ function natFilter(l,q,kind){
   if(q.compilation==='true'&&!x.compilation)return false; if(q.compilation==='false'&&x.compilation)return false;
   if(q.year&&String(x.year)!==q.year)return false;
   if(q.genre_id&&gid(x.genre)!==q.genre_id)return false;
-  if((q.artists_id||q.artist_id)&&x.artistId!==(q.artists_id||q.artist_id))return false;
+  const aid=q.artists_id||q.artist_id; if(aid&&x.artistId!==aid&&!(x.aa||[]).includes(aid)&&!(x.guests||[]).includes(aid))return false;
   if(q.mood&&tid(x.mood)!==q.mood)return false;
   if(q.path&&!(x.path||'').startsWith(q.path))return false;
   const t=(q.title||q.name||'').toLowerCase(); if(t&&!(x.title||x.name).toLowerCase().includes(t))return false;
@@ -51,10 +53,10 @@ http.createServer((req,res)=>{const u=url.parse(req.url,true),q=u.query,ep=u.pat
  if(u.pathname.startsWith('/api/')){
   if(!/Bearer tok/.test(req.headers['x-nd-authorization']||'')){res.writeHead(401,CORS);return res.end()}
   const r=u.pathname.slice(5),st=+q._start||0,en=+q._end||10;
-  if(r==='song'){let l=natFilter(songs,q);const k=q._sort;if(k)l.sort((a,b)=>{const f=k==='createdAt'?(o=>+o.id.slice(1)):k==='rating'?(o=>o.userRating||0):(o=>o[k]);const x=f(a),y=f(b);return (x>y?1:x<y?-1:0)*(q._order==='DESC'?-1:1)});return nd(res,l.slice(st,en).map(s=>({id:s.id,title:s.title,artist:s.artist,artistId:s.artistId,album:s.album,albumId:s.albumId,duration:s.duration+.4,trackNumber:s.track,discNumber:s.discNumber,year:s.year,genre:s.genre,starred:!!s.starred,suffix:s.suffix,bitRate:s.bitRate,sampleRate:44100,rating:s.userRating})),l.length)}
+  if(r==='song'){let l=natFilter(songs,q);const k=q._sort;if(k)l.sort((a,b)=>{const f=k==='createdAt'?(o=>+o.id.slice(1)):k==='rating'?(o=>o.userRating||0):k==='play_count'?(o=>o.playCount||0):k==='starred_at'?(o=>o.starred?1:0):(o=>o[k]);const x=f(a),y=f(b);return (x>y?1:x<y?-1:0)*(q._order==='DESC'?-1:1)});return nd(res,l.slice(st,en).map(s=>({id:s.id,title:s.title,artist:s.artist,artistId:s.artistId,album:s.album,albumId:s.albumId,duration:s.duration+.4,trackNumber:s.track,discNumber:s.discNumber,year:s.year,genre:s.genre,starred:!!s.starred,suffix:s.suffix,bitRate:s.bitRate,sampleRate:44100,rating:s.userRating,playCount:s.playCount})),l.length)}
   if(r==='album'){let l=natFilter(albums,q);const k=q._sort,key={name:a=>a.name,artist:a=>a.artist,max_year:a=>a.year,recently_added:a=>+a.id.slice(2),rating:a=>a.userRating||0,starred_at:a=>a.starred?1:0,play_count:a=>a.songCount,play_date:a=>a.duration}[k];
    if(k==='random')l.sort(()=>Math.random()-.5);else if(key)l.sort((a,b)=>{const x=key(a),y=key(b);return (x>y?1:x<y?-1:0)*(q._order==='DESC'?-1:1)});else if(k){res.writeHead(400,CORS);return res.end()}
-   return nd(res,l.slice(st,en).map(a=>({id:a.id,name:a.name,albumArtist:a.artist,albumArtistId:a.artistId,maxYear:a.relYear||a.year,maxOriginalYear:a.origYear||0,songCount:a.songCount,duration:a.duration,genre:a.genre,starred:!!a.starred,rating:a.userRating})),l.length)}
+   return nd(res,l.slice(st,en).map(a=>({id:a.id,name:a.name,albumArtist:a.artist,albumArtistId:a.artistId,maxYear:a.relYear||a.year,maxOriginalYear:a.origYear||0,compilation:a.id==='al3'||a.id==='al6',tags:a.types?{releasetype:a.types}:undefined,participants:{albumartist:[{id:a.artistId,name:a.artist}].concat((a.aa||[]).map(id=>({id,name:'x'})))},songCount:a.songCount,duration:a.duration,genre:a.genre,starred:!!a.starred,rating:a.userRating})),l.length)}
   if(r==='playlist')return nd(res,playlists.map(p=>({id:p.id,name:p.name,starred:p.starred,rules:p.id==='pl3'?{all:[{is:{loved:true}}]}:null})),playlists.length);
   if(r==='genre'){const g=genres.filter(g=>albums.some(a=>a.genre===g&&inLib(a,q.library_id)));return nd(res,g.map(g=>({id:gid(g),name:g})),g.length)}
   if(r==='tag'){const cnt=g=>({albumCount:albums.filter(a=>a.genre===g&&inLib(a,q.library_id)).length,songCount:songs.filter(s=>s.genre===g&&inLib(s,q.library_id)).length});
