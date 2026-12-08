@@ -500,7 +500,7 @@ body.no-stars.no-hearts .q-table .tr .c-x { width: 150px; }
 .tt-head .c-a, .tt-head .c-g, .tt-head .c-d { font-size: 17px; color: var(--text-3); }
 .v-pad { pointer-events: none; }
 
-/* card play buttons: pointer only */
+/* card play buttons: pointer hover, or hold OK on a cover with the D-pad (.card.acts, the focused one .on) */
 .card-acts { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; background: rgba(0, 0, 0, .45); border-radius: inherit; opacity: 0; pointer-events: none; transition: opacity .15s; }
 body.pointer .card:focus .card-acts { opacity: 1; pointer-events: auto; }
 .ca { flex: none; width: 48px; height: 48px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: rgba(20, 20, 20, .75); color: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, .5); transition: transform .12s, background .12s; }
@@ -508,6 +508,10 @@ body.pointer .card:focus .card-acts { opacity: 1; pointer-events: auto; }
 .ca.big { width: 76px; height: 76px; background: var(--primary); color: var(--on-primary); }
 .ca.big .ic { font-size: 38px; fill: currentColor; margin-left: 4px; }
 .ca:hover { transform: scale(1.1); box-shadow: 0 0 0 4px var(--primary); }
+.card.acts .card-acts { opacity: 1; }
+.ca.on { transform: scale(1.12); box-shadow: 0 0 0 4px var(--primary); }
+/* accent-filled Play goes plain while focused (like other accent buttons) */
+.ca.big.on { background: rgba(20, 20, 20, .85); color: #fff; }
 /* Back button */
 .ib.back .ic { font-size: 34px; }
 .ph-t { display: flex; align-items: flex-end; gap: 20px; }

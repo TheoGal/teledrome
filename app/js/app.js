@@ -985,6 +985,24 @@ var App = (function () {
   Nav.setKeyHandler(function (e) {
     var k = e.keyCode, el = document.activeElement;
     if (UI.hasOverlay('login')) return false;
+    // OK on a cover: a short press opens it (on key up), a hold shows its Play next / Play / Add to queue buttons
+    if (k === K.ENTER && okPress) return true; // auto-repeats while OK is held
+    if (cardActs) {
+      if (k === K.LEFT || k === K.RIGHT) {
+        var ni = cardActs.i + (k === K.RIGHT ? 1 : -1);
+        if (ni >= 0 && ni < cardActs.btns.length) { cardActs.i = ni; drawActs(); return true; }
+        closeActs(); return false; // past the outer buttons: back to moving between items
+      }
+      if (k === K.ENTER) { var ab = cardActs.btns[cardActs.i]; closeActs(); actions[ab.getAttribute('data-act')](ab); return true; }
+      if (k === K.BACK || k === K.ESC || k === K.BACKSPACE) { closeActs(); return true; }
+      closeActs(); // Up / Down and other keys work as usual
+    }
+    if (k === K.ENTER && el && el.classList && el.classList.contains('card') && el.querySelector('.card-acts') && !document.body.classList.contains('pointer')) {
+      if (e.repeat) return true;
+      okPress = { el: el, fired: false };
+      okPress.timer = setTimeout(okHold, OK_HOLD_MS);
+      return true;
+    }
     if (UI.hasOverlay('rate-ov') && ratePick && (k === K.LEFT || k === K.RIGHT)) {
       ratePick.value = Math.max(0, Math.min(5, ratePick.value + (k === K.RIGHT ? 1 : -1)));
       drawRatePick();
@@ -1025,6 +1043,37 @@ var App = (function () {
     }
     return false;
   });
+  /* Cover buttons with the D-pad: hold OK on a cover -> Play next / Play / Add to queue appear with Play focused;
+     Left / Right move between them, OK runs one, Back / Up / Down / past the outer ones closes them.
+     Short vs long OK as in the Hearth launcher: the hold fires after OK_HOLD_MS while still held, a short press
+     acts on key up (so a hold never opens the cover first); a key up without its key down is ignored. */
+  var OK_HOLD_MS = 400;
+  var okPress = null, cardActs = null;
+  function okHold() {
+    var p = okPress; if (!p) return;
+    p.fired = true;
+    if (p.el.isConnected && document.activeElement === p.el) openActs(p.el);
+  }
+  function openActs(card) {
+    closeActs();
+    cardActs = { card: card, btns: Array.prototype.slice.call(card.querySelectorAll('.card-acts .ca')), i: 1 };
+    card.classList.add('acts');
+    drawActs();
+  }
+  function drawActs() { cardActs.btns.forEach(function (b, i) { b.classList.toggle('on', i === cardActs.i); }); }
+  function closeActs() {
+    if (!cardActs) return;
+    cardActs.card.classList.remove('acts');
+    cardActs.btns.forEach(function (b) { b.classList.remove('on'); });
+    cardActs = null;
+  }
+  document.addEventListener('focusout', function (e) { if (cardActs && e.target === cardActs.card) closeActs(); });
+  document.addEventListener('keyup', function (e) {
+    if (e.keyCode !== K.ENTER || !okPress) return;
+    var p = okPress; okPress = null; clearTimeout(p.timer);
+    if (!p.fired && p.el.isConnected) p.el.click(); // a short press: open the cover as usual
+  }, true);
+
   function seekFeedback(d) {
     if (!Player.current || Player.radio) return;
     Player.seekBy(d);
