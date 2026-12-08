@@ -177,6 +177,7 @@ var App = (function () {
   // library names for the switcher (fetched once per run; the button fills in when they arrive)
   var libNames = null;
   function libName(id) {
+    if (id === 'all') return 'All libraries';
     if (libNames) { var l = libNames.filter(function (x) { return x.id === id; })[0]; return l ? l.name : ''; }
     API.libraries().then(function (list) { libNames = list; var el = $('#sb-lib-name'); if (el) el.textContent = libName(API.libActive); }).catch(function () {});
     return '';
@@ -927,7 +928,7 @@ var App = (function () {
     // sidebar: pick the active library among those picked in Settings (like Plex)
     'lib-switch': function () {
       var cur = API.libActive;
-      UI.menu('Library', (API.libSwitch || []).map(function (id) {
+      UI.menu('Library', ['all'].concat(API.libSwitch || []).map(function (id) {
         return { icon: id === cur ? 'check' : '', on: id === cur, label: libName(id) || id, run: function () {
           if (id === cur) return;
           API.setLibActive(id);

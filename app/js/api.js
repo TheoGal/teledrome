@@ -61,8 +61,9 @@ var API = (function () {
   var libSel = null, libActive = null;
   function picked() { return libSel && libSel.length ? libSel : null; }
   function switchable() { var p = picked(); return p && p.length >= 2 ? p : null; }
-  function active() { var p = switchable(); return !p ? null : p.indexOf(libActive) >= 0 ? libActive : p[0]; }
-  function libs() { return switchable() ? [active()] : picked(); }
+  // 'all' = every picked library at once (the switcher's "All libraries" entry)
+  function active() { var p = switchable(); return !p ? null : libActive === 'all' || p.indexOf(libActive) >= 0 ? libActive : p[0]; }
+  function libs() { var a = active(); return a && a !== 'all' ? [a] : picked(); }
 
   function normServer(s) {
     s = (s || '').trim().replace(/\/+$/, '');
