@@ -645,8 +645,7 @@ var Views = (function () {
         '<section class="set"><h3>Remote shortcuts</h3><div class="keys">' +
         '<div><b>Red</b> play / pause</div><div><b>Blue</b> open now playing</div>' +
         '<div><b>Green</b> play focused item next</div><div><b>Yellow</b> add focused item to the end of the queue</div>' +
-        '<div><b>CH +/-</b> tap: next / previous track</div><div><b>CH +/-</b> hold: fast forward / rewind</div>' +
-        '<div><b>Play</b> on a card plays it directly (remotes with a Play key)</div></div></section>' +
+        '<div><b>CH +/-</b> tap: next / previous track</div><div><b>CH +/-</b> hold: fast forward / rewind</div></div></section>' +
         '<div class="muted small about">Teledrome ' + App.version + ' • Navidrome client for LG webOS</div></div>');
       // Libraries: only when the user can see more than one
       return API.libraries().then(function (list) {

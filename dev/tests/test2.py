@@ -29,7 +29,7 @@ async def main():
         await pg.wait_for_timeout(1000)
         print('cards', await pg.evaluate("document.querySelectorAll('#albums .card').length"), await active())
         await shot('30-albums-scrolled')
-        await key(415); await pg.wait_for_timeout(1000); print('playing', await pg.evaluate("Player.current && Player.current.title"), await pg.evaluate("Player.paused"))
+        await pg.evaluate("API.ndSongs('title','ASC',0,5).then(r=>Player.playList(r.songs,0))"); await pg.wait_for_timeout(1000); print('playing', await pg.evaluate("Player.current && Player.current.title"), await pg.evaluate("Player.paused"))
         await shot('31-playing')
         await key('Enter'); await pg.wait_for_timeout(1200); print('album', await active())
         await key('ArrowDown'); print(await active()); await key('ArrowDown'); print(await active())

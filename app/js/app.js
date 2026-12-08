@@ -1008,14 +1008,8 @@ var App = (function () {
       return true;
     }
     switch (k) {
-      case K.PLAY:
-        if (el && el.getAttribute && el.getAttribute('data-act') === 'play-track') { Player.playNow(item(el)); return true; }
-        if (el && el.getAttribute && el.getAttribute('data-play') && !UI.hasOverlay()) {
-          withSongs(el.getAttribute('data-play'), item(el), function (s) { Player.playList(s, 0); }); return true;
-        }
-        Player.play(); return true;
-      case K.PAUSE: Player.pause(); return true;
-      case K.PLAYPAUSE: Player.toggle(); return true;
+      // a remote's Play / Pause key (one button may send Play, Pause or PlayPause): same as Red
+      case K.PLAY: case K.PAUSE: case K.PLAYPAUSE: Player.toggle(); return true;
       case K.STOP: Player.stop(); return true;
       case K.FF: Player.seekBy(10); return true;
       case K.RW: Player.seekBy(-10); return true;
