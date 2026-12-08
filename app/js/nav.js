@@ -181,13 +181,19 @@ var Nav = (function () {
     if (!bestEl) return null;
     // entering another group: restore its remembered element
     var g1 = groupOf(cur), g2 = groupOf(bestEl), vert = dir === 'up' || dir === 'down';
-    // rows of covers: moving up / down always lands on the row's first cover (row scrolled back to the start),
-    // and the row being left resets to its start too
+    // rows of covers keep where they were scrolled (they only start over when the page is opened again);
+    // moving up / down into a row lands on the cover last focused there if it is still in view, else the row's
+    // first cover in view
     if (vert && g2 && g1 !== g2 && g2.classList.contains('hscroll')) {
-      var first = list.filter(function (c) { return g2.contains(c) && !c.closest('.card-acts'); })[0];
-      if (first) { resetRow(g1); if (g2.scrollLeft) g2.scrollTo({ left: 0, behavior: 'auto' }); return first; }
+      var gr = g2.getBoundingClientRect();
+      var inView = list.filter(function (c) {
+        if (!g2.contains(c) || c.closest('.card-acts')) return false;
+        var r = c.getBoundingClientRect(); return r.left >= gr.left - 2 && r.right <= gr.right + 2;
+      });
+      var m = groupMemory[g2.getAttribute('data-group')];
+      if (m && inView.indexOf(m) >= 0) return m;
+      if (inView[0]) return inView[0];
     }
-    if (vert && g1 && g1 !== g2) resetRow(g1);
     if (g2 && g1 !== g2) {
       var mem = groupMemory[g2.getAttribute('data-group')];
       if (mem && mem !== bestEl && g2.contains(mem) && visible(mem) && list.indexOf(mem) >= 0) {
@@ -196,14 +202,6 @@ var Nav = (function () {
       }
     }
     return bestEl;
-  }
-
-  function resetRow(g) {
-    if (!g || !g.classList.contains('hscroll') || !g.scrollLeft) return;
-    g.scrollTo({ left: 0, behavior: 'auto' });
-    // a smooth scroll still running can nudge it back: settle it once more unless focus came back meanwhile
-    setTimeout(function () { if (!g.contains(document.activeElement)) g.scrollLeft = 0; }, 450);
-    delete groupMemory[g.getAttribute('data-group')];
   }
 
   // lists and grids: holding Up / Down stops at their end instead of running on into the next control

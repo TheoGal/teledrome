@@ -60,6 +60,8 @@ var Views = (function () {
   var GRID_PAGES = { albums: 1, artists: 1, playlists: 1, genres: 1, 'genre-albums': 1, 'fav-albums': 1, 'fav-artists': 1, 'top-albums': 1, 'top-artists': 1 };
 
   // per page: { sort, dir, view }, kept between launches
+  // filters a page opens with until the user changes them (shown as an applied filter; Clear all = none)
+  var DEFAULT_FILTERS = { artists: { role: 'albumartist' } };
   function prefsAll() { try { return JSON.parse(localStorage.getItem('teledrome.sorts') || '{}'); } catch (e) { return {}; } }
   // on a collection's page, its sort / filters / view come from (and are saved to) the collection, not the page's own prefs
   var curCol = null;
@@ -70,7 +72,7 @@ var Views = (function () {
     var opt = SORTS[page].filter(function (o) { return o[0] === sort; })[0] || SORTS[page][0];
     var dir = p.dir || (saved.sort === opt[0] ? saved.dir : null) || opt[2];
     var view = p.view || saved.view || 'grid';
-    var filters = p.filters || saved.filters || {};
+    var filters = p.filters || saved.filters || DEFAULT_FILTERS[page] || {};
     var imp = impliedFor(page, opt[0]);
     if (imp) filters = Object.assign({}, filters, imp);
     return { sort: opt[0], label: opt[1], natural: opt[2], dir: opt[2] ? dir : '', view: view, filters: filters };
@@ -126,16 +128,14 @@ var Views = (function () {
     });
   }
   /* Artists: paged, sorted and filtered by Navidrome, like albums. The Role filter picks which credits count
-     (Album Artists by default, All = no role filter); album counts follow the role. */
+     (no role = All; the Artists page opens with Album Artists set as a filter); album counts follow the role. */
   var ARTIST_SORT = { name: 'name', albums: 'album_count', tracks: 'song_count', rating: 'rated_at', random: 'random', favorited: 'starred_at' };
-  // page 'artists', 'fav-artists' or 'top-artists'; on Favorites / Top rated the default role ('') is All instead of Album Artists
+  // page 'artists', 'fav-artists' or 'top-artists'
   function artistList(pr, ctx, page, fixed) {
     page = page || 'artists';
     var order = pr.dir === 'desc' ? 'DESC' : 'ASC', pos = 0, sort = ARTIST_SORT[pr.sort] || 'name';
     var role = (pr.filters && pr.filters.role) || '';
     var params = Object.assign(Filters.toParams(page, pr.filters), fixed || {}, SORT_FILTER.artist[pr.sort]);
-    if (!role) { if (page === 'artists') params.role = 'albumartist'; else delete params.role; }
-    else if (role === 'all') delete params.role;
     function load(start) { return API.ndArtists(sort, order, start, start + PAGE, params); }
     return load(0).then(function (r) {
       if (!ctx.alive()) return;

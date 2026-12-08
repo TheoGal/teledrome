@@ -18,8 +18,8 @@ var Filters = (function () {
       { k: 'artist_id', label: 'Artist', type: 'artist' },
       { k: 'tag', label: 'Tag', type: 'tag' },
       { k: 'name', label: 'Name contains', type: 'text' }],
-    // Navidrome artist roles; '' (the default) = Album Artists, 'all' = no role filter
-    artists: [{ k: 'role', label: 'Role', type: 'list', opts: [['', 'Album Artists'], ['all', 'All'], ['artist', 'Artists'], ['composer', 'Composers'],
+    // Navidrome artist roles; '' = All (no role filter). The Artists page opens with Album Artists set (Views DEFAULT_FILTERS)
+    artists: [{ k: 'role', label: 'Role', type: 'list', opts: [['', 'All'], ['albumartist', 'Album Artists'], ['artist', 'Artists'], ['composer', 'Composers'],
       ['lyricist', 'Lyricists'], ['arranger', 'Arrangers'], ['conductor', 'Conductors'], ['performer', 'Performers'], ['producer', 'Producers'],
       ['engineer', 'Engineers'], ['mixer', 'Mixers'], ['remixer', 'Remixers'], ['djmixer', 'DJ Mixers'], ['director', 'Directors']] },
       FAV, RATED, { k: 'name', label: 'Name contains', type: 'text' }],
@@ -29,20 +29,14 @@ var Filters = (function () {
   // genre pages: same filters minus Genre (the page already sets it)
   DEFS['genre-albums'] = DEFS.albums.filter(function (d) { return d.k !== 'genre_id'; });
   DEFS['genre-tracks'] = DEFS.tracks.filter(function (d) { return d.k !== 'genre_id'; });
-  // Favorites tabs: favorites-only is always on there; artists default to All roles
+  // Favorites tabs: favorites-only is always on there (artists start with no role filter)
   DEFS['fav-albums'] = DEFS.albums.filter(function (d) { return d.k !== 'starred'; });
   DEFS['fav-tracks'] = DEFS.tracks.filter(function (d) { return d.k !== 'starred'; });
-  DEFS['fav-artists'] = DEFS.artists.filter(function (d) { return d.k !== 'starred'; }).map(function (d) {
-    if (d.k !== 'role') return d;
-    return Object.assign({}, d, { opts: [['', 'All'], ['albumartist', 'Album Artists']].concat(d.opts.filter(function (o) { return o[0] !== '' && o[0] !== 'all'; })) });
-  });
+  DEFS['fav-artists'] = DEFS.artists.filter(function (d) { return d.k !== 'starred'; });
 
-  // Top rated tabs: rated-only is always on there; artists default to All roles (like Favorites)
+  // Top rated tabs: rated-only is always on there
   ['albums', 'tracks', 'artists'].forEach(function (t) {
-    DEFS['top-' + t] = DEFS[t].filter(function (d) { return d !== RATED; }).map(function (d) {
-      if (d.k !== 'role') return d;
-      return DEFS['fav-artists'].filter(function (x) { return x.k === 'role'; })[0];
-    });
+    DEFS['top-' + t] = DEFS[t].filter(function (d) { return d !== RATED; });
   });
 
   function isSet(v) { return v !== undefined && v !== null && v !== '' && v !== false; }

@@ -128,21 +128,8 @@ var App = (function () {
   document.addEventListener('mousemove', function () { if (document.body.classList.contains('pointer')) hsAll(); }, { passive: true });
   var hsRun = null;
   function hsStop() { if (hsRun) { cancelAnimationFrame(hsRun.raf); hsRun = null; } }
-  // like the D-pad, a row of covers the pointer leaves for another row goes back to its start
-  var lastRow = null;
-  function rowReset(row) {
-    if (!row || !row.isConnected || !row.scrollLeft) return;
-    row.scrollTo({ left: 0, behavior: 'auto' });
-    hsUpdate(row.parentNode);
-  }
   document.addEventListener('mouseover', function (e) {
     var wrap = e.target.closest && e.target.closest('.hs-wrap'); if (wrap) hsUpdate(wrap);
-    if (document.body.classList.contains('pointer') && e.target.closest) {
-      var row = e.target.closest('.hscroll, .hs-wrap'), main = e.target.closest('#main');
-      if (row && row.classList.contains('hs-wrap')) row = row.querySelector('.hscroll');
-      // entering another row, or anything else in the page (not the strips of the same row): the last row resets
-      if (main && row !== lastRow) { rowReset(lastRow); lastRow = row; }
-    }
     var arrow = e.target.closest && e.target.closest('.hs-arrow');
     if (!arrow || (hsRun && hsRun.arrow === arrow)) return;
     hsStop();
