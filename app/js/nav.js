@@ -83,7 +83,7 @@ var Nav = (function () {
   var regionMem = {};
   var REGION_MOVES = {
     main: { left: 'sidebar', down: 'playerbar' },
-    sidebar: { right: 'main', down: 'playerbar' },
+    sidebar: { right: 'main' },
     playerbar: { up: 'main' }
   };
   function regionOf(el) { var r = el && el.closest('[data-region]'); return r ? r.getAttribute('data-region') : null; }
