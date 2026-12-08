@@ -30,8 +30,6 @@ var Nav = (function () {
   function groupOf(el) { var g = el && el.closest('[data-group]'); return g ? g : null; }
 
   function remember(el) {
-    var rg = regionOf(el);
-    if (rg) regionMem[rg] = el;
     var g = groupOf(el);
     if (g) groupMemory[g.getAttribute('data-group')] = el;
   }
@@ -80,7 +78,6 @@ var Nav = (function () {
 
   function center(r) { return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
 
-  var regionMem = {};
   var REGION_MOVES = {
     main: { left: 'sidebar', down: 'playerbar' },
     sidebar: { right: 'main' },
@@ -149,10 +146,9 @@ var Nav = (function () {
   function enterRegion(name, cur, dir, list) {
     // the player bar is always entered on Play / Pause, wherever focus comes from
     if (name === 'playerbar') { var pp = list.filter(function (el) { return regionOf(el) === name && el.getAttribute('data-act') === 'toggle'; })[0]; if (pp) return pp; }
-    var mem = regionMem[name];
-    if (mem && list.indexOf(mem) >= 0) return mem;
+    // screen-natural: the item nearest to where focus is now (e.g. the sidebar item at about the same height),
+    // not the one last focused there
     var inRegion = list.filter(function (el) { return regionOf(el) === name; });
-    if (name === 'sidebar') { var on = inRegion.filter(function (el) { return el.classList.contains('on'); })[0]; if (on) return on; }
     var vis = inRegion.filter(inView);
     if (!vis.length) return inRegion[0] || null;
     // nearest visible element, ignoring the direction constraint
@@ -182,17 +178,17 @@ var Nav = (function () {
     // entering another group: restore its remembered element
     var g1 = groupOf(cur), g2 = groupOf(bestEl), vert = dir === 'up' || dir === 'down';
     // rows of covers keep where they were scrolled (they only start over when the page is opened again);
-    // moving up / down into a row lands on the cover last focused there if it is still in view, else the row's
-    // first cover in view
+    // moving up / down into a row lands on the cover in view nearest to where focus is now (screen-natural)
     if (vert && g2 && g1 !== g2 && g2.classList.contains('hscroll')) {
-      var gr = g2.getBoundingClientRect();
-      var inView = list.filter(function (c) {
-        if (!g2.contains(c) || c.closest('.card-acts')) return false;
-        var r = c.getBoundingClientRect(); return r.left >= gr.left - 2 && r.right <= gr.right + 2;
+      var gr = g2.getBoundingClientRect(), cx = center(cur.getBoundingClientRect()).x, near = null, nd = Infinity;
+      list.forEach(function (c) {
+        if (!g2.contains(c) || c.closest('.card-acts')) return;
+        var r = c.getBoundingClientRect();
+        if (r.left < gr.left - 2 || r.right > gr.right + 2) return; // only covers fully in view
+        var d = Math.abs(center(r).x - cx);
+        if (d < nd) { nd = d; near = c; }
       });
-      var m = groupMemory[g2.getAttribute('data-group')];
-      if (m && inView.indexOf(m) >= 0) return m;
-      if (inView[0]) return inView[0];
+      if (near) return near;
     }
     if (g2 && g1 !== g2) {
       var mem = groupMemory[g2.getAttribute('data-group')];
