@@ -227,7 +227,7 @@ Six built-ins, CSS variables, optional accent override (Blue, Violet, Pink, Oran
 | Tracks (+ Favorites / Top rated tracks) | #, Title, Album, Genre, Duration | Year | Year, Plays |
 | Genre page, Tracks tab | #, Title, Album, Year (in Genre's place), Duration | Plays | Plays, Last played |
 | Album page | Track no., Title, Genre, Duration | Plays | Plays, Last played (no Year: the banner shows it) |
-| Playlist page, artist Top songs, Search tracks | #, Title, Album, Duration | Year | Year, Plays |
+| Playlist page, artist Top tracks and Favorite tracks, Search tracks | #, Title, Album, Duration | Year | Year, Plays |
 | Related | #, Title (artist underneath), Duration | Year | Year |
 | Up next | #, Title (artist underneath), Duration | (none) | (none) |
 | Albums list view (+ Favorites / Top rated albums, genre page Albums tab) | #, Name, Year, Tracks | Duration | Duration, Plays |
