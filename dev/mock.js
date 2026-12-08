@@ -44,7 +44,7 @@ function natFilter(l,q,kind){
 const W=wav();
 function ok(res,body){res.writeHead(200,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'});res.end(JSON.stringify({'subsonic-response':Object.assign({status:'ok',version:'1.16.1',type:'navidrome',serverVersion:process.env.NDVER||'0.65.0 (mock)',openSubsonic:true},body)}))}
 const sAlbum=a=>Object.assign({},a);
-const CORS={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'content-type,x-nd-authorization','Access-Control-Expose-Headers':'x-total-count,x-nd-authorization'};
+const CORS={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'content-type,x-nd-authorization,icy-metadata','Access-Control-Expose-Headers':'x-total-count,x-nd-authorization'};
 const NATIVE=process.env.NATIVE!=='0';
 function nd(res,data,total){res.writeHead(200,Object.assign({'Content-Type':'application/json','x-total-count':String(total),'x-nd-authorization':'Bearer tok2'},CORS));res.end(JSON.stringify(data))}
 http.createServer((req,res)=>{const u=url.parse(req.url,true),q=u.query,ep=u.pathname.replace('/rest/','').replace('.view','');
@@ -73,6 +73,10 @@ http.createServer((req,res)=>{const u=url.parse(req.url,true),q=u.query,ep=u.pat
   if(/^ar-(ax|ar\d*[147]$)/.test(k))return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="#dcdcdc"/><path d="M150 60l26 60 64 6-48 42 14 64-56-34-56 34 14-64-48-42 64-6z" fill="#fff"/></svg>');
   const SZ=+q.size||300;
   return res.end(`<svg xmlns="http://www.w3.org/2000/svg" width="${SZ}" height="${SZ}" viewBox="0 0 300 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/><circle cx="${100+Math.abs(h)%120}" cy="${90+Math.abs(h>>5)%120}" r="${40+Math.abs(h>>7)%60}" fill="rgba(255,255,255,.25)"/></svg>`)}
+ // radio1 sends ICY now-playing metadata when asked (Icy-MetaData: 1), like an Icecast station with CORS; radio2 sends none
+ if(ep==='stream'&&q.id==='radio1'&&req.headers['icy-metadata']==='1'){const MI=4000,t=Buffer.from("StreamTitle='"+(process.env.ICY||'Boards of Canada - Roygbiv')+"';StreamUrl='';"),L=Math.ceil(t.length/16),md=Buffer.alloc(1+L*16);md[0]=L;t.copy(md,1);
+  res.writeHead(200,{'Content-Type':'audio/mpeg','icy-metaint':String(MI),'Access-Control-Allow-Origin':'*','Access-Control-Expose-Headers':'icy-metaint'});
+  return res.end(Buffer.concat([W.subarray(0,MI),md,W.subarray(MI,2*MI),Buffer.from([0])]))}
  if(ep==='stream'){res.writeHead(200,{'Content-Type':'audio/wav','Access-Control-Allow-Origin':'*'});return res.end(W)}
  const size=+q.size||30,off=+q.offset||0;
  switch(ep){

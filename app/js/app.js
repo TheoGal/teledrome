@@ -239,7 +239,7 @@ var App = (function () {
       '<div class="pb-left">' +
       '<button class="pb-art f" tabindex="-1" data-act="open-np" id="pb-art"></button>' +
       '<div class="pb-txt"><button class="pb-title meta-link f" tabindex="-1" data-act="pb-album" id="pb-title">Nothing playing</button>' +
-      '<button class="pb-artist meta-link f" tabindex="-1" data-act="pb-artist" id="pb-artist"></button></div></div>' +
+      '<button class="pb-artist meta-link f" tabindex="-1" data-act="pb-artist" id="pb-artist"></button><div class="pb-station" id="pb-station"></div></div></div>' +
       '<div class="pb-center"><div class="pb-ctl">' +
       '<button class="ib f" tabindex="-1" data-act="shuffle" id="pb-shuffle">' + icon('shuffle') + '</button>' +
       '<button class="ib f" tabindex="-1" data-act="prev">' + icon('skip-back') + '</button>' +
@@ -284,6 +284,7 @@ var App = (function () {
     }
     $('#pb-title').textContent = s ? s.title : 'Nothing playing';
     $('#pb-artist').textContent = s ? (s.artist || '') : '';
+    radioMeta();
     $('#pb-fav').classList.toggle('on', !!(s && s.starred));
     var pr = $('#pb-rate');
     pr.setAttribute('data-rid', s && !s.radio ? s.id : '');
@@ -295,6 +296,24 @@ var App = (function () {
     document.body.classList.toggle('has-track', !!s);
     UI.markPlaying();
     if (UI.hasOverlay('np-ov')) renderNP();
+  }
+  // the station's "now playing" (when it sends one): title, artist, then the station name as a third line
+  function radioMeta() {
+    var s = Player.current, m = s && s.radio ? Player.radioMeta : null;
+    document.body.classList.toggle('radio-meta', !!m);
+    if (s && s.radio) {
+      $('#pb-title').textContent = m ? m.title : s.title;
+      $('#pb-artist').textContent = m ? m.artist : s.artist;
+      $('#pb-station').textContent = m ? s.title : '';
+    }
+    var nm = document.getElementById('np-radio-meta');
+    if (nm && s && s.radio) nm.innerHTML = radioNPMeta(s, m);
+  }
+  function radioNPMeta(s, m) {
+    var home = s.homePageUrl ? '<span class="dot">•</span><span>' + esc(s.homePageUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) + '</span>' : '';
+    return m ? '<div class="np-title">' + esc(m.title) + '</div>' + (m.artist ? '<div class="np-sub"><span>' + esc(m.artist) + '</span></div>' : '') +
+      '<div class="np-sub np-station"><span>' + esc(s.title) + '</span>' + home + '</div>'
+      : '<div class="np-title">' + esc(s.title) + '</div><div class="np-sub"><span>Internet radio</span>' + home + '</div>';
   }
   var RADIO_OFF = '#pb-shuffle, #playerbar [data-act="prev"], #playerbar [data-act="next"], #pb-repeat, #pb-slider, #pb-rate, #pb-fav, #playerbar [data-act="open-lyrics"]';
   function setOff(el, off) {
@@ -425,8 +444,7 @@ var App = (function () {
     setNPBg(s.coverArt || null);
     np.innerHTML = (s.coverArt ? '<div class="np-shade"></div>' : '') +
       '<div class="np-left" data-col><div class="np-back" data-group="np-back"><button class="ib back f" tabindex="-1" data-act="close-overlay" title="Back">' + icon('chevron-left') + '</button></div>' + UI.radioArt(s, 800, 'np-art') +
-      '<div class="np-meta"><div class="np-title">' + esc(s.title) + '</div>' +
-      '<div class="np-sub"><span>Internet radio</span>' + (s.homePageUrl ? '<span class="dot">•</span><span>' + esc(s.homePageUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) + '</span>' : '') + '</div></div>' +
+      '<div class="np-meta" id="np-radio-meta">' + radioNPMeta(s, Player.radioMeta) + '</div>' +
       // the same controls as for a track; all but Play / Pause greyed out, not focusable, not clickable
       '<div class="np-ctl" data-group="np-ctl" data-restore>' +
       '<button class="ib big f np-shuffle dis" tabindex="-1" data-act="shuffle" disabled>' + icon('shuffle') + '</button>' +
@@ -1129,6 +1147,7 @@ var App = (function () {
   }
 
   Player.on('track', function () { updateTrack(); });
+  Player.on('meta', radioMeta);
   Player.on('queue', function () { if (UI.hasOverlay('np-ov') && npTab === 'queue') renderNPPanel(); });
   Player.on('state', updateState);
   Player.on('time', updateTime);

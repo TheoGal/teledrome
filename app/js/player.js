@@ -60,6 +60,7 @@ var Player = (function () {
   }
 
   function load(autoplay, startAt) {
+    if (radio) icyStop();
     radio = null;
     var s = current();
     scrobbled = false;
@@ -79,6 +80,74 @@ var Player = (function () {
     persist();
   }
 
+  // Radio "now playing" (ICY metadata, like Feishin's web player): while the station plays, every 12s open a second
+  // request with Icy-MetaData: 1, read up to the first metadata block (StreamTitle='Artist - Title';) and close it.
+  // Only works when the station allows cross-origin requests (CORS) and exposes icy-metaint; otherwise nothing shows.
+  var icy = { timer: null, ctrl: null, meta: null, url: null };
+  function icyStop() {
+    clearInterval(icy.timer); icy.timer = null; icy.url = null;
+    if (icy.ctrl) { try { icy.ctrl.abort(); } catch (e) {} icy.ctrl = null; }
+    if (icy.meta) { icy.meta = null; emit('meta', null); }
+  }
+  function icyStart(url) {
+    icyStop();
+    if (!window.fetch || !window.ReadableStream) return;
+    icy.url = url;
+    setTimeout(icyPoll, 1500);
+    icy.timer = setInterval(icyPoll, 12000);
+  }
+  function icyDecode(bytes) {
+    var t = '';
+    try { t = new TextDecoder('utf-8').decode(bytes); if (t.indexOf('\ufffd') >= 0) t = new TextDecoder('iso-8859-1').decode(bytes); } catch (e) { return null; }
+    var m = /StreamTitle='([\s\S]*?)';/.exec(t);
+    var st = m ? m[1].replace(/\0+$/, '').trim() : '';
+    if (!st) return null;
+    // "Artist - Title" (also with an en / em dash); no separator: the whole thing is the title
+    var p = /^(.*?)\s+[-\u2013\u2014]\s+(.+)$/.exec(st);
+    return p ? { artist: p[1].trim(), title: p[2].trim() } : { artist: '', title: st };
+  }
+  function icyPoll() {
+    var url = icy.url;
+    if (!url || !radio || radio.streamUrl !== url || audio.paused || !audio.getAttribute('src') || icy.ctrl) return;
+    var ctrl = window.AbortController ? new AbortController() : null;
+    icy.ctrl = ctrl || {};
+    var reader = null, done = function (meta) {
+      if (reader) { try { reader.cancel(); } catch (e) {} }
+      if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+      if (icy.ctrl === (ctrl || icy.ctrl)) icy.ctrl = null;
+      if (meta === undefined || icy.url !== url) return; // failed or station changed: keep what is shown
+      var a = icy.meta, same = a && meta && a.title === meta.title && a.artist === meta.artist;
+      if (!same && (a || meta)) { icy.meta = meta; emit('meta', meta); }
+    };
+    fetch(url, { headers: { 'Icy-MetaData': '1' }, cache: 'no-store', signal: ctrl ? ctrl.signal : undefined }).then(function (r) {
+      var mi = parseInt(r.headers.get('icy-metaint'), 10);
+      if (!r.ok || !mi || !r.body) return done();
+      reader = r.body.getReader();
+      // skip mi audio bytes, then 1 length byte (x16), then the metadata; an empty block: try the next one (3 at most)
+      var skip = mi, len = -1, meta = null, got = 0, blocks = 0;
+      var pump = function () {
+        return reader.read().then(function (c) {
+          if (c.done) return done();
+          var b = c.value, i = 0;
+          while (i < b.length) {
+            if (skip > 0) { var n = Math.min(skip, b.length - i); skip -= n; i += n; continue; }
+            if (len < 0) {
+              len = b[i++] * 16;
+              if (!len) { if (++blocks >= 3) return done(null); skip = mi; len = -1; }
+              else { meta = new Uint8Array(len); got = 0; }
+              continue;
+            }
+            var k = Math.min(len - got, b.length - i);
+            meta.set(b.subarray(i, i + k), got); got += k; i += k;
+            if (got === len) return done(icyDecode(meta));
+          }
+          return pump();
+        });
+      };
+      return pump();
+    }).catch(function () { done(); });
+  }
+
   function playRadio(st) {
     if (!st || !st.streamUrl) return;
     radio = { id: st.id, title: st.name, artist: 'Internet radio', radio: true, streamUrl: st.streamUrl, homePageUrl: st.homePageUrl, coverArt: st.coverArt };
@@ -87,6 +156,7 @@ var Player = (function () {
     var p = audio.play();
     if (p && p.catch) p.catch(function () {});
     emit('track', radio);
+    icyStart(st.streamUrl);
   }
 
   // Play a whole list (Play buttons). Shuffle is only a mode (player bar): when it is on, the list plays in random
@@ -250,6 +320,7 @@ var Player = (function () {
     on: on, restore: restore,
     playList: playList, playRadio: playRadio,
     get radio() { return radio; },
+    get radioMeta() { return radio ? icy.meta : null; }, // { artist, title } from the station, or null
     playNow: playNow,
     playNext: function (songs) { insert(songs, true); UI.toast(songs.length > 1 ? songs.length + ' tracks will play next' : 'Playing next'); },
     addToQueue: function (songs) { insert(songs, false); UI.toast(songs.length > 1 ? songs.length + ' tracks added to queue' : 'Added to queue'); },
