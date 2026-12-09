@@ -78,16 +78,17 @@ var App = (function () {
     });
   }
 
-  /* Play all on list pages: the list on screen as sorted and filtered, up to 500 tracks.
+  /* Play all on list pages: the list on screen as sorted and filtered, up to PLAY_MAX tracks.
      Tracks: in list order. Albums / artists: their tracks album by album (artist by artist) in list order;
-     an album in disc / track order, an artist's albums oldest first. In shuffle mode a random 500 from all of them. */
-  var PLAY_MAX = 500;
+     an album in disc / track order, an artist's albums oldest first. In shuffle mode a random PLAY_MAX from all of them.
+     2000 = what the saved queue keeps (player.js slim) and well within a TV app's memory. */
+  var PLAY_MAX = 2000;
   // Navidrome's track search only knows album artist / artist credits (artists_id). For the other roles (Composers...)
   // Play all takes the albums where they have that role (album filter role_<role>_id), then keeps the tracks whose
   // credits (participants) list them in that role.
   var ROLE_PLAY = { composer: 1, lyricist: 1, arranger: 1, conductor: 1, performer: 1, producer: 1, engineer: 1, mixer: 1, remixer: 1, djmixer: 1, director: 1 };
   function playByRole(q, done, fail) {
-    var role = q.role, LIMIT = Player.shuffle ? 2000 : PLAY_MAX; // shuffle: a random 500 from (up to) 2000 of their tracks
+    var role = q.role, LIMIT = Player.shuffle ? PLAY_MAX * 2 : PLAY_MAX; // shuffle: a random PLAY_MAX from (up to) twice as many of their tracks
     API.ndArtists(q.sort, q.order, 0, PLAY_MAX, q.params).then(function (r) {
       var ids = r.artists.map(function (x) { return x.id; }), out = [], i = 0;
       var next = function () {
@@ -612,7 +613,7 @@ var App = (function () {
         .then(function (list) { return [].concat.apply([], list.map(function (a) { return a.song || []; })); });
     });
     if (kind === 'song') return Promise.resolve([obj]);
-    if (kind === 'folder') return folderSongs(obj.id, 500);
+    if (kind === 'folder') return folderSongs(obj.id, PLAY_MAX);
     return Promise.resolve([]);
   }
   function folderSongs(id, max) {
@@ -753,7 +754,6 @@ var App = (function () {
   }
   function stopHero() { clearInterval(heroTimer); heroTimer = null; }
 
-  // Play on a genre page: up to 500 of the genre's tracks in the Tracks tab's sort order (a random 500 in shuffle mode)
   // re-render the current list page with new sort / direction / view, keeping focus on the button used
   function relist(params, act, sel, keepScroll) {
     var top = stack[stack.length - 1];
