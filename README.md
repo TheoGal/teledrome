@@ -28,6 +28,7 @@ Open Teledrome, enter your server address, user name and password. Several accou
 ## What's in it
 
 - **Home** with featured albums and rows: Explore from your library, Recently added, Recently played, Most played.
+- **Sidebar**: collapsible sidebar with  menu entries you can hide and reorder.
 - **Albums, Artists, Tracks, Genres, Playlists, Folders, Radio** and **Search**, in grid or list view. Long pressing or hovering an item in either grid or list view provides the usual options (add next, add last in queue, etc)
 - **Sort and filter** every list the way Navidrome does, then **Play all** to play exactly what you filtered.
 - **Favorites** and **Top rated**, each with Albums / Artists / Tracks tabs.
@@ -37,7 +38,7 @@ Open Teledrome, enter your server address, user name and password. Several accou
 - **Internet radio** from Navidrome, with the current song shown when the station sends it.
 - **Multiple servers - users - libraries**: You can register different servers and users and pick libraries in Settings. Selecting "None" shows all your libraries together with a simple sidebar; selecting libraries individually adds a switcher to the sidebar so you can move between them (or show them all).
 - **Hearts and star ratings** can each be hidden from the UI following the user's preference over which rating system they use (or both).
-- **Settings**: 12 themes, scrobbling, streaming quality, sidebar menu entries you can hide and reorder.
+- **Settings**: 12 themes, scrobbling, streaming quality
 
 ## Remote
 
