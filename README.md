@@ -61,8 +61,6 @@ Open Teledrome, enter your server address, user name and password. Several accou
 
 **Play all** queues up to **2000 tracks**: the first 2000 of the list as sorted and filtered, or a random 2000 in shuffle mode. TVs have little memory compared to a computer, and webOS restarts an app when memory runs short, so Teledrome doesn't load a whole library at once. 2000 is also what the queue keeps when you close and reopen the app.
 
-Tip, to work through a big library: on **Tracks**, sort by **Most played**, **Ascending**, then **Play all**. Never-played tracks come first, and next time the ones you've heard have moved down (scrobbling must be on).
-
 ## Build
 
 ```
