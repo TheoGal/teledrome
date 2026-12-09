@@ -19,7 +19,7 @@ async def main():
         print('albums folded :', await pg.evaluate(head))
         await pg.evaluate("document.querySelector('[data-act=play-ctx], #view .ir-main').focus()")
         await pg.evaluate("document.querySelector('.nav-item[data-v=tracks]').click()"); await pg.wait_for_timeout(1200)
-        await pg.evaluate("document.querySelector('[data-act=play-all-tracks]').click()"); await pg.wait_for_timeout(1000); await pg.evaluate("Player.toggle()")
+        await pg.evaluate("document.querySelector('[data-act=play-list]').click()"); await pg.wait_for_timeout(1000); await pg.evaluate("Player.toggle()")
         await pg.evaluate("document.querySelector('[data-act=open-np]').click()"); await pg.wait_for_timeout(700)
         await pg.evaluate("document.querySelector('[data-act=np-tab][data-v=related]').click()"); await pg.wait_for_timeout(1000)
         print('related folded:', await pg.evaluate("[...document.querySelector('#np-panel .tr-main').children].map(c=>c.textContent.trim().slice(0,20)).join(' | ')"))

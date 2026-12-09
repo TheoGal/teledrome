@@ -41,7 +41,7 @@ async def main():
         print('renamed:', await pg.evaluate("document.querySelector('#view h1').textContent"))
         # tracks collection Play all
         await nav('collections'); await pg.evaluate("document.querySelectorAll('#collections .card')[1].click()"); await pg.wait_for_timeout(1500)
-        await pg.evaluate("document.querySelector('[data-act=col-play]').click()"); await pg.wait_for_timeout(800)
+        await pg.evaluate("document.querySelector('[data-act=play-list]').click()"); await pg.wait_for_timeout(800)
         print('play all -> queue', await pg.evaluate("Player.queue.length"))
         await pg.evaluate("document.querySelector('[data-act=col-delete]').click()"); await pg.wait_for_timeout(400)
         await pg.evaluate("[...document.querySelectorAll('.menu-item')].find(m=>m.textContent.includes('Delete')).click()"); await pg.wait_for_timeout(1200)

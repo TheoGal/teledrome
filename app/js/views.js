@@ -109,9 +109,15 @@ var Views = (function () {
     artist: { rating: { has_rating: 'true' }, favorited: { starred: 'true' } },
     song: { rating: { has_rating: 'true' }, starredAt: { starred: 'true' } }
   };
+  // the list on screen (kind, sort, filters), for its Play all button
+  var listQuery = null;
+  // Play all on list pages (Albums, Artists, Tracks, Favorites / Top rated tabs, collections): plays the list as
+  // sorted and filtered (app.js 'play-list')
+  var PLAY_ALL = '<button class="pill f primary" tabindex="-1" data-act="play-list">' + icon('play') + 'Play all</button>';
   function albumList(page, pr, fixed, ctx) {
     var order = pr.dir === 'desc' ? 'DESC' : 'ASC', pos = 0;
     var params = Object.assign(Filters.toParams(page, pr.filters), fixed, SORT_FILTER.album[pr.sort]);
+    listQuery = { kind: 'album', sort: pr.sort, order: order, params: params };
     function load(start) { return API.ndAlbums(pr.sort, order, start, start + PAGE, params); }
     return load(0).then(function (r) {
       if (!ctx.alive()) return;
@@ -136,6 +142,7 @@ var Views = (function () {
     var order = pr.dir === 'desc' ? 'DESC' : 'ASC', pos = 0, sort = ARTIST_SORT[pr.sort] || 'name';
     var role = (pr.filters && pr.filters.role) || '';
     var params = Object.assign(Filters.toParams(page, pr.filters), fixed || {}, SORT_FILTER.artist[pr.sort]);
+    listQuery = { kind: 'artist', sort: sort, order: order, params: params };
     function load(start) { return API.ndArtists(sort, order, start, start + PAGE, params); }
     return load(0).then(function (r) {
       if (!ctx.alive()) return;
@@ -155,6 +162,7 @@ var Views = (function () {
     // a small first page shows up fast; the rest comes in pages of 100 before you reach the end
     var order = pr.dir === 'desc' ? 'DESC' : 'ASC', pos = 0, FIRST = 50, N = 100;
     var fp = Object.assign(Filters.toParams(page, pr.filters), fixed, SORT_FILTER.song[pr.sort]);
+    listQuery = { kind: 'track', sort: pr.sort, order: order, params: fp };
     return API.ndSongs(pr.sort, order, 0, FIRST, fp).then(function (r) {
       if (!ctx.alive()) return;
       pos = r.songs.length;
@@ -298,7 +306,7 @@ var Views = (function () {
       curCol = c;
       var page = c.page, pr = prefs(page, p), isAlb = page.indexOf('albums') >= 0;
       var acts = controls(page, pr) +
-        (isAlb ? '' : '<button class="pill f primary" tabindex="-1" data-act="col-play">' + icon('play') + 'Play all</button>') +
+        PLAY_ALL +
         '<button class="pill f" tabindex="-1" data-act="col-rename">' + icon('pencil') + 'Rename</button>' +
         '<button class="pill f" tabindex="-1" data-act="col-delete">' + icon('trash-2') + 'Delete</button>';
       setView('<div class="page">' + pageHead(c.name, '', headActions(acts), true) +
@@ -306,7 +314,6 @@ var Views = (function () {
       return colFixed(c).then(function (fixed) {
         if (!ctx.alive()) return;
         if (!fixed) { $(isAlb ? '#albums-grid-wrap' : '#tracks-wrap').innerHTML = UI.empty('Could not find this genre on the server'); return; }
-        App.ctxCol = { page: page, pr: pr, fixed: fixed };
         return isAlb ? albumList(page, pr, fixed, ctx) : trackList(page, pr, fixed, ctx);
       });
     },
@@ -350,21 +357,19 @@ var Views = (function () {
 
     albums: function (p, ctx) {
       var pr = prefs('albums', p);
-      setView('<div class="page">' + pageHead('Albums', '', headActions(controls('albums', pr) + SAVE_COL('albums'))) + '<div id="albums-grid-wrap">' + UI.loading() + '</div></div>');
+      setView('<div class="page">' + pageHead('Albums', '', headActions(controls('albums', pr) + PLAY_ALL + SAVE_COL('albums'))) + '<div id="albums-grid-wrap">' + UI.loading() + '</div></div>');
       return albumList('albums', pr, {}, ctx);
     },
 
     artists: function (p, ctx) {
       var pr = prefs('artists', p);
-      setView('<div class="page">' + pageHead('Artists', '', headActions(controls('artists', pr))) + '<div id="artists-wrap">' + UI.loading() + '</div></div>');
+      setView('<div class="page">' + pageHead('Artists', '', headActions(controls('artists', pr) + PLAY_ALL)) + '<div id="artists-wrap">' + UI.loading() + '</div></div>');
       return artistList(pr, ctx);
     },
 
     tracks: function (p, ctx) {
-      // Play all: the list as sorted and filtered (up to 500); in shuffle mode a random 500 from it
-      var playBtn = '<button class="pill f primary" tabindex="-1" data-act="play-all-tracks">' + icon('play') + 'Play all</button>';
       var pr = prefs('tracks', p);
-      setView('<div class="page">' + pageHead('Tracks', '', headActions(controls('tracks', pr) + playBtn + SAVE_COL('tracks'))) +
+      setView('<div class="page">' + pageHead('Tracks', '', headActions(controls('tracks', pr) + PLAY_ALL + SAVE_COL('tracks'))) +
         '<div id="tracks-wrap">' + UI.loading() + '</div></div>');
       return trackList('tracks', pr, {}, ctx);
     },
@@ -441,7 +446,7 @@ var Views = (function () {
       var saved; try { saved = localStorage.getItem('teledrome.favtab'); } catch (e) {}
       var tab = p.tab || saved || 'albums'; if (['albums', 'artists', 'tracks'].indexOf(tab) < 0) tab = 'albums';
       var page = 'fav-' + tab, pr = prefs(page, p), fixed = { starred: 'true' };
-      var play = '<button class="pill f primary" tabindex="-1" data-act="play-favs">' + icon('play') + 'Play tracks</button>';
+      var play = PLAY_ALL;
       var tabs = '<div class="tabs-row" data-group="fav-tabs" data-restore>' + [['albums', 'Albums'], ['artists', 'Artists'], ['tracks', 'Tracks']].map(function (t) {
         return '<button class="tab f' + (tab === t[0] ? ' on' : '') + '" tabindex="-1" data-act="fav-tab" data-v="' + t[0] + '">' + t[1] + '</button>';
       }).join('') + '</div>';
@@ -455,7 +460,7 @@ var Views = (function () {
       var saved; try { saved = localStorage.getItem('teledrome.toptab'); } catch (e) {}
       var tab = p.tab || saved || 'albums'; if (['albums', 'artists', 'tracks'].indexOf(tab) < 0) tab = 'albums';
       var page = 'top-' + tab, pr = prefs(page, p), fixed = { has_rating: 'true' };
-      var play = '<button class="pill f primary" tabindex="-1" data-act="play-top">' + icon('play') + 'Play tracks</button>';
+      var play = PLAY_ALL;
       var tabs = '<div class="tabs-row" data-group="top-tabs" data-restore>' + [['albums', 'Albums'], ['artists', 'Artists'], ['tracks', 'Tracks']].map(function (t) {
         return '<button class="tab f' + (tab === t[0] ? ' on' : '') + '" tabindex="-1" data-act="top-tab" data-v="' + t[0] + '">' + t[1] + '</button>';
       }).join('') + '</div>';
@@ -686,6 +691,7 @@ var Views = (function () {
   views.prefs = prefs;
   views.savePrefs = savePrefs;
   views.resetCol = function () { curCol = null; };
+  views.listQuery = function () { return listQuery; };
   views.colSub = colSub;
   views.impliedFor = impliedFor;
   return views;

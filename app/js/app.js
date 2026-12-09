@@ -78,10 +78,42 @@ var App = (function () {
     });
   }
 
-  function favSongs(sort, fn) {
-    API.ndSongs(sort, sort === 'random' ? 'ASC' : 'DESC', 0, 500, { starred: 'true' }).then(function (r) {
-      if (r.songs.length) fn(r.songs); else UI.toast('No favorite tracks yet');
-    }).catch(function () { UI.toast('Could not load favorite tracks'); });
+  /* Play all on list pages: the list on screen as sorted and filtered, up to 500 tracks.
+     Tracks: in list order. Albums / artists: their tracks album by album (artist by artist) in list order;
+     an album in disc / track order, an artist's albums oldest first. In shuffle mode a random 500 from all of them. */
+  var PLAY_MAX = 500;
+  function playList(q) {
+    var done = function (songs) { if (songs.length) Player.playList(songs.slice(0, PLAY_MAX), 0); else UI.toast('No tracks'); };
+    var fail = function (e) { UI.toast((e && e.message) || 'Could not load the tracks'); };
+    if (q.kind === 'track') return API.ndSongs(Player.shuffle ? 'random' : q.sort, q.order, 0, PLAY_MAX, q.params).then(function (r) { done(r.songs); }).catch(fail);
+    var isAlb = q.kind === 'album', key = isAlb ? 'album_id' : 'artists_id';
+    (isAlb ? API.ndAlbums(q.sort, q.order, 0, PLAY_MAX, q.params).then(function (r) { return r.albums; })
+      : API.ndArtists(q.sort, q.order, 0, PLAY_MAX, q.params).then(function (r) { return r.artists; })).then(function (items) {
+      var ids = items.map(function (x) { return x.id; });
+      if (!ids.length) return done([]);
+      var f = function (batch) { var o = {}; o[key] = batch; return o; };
+      if (Player.shuffle) return API.ndSongs('random', 'ASC', 0, PLAY_MAX, f(ids.slice(0, 200))).then(function (r) { done(r.songs); });
+      var out = [], i = 0, step = isAlb ? 25 : 5;
+      var next = function () {
+        if (i >= ids.length || out.length >= PLAY_MAX) return done(out);
+        var batch = ids.slice(i, i + step); i += step;
+        var rank = {}; batch.forEach(function (id, n) { rank[id] = n; });
+        var at = function (s) {
+          if (isAlb) return rank[s.albumId];
+          var a = rank[s.albumArtistId], b = rank[s.artistId];
+          return Math.min(a == null ? 1e9 : a, b == null ? 1e9 : b);
+        };
+        return API.ndSongs('album', 'ASC', 0, PLAY_MAX, f(batch)).then(function (r) {
+          r.songs.sort(function (x, y) {
+            return (at(x) - at(y)) || (isAlb ? 0 : ((x.year || 0) - (y.year || 0)) || String(x.album).localeCompare(String(y.album))) ||
+              String(x.albumId).localeCompare(String(y.albumId)) || ((x.discNumber || 0) - (y.discNumber || 0)) || ((x.track || 0) - (y.track || 0));
+          });
+          out = out.concat(r.songs);
+          return next();
+        });
+      };
+      return next();
+    }).catch(fail);
   }
   function cardSongs(btn, fn) {
     var card = btn.closest('.card'), obj = card && item(card);
@@ -782,20 +814,12 @@ var App = (function () {
       try { localStorage.setItem('teledrome.toptab', v); } catch (e) {}
       relist({ tab: v, sort: undefined, dir: undefined, view: undefined, filters: undefined }, 'top-tab', '#view .tab[data-v="' + v + '"]');
     },
-    // top rated tracks, best first (up to 500; random order in shuffle mode)
-    'play-top': function () {
-      API.ndSongs(Player.shuffle ? 'random' : 'rating', 'DESC', 0, 500, { has_rating: 'true' }).then(function (r) {
-        if (r.songs.length) Player.playList(r.songs, 0); else UI.toast('No rated tracks');
-      }).catch(function (e) { UI.toast(e.message); });
-    },
+    'play-list': function () { var q = Views.listQuery(); if (q) playList(q); },
     'fav-tab': function (el) {
       var v = el.getAttribute('data-v');
       try { localStorage.setItem('teledrome.favtab', v); } catch (e) {}
       relist({ tab: v, sort: undefined, dir: undefined, view: undefined, filters: undefined }, 'fav-tab', '#view .tab[data-v="' + v + '"]');
     },
-    // favorite tracks (up to 500, newest favorites first), whichever Favorites tab is open
-    'play-favs': function () { favSongs(Player.shuffle ? 'random' : 'starredAt', function (s) { Player.playList(s, 0); }); },
-    // Tracks > Play all: as sorted and filtered, up to 500 (a random 500 of them in shuffle mode)
     /* ---------- Collections ---------- */
     'open-collection': function (el) { go('collection', { id: el.getAttribute('data-id') }); },
     // Save as collection (Albums, Tracks, genre pages): the list as it is now (sort, filters, view), under a name
@@ -825,21 +849,6 @@ var App = (function () {
         { icon: 'trash-2', label: 'Delete collection', run: function () { API.saveCollections(API.collections().filter(function (x) { return x.id !== c.id; })); back(); } },
         { icon: 'x', label: 'Cancel', on: true, run: function () {} }
       ]);
-    },
-    // a tracks collection: Play all, like the Tracks page (up to 500, in shuffle mode a random 500)
-    'col-play': function () {
-      var x = App.ctxCol; if (!x) return;
-      var fp = Object.assign(Filters.toParams(x.page, x.pr.filters), x.fixed, x.pr.sort === 'rating' ? { has_rating: 'true' } : {});
-      API.ndSongs(Player.shuffle ? 'random' : x.pr.sort, x.pr.dir === 'desc' ? 'DESC' : 'ASC', 0, 500, fp).then(function (r) {
-        if (r.songs.length) Player.playList(r.songs, 0); else UI.toast('No tracks');
-      }).catch(function (e) { UI.toast(e.message); });
-    },
-    'play-all-tracks': function () {
-      var pr = Views.prefs('tracks', {});
-      var fp = Object.assign(Filters.toParams('tracks', pr.filters), pr.sort === 'rating' ? { has_rating: 'true' } : {});
-      API.ndSongs(Player.shuffle ? 'random' : pr.sort, pr.dir === 'desc' ? 'DESC' : 'ASC', 0, 500, fp).then(function (r) {
-        if (r.songs.length) Player.playList(r.songs, 0); else UI.toast('No tracks');
-      }).catch(function (e) { UI.toast(e.message); });
     },
     toggle: function () { Player.toggle(); },
     next: function () { Player.next(); },

@@ -10,7 +10,7 @@ async def main():
         await pg.reload(); await pg.wait_for_timeout(1800)
         await pg.evaluate("document.querySelector('#pb-shuffle').click()"); await pg.wait_for_timeout(300)
         await pg.evaluate("document.querySelector('.nav-item[data-v=tracks]').click()"); await pg.wait_for_timeout(1200)
-        await pg.evaluate("document.querySelector('[data-act=play-all-tracks]').click()"); await pg.wait_for_timeout(2500)
+        await pg.evaluate("document.querySelector('[data-act=play-list]').click()"); await pg.wait_for_timeout(2500)
         info = await pg.evaluate("(()=>{const v=localStorage.getItem('teledrome.queue.t1');const o=JSON.parse(v);return {kb:Math.round(v.length/1024),queue:o.queue.length,original:o.original&&o.original.length,fields:Object.keys(o.queue[0]).join(',')}})()")
         print('saved:', info)
         full = await pg.evaluate("Math.round(JSON.stringify({q:Player.queue,o:Player.queue}).length/1024)")

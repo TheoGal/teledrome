@@ -9,7 +9,7 @@ async def main():
         await pg.evaluate("localStorage.clear();localStorage.setItem('teledrome.accounts', JSON.stringify([{id:'t1',server:'http://localhost:4533',user:'ted',pass:'pw'}]));localStorage.setItem('teledrome.current', JSON.stringify('t1'))")
         await pg.reload(); await pg.wait_for_timeout(1800)
         await pg.evaluate("document.querySelector('.nav-item[data-v=tracks]').click()"); await pg.wait_for_timeout(1200)
-        await pg.evaluate("document.querySelector('[data-act=play-all-tracks]').click()"); await pg.wait_for_timeout(1500)
+        await pg.evaluate("document.querySelector('[data-act=play-list]').click()"); await pg.wait_for_timeout(1500)
         await pg.evaluate("Player.toggle()"); await pg.evaluate("Player.go(5, false)"); await pg.wait_for_timeout(500)
         print('song menu items:', await pg.evaluate("(()=>{document.querySelector('#view [data-act=menu-song]').click();const t=[...document.querySelectorAll('.menu-list .f, .overlay .f')].map(x=>x.textContent.trim()).filter(Boolean);UI.closeOverlay();return t.join(' | ')})()"))
         await pg.wait_for_timeout(300)

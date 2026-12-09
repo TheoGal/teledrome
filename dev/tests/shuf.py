@@ -26,7 +26,7 @@ async def main():
         await pg.evaluate("document.querySelector('[data-act=shuffle]').click()"); await pg.wait_for_timeout(300)
         print('mode off again -> original order:', await pg.evaluate("Player.queue.map(s=>s.track).join(',')"))
         await pg.evaluate("document.querySelector('.nav-item[data-v=tracks]').click()"); await pg.wait_for_timeout(1200)
-        await pg.evaluate("document.querySelector('[data-act=play-all-tracks]').click()"); await pg.wait_for_timeout(800)
+        await pg.evaluate("document.querySelector('[data-act=play-list]').click()"); await pg.wait_for_timeout(800)
         print('Tracks Play all:', await pg.evaluate("Player.queue.length+' tracks, first '+Player.current.title"))
         await pg.evaluate("document.querySelector('[data-act=open-np]').click()"); await pg.wait_for_timeout(800)
         await pg.evaluate("document.querySelector('.np-tabs [data-v=queue]').click()"); await pg.wait_for_timeout(300)

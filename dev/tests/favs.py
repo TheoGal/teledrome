@@ -19,7 +19,7 @@ async def main():
         await pg.evaluate("document.querySelector('.nav-item[data-v=home]').click()"); await pg.wait_for_timeout(800)
         await pg.evaluate("document.querySelector('.nav-item[data-v=favorites]').click()"); await pg.wait_for_timeout(1200)
         print('remembered:', await pg.evaluate(st))
-        await pg.evaluate("document.querySelector('[data-act=play-favs]').click()"); await pg.wait_for_timeout(600)
+        await pg.evaluate("document.querySelector('[data-act=play-list]').click()"); await pg.wait_for_timeout(600)
         print('play tracks:', await pg.evaluate("Player.queue.length"))
         tog = "(document.querySelector('#view [data-act=view-toggle]')||{}).textContent||'no toggle'"
         for t in ['albums','tracks','artists']:

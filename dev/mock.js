@@ -36,7 +36,8 @@ function natFilter(l,q,kind){
   if(q.compilation==='true'&&!x.compilation)return false; if(q.compilation==='false'&&x.compilation)return false;
   if(q.year&&String(x.year)!==q.year)return false;
   if(q.genre_id&&gid(x.genre)!==q.genre_id)return false;
-  const aid=q.artists_id||q.artist_id; if(aid&&x.artistId!==aid&&!(x.aa||[]).includes(aid)&&!(x.guests||[]).includes(aid))return false;
+  const aids=[].concat(q.artists_id||q.artist_id||[]); if(aids.length&&!aids.some(aid=>x.artistId===aid||(x.aa||[]).includes(aid)||(x.guests||[]).includes(aid)))return false;
+  if(q.album_id&&![].concat(q.album_id).includes(x.albumId))return false;
   if(q.mood&&tid(x.mood)!==q.mood)return false;
   if(q.path&&!(x.path||'').startsWith(q.path))return false;
   const t=(q.title||q.name||'').toLowerCase(); if(t&&!(x.title||x.name).toLowerCase().includes(t))return false;
@@ -53,7 +54,7 @@ http.createServer((req,res)=>{const u=url.parse(req.url,true),q=u.query,ep=u.pat
  if(u.pathname.startsWith('/api/')){
   if(!/Bearer tok/.test(req.headers['x-nd-authorization']||'')){res.writeHead(401,CORS);return res.end()}
   const r=u.pathname.slice(5),st=+q._start||0,en=+q._end||10;
-  if(r==='song'){let l=natFilter(songs,q);const k=q._sort;if(k)l.sort((a,b)=>{const f=k==='createdAt'?(o=>+o.id.slice(1)):k==='rating'?(o=>o.userRating||0):k==='play_count'?(o=>o.playCount||0):k==='starred_at'?(o=>o.starred?1:0):(o=>o[k]);const x=f(a),y=f(b);return (x>y?1:x<y?-1:0)*(q._order==='DESC'?-1:1)});return nd(res,l.slice(st,en).map(s=>({id:s.id,title:s.title,artist:s.artist,artistId:s.artistId,album:s.album,albumId:s.albumId,duration:s.duration+.4,trackNumber:s.track,discNumber:s.discNumber,year:s.year,genre:s.genre,starred:!!s.starred,suffix:s.suffix,bitRate:s.bitRate,sampleRate:44100,rating:s.userRating,playCount:s.playCount})),l.length)}
+  if(r==='song'){let l=natFilter(songs,q);const k=q._sort;if(k)l.sort((a,b)=>{const f=k==='createdAt'?(o=>+o.id.slice(1)):k==='rating'?(o=>o.userRating||0):k==='play_count'?(o=>o.playCount||0):k==='starred_at'?(o=>o.starred?1:0):(o=>o[k]);const x=f(a),y=f(b);return (x>y?1:x<y?-1:0)*(q._order==='DESC'?-1:1)});return nd(res,l.slice(st,en).map(s=>({id:s.id,title:s.title,artist:s.artist,artistId:s.artistId,album:s.album,albumId:s.albumId,albumArtistId:(albums.find(a=>a.id===s.albumId)||{}).artistId,duration:s.duration+.4,trackNumber:s.track,discNumber:s.discNumber,year:s.year,genre:s.genre,starred:!!s.starred,suffix:s.suffix,bitRate:s.bitRate,sampleRate:44100,rating:s.userRating,playCount:s.playCount})),l.length)}
   if(r==='album'){let l=natFilter(albums,q);const k=q._sort,key={name:a=>a.name,artist:a=>a.artist,max_year:a=>a.year,recently_added:a=>+a.id.slice(2),rating:a=>a.userRating||0,starred_at:a=>a.starred?1:0,play_count:a=>a.songCount,play_date:a=>a.duration}[k];
    if(k==='random')l.sort(()=>Math.random()-.5);else if(key)l.sort((a,b)=>{const x=key(a),y=key(b);return (x>y?1:x<y?-1:0)*(q._order==='DESC'?-1:1)});else if(k){res.writeHead(400,CORS);return res.end()}
    return nd(res,l.slice(st,en).map(a=>({id:a.id,name:a.name,albumArtist:a.artist,albumArtistId:a.artistId,maxYear:a.relYear||a.year,maxOriginalYear:a.origYear||0,compilation:a.id==='al3'||a.id==='al6',tags:a.types?{releasetype:a.types}:undefined,participants:{albumartist:[{id:a.artistId,name:a.artist}].concat((a.aa||[]).map(id=>({id,name:'x'})))},songCount:a.songCount,duration:a.duration,genre:a.genre,starred:!!a.starred,rating:a.userRating})),l.length)}
