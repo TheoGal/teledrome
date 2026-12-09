@@ -1189,7 +1189,11 @@ var App = (function () {
     if (ch && ((e.keyCode === K.CH_UP && ch.dir > 0) || (e.keyCode === K.CH_DOWN && ch.dir < 0))) chEnd(!ch.holding);
   }, true);
 
-  document.addEventListener('keyboardStateChange', function (e) { kbVisible = !!(e.detail && e.detail.visibility); });
+  document.addEventListener('keyboardStateChange', function (e) {
+    kbVisible = !!(e.detail && e.detail.visibility);
+    document.body.classList.toggle('kb', kbVisible);
+    if (!kbVisible) Array.prototype.forEach.call(document.querySelectorAll('.hov'), function (h) { h.classList.remove('hov'); });
+  });
 
   /* ---------- Login ---------- */
   // opts.add: adding another account from Settings (Cancel / Back returns to the app)

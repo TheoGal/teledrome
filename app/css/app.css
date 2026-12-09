@@ -599,3 +599,5 @@ body.pointer .hs-arrow.can { display: block; }
 .boot .brand { display: inline-flex; margin-bottom: 36px; }
 .boot .loading { padding: 0; height: 64px; }
 .boot p { margin-top: 18px; font-size: 22px; }
+/* Hovered while typing: marked only, the field keeps focus */
+body.kb .f.hov { box-shadow: 0 0 0 3px var(--text-3); }

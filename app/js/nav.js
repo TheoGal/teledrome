@@ -308,8 +308,11 @@ var Nav = (function () {
   document.addEventListener('keydown', onKey, true);
 
   // Magic Remote pointer: hovering focuses, moving off an item leaves nothing focused
+  // While typing (TV keyboard up, a field focused), hovering only marks items (.hov): the field keeps focus until you click elsewhere
+  function typing() { var a = document.activeElement; return document.body.classList.contains('kb') && a && a.tagName === 'INPUT'; }
   document.addEventListener('mouseover', function (e) {
     var t = e.target.closest && e.target.closest('.f');
+    if (t && t !== document.activeElement && typing()) { t.classList.add('hov'); return; }
     if (t && layer().contains(t)) {
       if (t !== document.activeElement) t.focus({ preventScroll: true });
       remember(t);
@@ -317,9 +320,10 @@ var Nav = (function () {
     }
   });
   document.addEventListener('mouseout', function (e) {
-    if (!pointer) return;
     var t = e.target.closest && e.target.closest('.f');
     if (!t || (e.relatedTarget && t.contains(e.relatedTarget))) return;
+    t.classList.remove('hov');
+    if (!pointer) return;
     if (t === document.activeElement && t.tagName !== 'INPUT') t.blur();
   });
 
