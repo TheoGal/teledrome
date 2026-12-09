@@ -2,9 +2,9 @@
 
 <h1 align="center">Teledrome</h1>
 
-Teledrome is a [Navidrome](https://www.navidrome.org) client for LG webOS TVs, made for the remote: everything works with the D-pad, and the Magic Remote pointer works too. The look and the way lists, sorting and filters behave follow [Feishin](https://github.com/jeffvli/feishin). No rooting needed (Developer Mode is enough).
+Teledrome is a [Navidrome](https://www.navidrome.org) client for LG webOS TVs, specifically made for the TV and its magic remote: everything works with the D-pad or the Magic Remote pointer. Attention has been given for an intuitive, easy to use UI. The look and the way lists, sorting and filters behave are heavily inspired by [Feishin](https://github.com/jeffvli/feishin) which I personally admire and use. No rooting needed (Developer Mode is enough).
 
-The app is vibe-coded and tested on a C3 with webOS 26 (firmware 43.91.26) and [Hearth](https://github.com/rudra-avatar/Hearth) as a launcher.
+The app is **vibe-coded** and tested on a C3 with webOS 26 (firmware 43.91.26).
 
 ## What you need
 
@@ -28,15 +28,15 @@ Open Teledrome, enter your server address, user name and password. Several accou
 ## What's in it
 
 - **Home** with featured albums and rows: Explore from your library, Recently added, Recently played, Most played.
-- **Albums, Artists, Tracks, Genres, Playlists, Folders, Radio** and **Search**, in grid or list view.
+- **Albums, Artists, Tracks, Genres, Playlists, Folders, Radio** and **Search**, in grid or list view. Long pressing or hovering an item in either grid or list view provides the usual options (add next, add last in queue, etc)
 - **Sort and filter** every list the way Navidrome does, then **Play all** to play exactly what you filtered.
 - **Favorites** and **Top rated**, each with Albums / Artists / Tracks tabs.
 - **Collections**: save a sorted and filtered list under a name and come back to it (like Feishin's).
 - **Artist pages** with top tracks, favorite tracks and releases grouped by type: Albums, EPs, Singles, Appears on, Compilations, Live and more.
-- **Now playing** with Up next, related tracks and synced lyrics (the lyrics Navidrome provides).
+- **Now playing** with Up next (queue), related tracks and synced lyrics (the lyrics Navidrome provides).
 - **Internet radio** from Navidrome, with the current song shown when the station sends it.
-- **Multiple libraries**: pick them in Settings, switch between them from the sidebar.
-- Hearts and star ratings (each can be hidden), scrobbling, streaming quality, 12 themes, sidebar entries you can hide and reorder.
+- **Multiple servers - users - libraries**: You can register different servers and users and pick libraries in Settings. Selecting "none" for libraries provides a simplified sidebar containing all selected libraries - selecting libraries individually allows you to switch them right in the sidebar.
+- **Hearts and star ratings** can each be hidden from the UI following the user's preference over which rating system they use (or both), scrobbling, streaming quality, 12 themes, sidebar menu entries you can hide and reorder.
 
 ## Remote
 
