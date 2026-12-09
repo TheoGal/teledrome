@@ -1,3 +1,66 @@
-# Teledrome: a Navidrome client for webOS
+<p align="center"><img src="docs/icon.png" alt="Teledrome icon" width="128"></p>
 
-Coming soon...
+<h1 align="center">Teledrome</h1>
+
+Teledrome is a [Navidrome](https://www.navidrome.org) client for LG webOS TVs, made for the remote: everything works with the D-pad, and the Magic Remote pointer works too. The look and the way lists, sorting and filters behave follow [Feishin](https://github.com/jeffvli/feishin). No rooting needed (Developer Mode is enough).
+
+The app is vibe-coded and tested on a C3 with webOS 26 (firmware 43.91.26) and [Hearth](https://github.com/rudra-avatar/Hearth) as a launcher.
+
+## What you need
+
+- **Navidrome 0.65.0 or newer.** Older servers are refused at login. Other Subsonic servers are not supported.
+- An LG TV with **Developer Mode** on.
+
+## Install
+
+Get `theogal.teledrome_<version>_all.ipk` from the [latest release](https://github.com/TheoGal/teledrome/releases/latest).
+
+**With webOS Dev Manager** (easiest): install [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop) on your computer, add your TV, then open its Apps page and install the .ipk file.
+
+**With the webOS CLI** (`ares-cli`):
+
+```
+ares-install --device tv theogal.teledrome_<version>_all.ipk
+```
+
+Open Teledrome, enter your server address, user name and password. Several accounts can be added in Settings.
+
+## What's in it
+
+- **Home** with featured albums and rows: Explore from your library, Recently added, Recently played, Most played.
+- **Albums, Artists, Tracks, Genres, Playlists, Folders, Radio** and **Search**, in grid or list view.
+- **Sort and filter** every list the way Navidrome does, then **Play all** to play exactly what you filtered.
+- **Favorites** and **Top rated**, each with Albums / Artists / Tracks tabs.
+- **Collections**: save a sorted and filtered list under a name and come back to it (like Feishin's).
+- **Artist pages** with top tracks, favorite tracks and releases grouped by type: Albums, EPs, Singles, Appears on, Compilations, Live and more.
+- **Now playing** with Up next, related tracks and synced lyrics (the lyrics Navidrome provides).
+- **Internet radio** from Navidrome, with the current song shown when the station sends it.
+- **Multiple libraries**: pick them in Settings, switch between them from the sidebar.
+- Hearts and star ratings (each can be hidden), scrobbling, streaming quality, 12 themes, sidebar entries you can hide and reorder.
+
+## Remote
+
+| Button | Does |
+| --- | --- |
+| **Red** or **Play/Pause** | Play / pause |
+| **Green** | Play the selected album, artist or track next |
+| **Yellow** | Add the selected album, artist or track to the queue |
+| **Blue** | Open / close Now playing |
+| **CH +/-** | Next / previous track; hold to fast forward / rewind |
+| **Hold OK** | On a cover: Play next / Play / Add to queue buttons. On a list row: its ⋯ menu |
+
+## Good to know
+
+- Leaving the app (Home button, another app) pauses playback, and a radio station stops downloading. Press Play when you come back.
+- Your server address and login are kept on the TV.
+- Lyrics, artist bios and images come from your Navidrome server, so they are as good as its sources and plugins.
+
+## Build
+
+```
+ares-package app
+```
+
+## License
+
+MIT. Teledrome bundles the Inter font and Lucide icons, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

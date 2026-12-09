@@ -12,7 +12,7 @@ Claude's notebook for this project: what the app is, how it is built, every deci
 - **No one-time / migration code** (Ted): never add code that only fixes old saved state or a stuck mode once. Tell Ted instead; he deletes the app from the TV and starts fresh.
 - **Do not bump the version** while testing. It stays `1.0.0` (appinfo.json and `VERSION` in app.js).
 - **No GitHub Actions / CI builds yet.** Claude builds every `.ipk` by hand during the testing phase.
-- **README and release notes:** short, user-visible changes only, nothing about internals or expected behaviour. The root README is currently only the title plus "Coming soon...".
+- **README and release notes:** short, user-visible changes only, nothing about internals or expected behaviour. The root README follows the style of Ted's other repos (lg-homehelper, lg-shortcuts, lexi): centered icon (`docs/icon.png`, 256px) and title, one paragraph, vibe-coded + tested-on line, What you need, Install (Dev Manager / ares-install), What's in it, Remote, Good to know, Build, License.
 - When Ted says "don't build yet" / "discuss", only discuss. Otherwise, after a change: test against the mock, run the regression tests, build, and send the `.ipk` (plus a source zip if useful).
 - Ted tests on his **LG C3 (webOS 26)** with the IPK, and sometimes against `demo.navidrome.org` (user `demo`, password `demo`). Claude's sandbox cannot reach the demo server; use the mock.
 
