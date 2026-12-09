@@ -167,9 +167,10 @@ h2 { font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
 
 /* Genres */
 .genre-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 24px; }
-.genre { height: 96px; border-radius: 12px; padding: 14px 22px; display: flex; flex-direction: column; justify-content: flex-end; background: linear-gradient(135deg, hsl(var(--h) 55% 38%), hsl(calc(var(--h) + 40) 60% 22%)); transition: transform .15s; overflow: hidden; }
-.g-name { font-size: 28px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.g-sub { font-size: 17px; color: rgba(255, 255, 255, .75); margin-top: 4px; }
+.genre { position: relative; display: block; width: 100%; height: 96px; border-radius: 12px; padding: 16px 22px 0 34px; text-align: left; background: var(--surface); transition: transform .15s; overflow: hidden; }
+.genre::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 12px; background: hsl(var(--h) 60% 50%); }
+.g-name { display: block; font-size: 28px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-sub { display: block; font-size: 17px; color: var(--text-2); margin-top: 4px; }
 .genre:focus { transform: scale(1.05); box-shadow: var(--focus); }
 
 /* ---------- Hero ---------- */
@@ -440,7 +441,7 @@ body.no-stars.no-hearts .ir-x:not(.pl) { width: 90px; justify-content: flex-end;
 .ir .ph.tiny.round { border-radius: 50%; }
 .c-i { color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tt-head .c-i { color: var(--text-3); }
-.g-sw { background: linear-gradient(135deg, hsl(var(--h) 55% 38%), hsl(calc(var(--h) + 40) 60% 22%)); }
+.g-sw { background: hsl(var(--h) 60% 50%); }
 .t1 .smart-ic { color: var(--primary); font-size: 18px; vertical-align: -2px; }
 
 /* Ratings */
