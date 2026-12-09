@@ -278,10 +278,15 @@ var Player = (function () {
   }
 
   // Clear in the queue: keep only the track playing now (it keeps playing), drop everything before and after it
+  // Clear: everything but what's playing; when nothing else is left (only the playing track, or radio with an
+  // empty queue) it clears that too -> nothing playing. So two presses in a row always end with nothing playing.
   function clearOthers() {
     var cur = queue[index];
-    if (radio) { queue = []; index = -1; original = null; emit('queue'); persist(true); return; } // nothing of the queue is playing
-    if (!cur) { clear(); return; }
+    if (radio) {
+      if (!queue.length) { clear(); return; }
+      queue = []; index = -1; original = null; emit('queue'); persist(true); return; // nothing of the queue is playing
+    }
+    if (!cur || queue.length === 1) { clear(); return; }
     queue = [cur]; index = 0; original = null;
     emit('queue'); persist();
   }
