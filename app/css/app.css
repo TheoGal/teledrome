@@ -441,7 +441,8 @@ body.no-stars.no-hearts .ir-x:not(.pl) { width: 90px; justify-content: flex-end;
 .ir .ph.tiny.round { border-radius: 50%; }
 .c-i { color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tt-head .c-i { color: var(--text-3); }
-.g-sw { background: hsl(var(--h) 60% 50%); }
+.g-dot { width: 56px; height: 56px; flex: none; position: relative; }
+.g-dot::before { content: ''; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: hsl(var(--h) 60% 50%); }
 .t1 .smart-ic { color: var(--primary); font-size: 18px; vertical-align: -2px; }
 
 /* Ratings */

@@ -161,7 +161,7 @@ var UI = (function () {
   function itemCols(kind) { return '70px minmax(0, 1fr) ' + itemDefs(kind).map(function (c) { return c[1]; }).join(' ') + (kind === 'folder' ? ' 40px' : ''); }
   function itemRow(kind, x, lid, i) {
     var sub = kind === 'album' ? x.artist : kind === 'playlist' ? (x.comment || '') : '';
-    var thumb = kind === 'genre' ? '<div class="ph tiny g-sw" style="--h:' + (Math.abs(hashStr(x.name)) % 360) + '"></div>'
+    var thumb = kind === 'genre' ? '<div class="g-dot" style="--h:' + (Math.abs(hashStr(x.name)) % 360) + '"></div>'
       : kind === 'folder' ? '<div class="ph tiny fold">' + icon('folder') + '</div>'
       : kind === 'radio' ? radioArt(x, 100, 'tiny')
       : kind === 'artist' ? artistImg(x.coverArt || x.id, 100, 'tiny round')
