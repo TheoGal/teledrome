@@ -223,6 +223,7 @@ var API = (function () {
       id: s.id, title: s.title, artist: s.artist, artistId: s.artistId, albumArtistId: s.albumArtistId, album: s.album, albumId: s.albumId,
       coverArt: s.albumId, duration: Math.round(s.duration || 0), track: s.trackNumber, discNumber: s.discNumber,
       year: s.year, genre: s.genre || (s.genres && s.genres[0] && s.genres[0].name), starred: s.starred ? (s.starredAt || true) : undefined,
+      participants: s.participants, // { composer: [{ id, name }], ... } (native API), for role-based Play all
       suffix: s.suffix, bitRate: s.bitRate, samplingRate: s.sampleRate, playCount: s.playCount, played: s.playDate, userRating: s.rating || undefined
     };
   }

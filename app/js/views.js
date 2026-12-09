@@ -142,7 +142,7 @@ var Views = (function () {
     var order = pr.dir === 'desc' ? 'DESC' : 'ASC', pos = 0, sort = ARTIST_SORT[pr.sort] || 'name';
     var role = (pr.filters && pr.filters.role) || '';
     var params = Object.assign(Filters.toParams(page, pr.filters), fixed || {}, SORT_FILTER.artist[pr.sort]);
-    listQuery = { kind: 'artist', sort: sort, order: order, params: params };
+    listQuery = { kind: 'artist', sort: sort, order: order, params: params, role: role };
     function load(start) { return API.ndArtists(sort, order, start, start + PAGE, params); }
     return load(0).then(function (r) {
       if (!ctx.alive()) return;

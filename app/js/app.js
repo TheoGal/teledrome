@@ -82,10 +82,53 @@ var App = (function () {
      Tracks: in list order. Albums / artists: their tracks album by album (artist by artist) in list order;
      an album in disc / track order, an artist's albums oldest first. In shuffle mode a random 500 from all of them. */
   var PLAY_MAX = 500;
+  // Navidrome's track search only knows album artist / artist credits (artists_id). For the other roles (Composers...)
+  // Play all takes the albums where they have that role (album filter role_<role>_id), then keeps the tracks whose
+  // credits (participants) list them in that role.
+  var ROLE_PLAY = { composer: 1, lyricist: 1, arranger: 1, conductor: 1, performer: 1, producer: 1, engineer: 1, mixer: 1, remixer: 1, djmixer: 1, director: 1 };
+  function playByRole(q, done, fail) {
+    var role = q.role, LIMIT = Player.shuffle ? 2000 : PLAY_MAX; // shuffle: a random 500 from (up to) 2000 of their tracks
+    API.ndArtists(q.sort, q.order, 0, PLAY_MAX, q.params).then(function (r) {
+      var ids = r.artists.map(function (x) { return x.id; }), out = [], i = 0;
+      var next = function () {
+        if (i >= ids.length || out.length >= LIMIT) {
+          if (Player.shuffle) out = out.map(function (s) { return [Math.random(), s]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
+          return done(out);
+        }
+        var batch = ids.slice(i, i + 5); i += 5;
+        var rank = {}; batch.forEach(function (id, n) { rank[id] = n; });
+        var af = {}; af['role_' + role + '_id'] = batch;
+        return API.ndAlbums('max_year', 'ASC', 0, PLAY_MAX, af).then(function (ar) {
+          var albumIds = ar.albums.map(function (a) { return a.id; }), songs = [], j = 0;
+          var more = function () {
+            if (j >= albumIds.length) return songs;
+            var ab = albumIds.slice(j, j + 25); j += 25;
+            return API.ndSongs('album', 'ASC', 0, PLAY_MAX * 2, { album_id: ab }).then(function (sr) { songs = songs.concat(sr.songs); return more(); });
+          };
+          return more().then(function (all) {
+            var at = function (s) {
+              var who = (s.participants && s.participants[role]) || [], best = 1e9;
+              who.forEach(function (p) { if (rank[p.id] != null && rank[p.id] < best) best = rank[p.id]; });
+              return best;
+            };
+            var mine = all.filter(function (s) { return at(s) < 1e9; });
+            mine.sort(function (x, y) {
+              return (at(x) - at(y)) || ((x.year || 0) - (y.year || 0)) || String(x.album).localeCompare(String(y.album)) ||
+                String(x.albumId).localeCompare(String(y.albumId)) || ((x.discNumber || 0) - (y.discNumber || 0)) || ((x.track || 0) - (y.track || 0));
+            });
+            out = out.concat(mine);
+            return next();
+          });
+        });
+      };
+      return next();
+    }).catch(fail);
+  }
   function playList(q) {
     var done = function (songs) { if (songs.length) Player.playList(songs.slice(0, PLAY_MAX), 0); else UI.toast('No tracks'); };
     var fail = function (e) { UI.toast((e && e.message) || 'Could not load the tracks'); };
     if (q.kind === 'track') return API.ndSongs(Player.shuffle ? 'random' : q.sort, q.order, 0, PLAY_MAX, q.params).then(function (r) { done(r.songs); }).catch(fail);
+    if (q.kind === 'artist' && ROLE_PLAY[q.role]) return playByRole(q, done, fail);
     var isAlb = q.kind === 'album', key = isAlb ? 'album_id' : 'artists_id';
     (isAlb ? API.ndAlbums(q.sort, q.order, 0, PLAY_MAX, q.params).then(function (r) { return r.albums; })
       : API.ndArtists(q.sort, q.order, 0, PLAY_MAX, q.params).then(function (r) { return r.artists; })).then(function (items) {
