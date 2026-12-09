@@ -8,7 +8,7 @@ async def main():
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(APP_URL)
         await pg.evaluate("localStorage.clear();localStorage.setItem('teledrome.accounts', JSON.stringify([{id:'t1',server:'http://localhost:4533',user:'ted',pass:'pw'}]));localStorage.setItem('teledrome.current', JSON.stringify('t1'))")
-        # Albums filtered to rated, sorted by name; Artists default (Album Artists)
+        # Albums filtered to rated, sorted by name; Artists default (Artists)
         await pg.evaluate("localStorage.setItem('teledrome.sorts', JSON.stringify({albums:{sort:'name',dir:'asc',filters:{has_rating:'true'}}}))")
         await pg.reload(); await pg.wait_for_timeout(1500)
         async def run(nav, label, tab=None):

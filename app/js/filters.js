@@ -18,7 +18,7 @@ var Filters = (function () {
       { k: 'artist_id', label: 'Artist', type: 'artist' },
       { k: 'tag', label: 'Tag', type: 'tag' },
       { k: 'name', label: 'Name contains', type: 'text' }],
-    // Navidrome artist roles; '' = All (no role filter). The Artists page opens with Album Artists set (Views DEFAULT_FILTERS)
+    // Navidrome artist roles; '' = All (no role filter). The Artists page opens with Artists set (Views DEFAULT_FILTERS)
     artists: [{ k: 'role', label: 'Role', type: 'list', opts: [['', 'All'], ['albumartist', 'Album Artists'], ['artist', 'Artists'], ['composer', 'Composers'],
       ['lyricist', 'Lyricists'], ['arranger', 'Arrangers'], ['conductor', 'Conductors'], ['performer', 'Performers'], ['producer', 'Producers'],
       ['engineer', 'Engineers'], ['mixer', 'Mixers'], ['remixer', 'Remixers'], ['djmixer', 'DJ Mixers'], ['director', 'Directors']] },

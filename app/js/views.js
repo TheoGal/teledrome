@@ -62,7 +62,7 @@ var Views = (function () {
 
   // per page: { sort, dir, view }, kept between launches
   // filters a page opens with until the user changes them (shown as an applied filter; Clear all = none)
-  var DEFAULT_FILTERS = { artists: { role: 'albumartist' } };
+  var DEFAULT_FILTERS = { artists: { role: 'artist' } };
   function prefsAll() { try { return JSON.parse(localStorage.getItem('teledrome.sorts') || '{}'); } catch (e) { return {}; } }
   // on a collection's page, its sort / filters / view come from (and are saved to) the collection, not the page's own prefs
   var curCol = null;
