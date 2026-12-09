@@ -266,7 +266,7 @@ var App = (function () {
     $('#sidebar').innerHTML =
       // the logo folds / unfolds the sidebar: it turns into a chevron when focused or hovered
       '<div class="brand"><button class="logo f" tabindex="-1" data-act="side-fold" title="' + (settings.sideMini ? 'Unfold' : 'Fold') + ' sidebar">' +
-      '<span class="lg">' + icon('disc-3') + '</span><span class="ch">' + icon(settings.sideMini ? 'chevron-right' : 'chevron-left') + '</span></button><span>Teledrome</span></div>' +
+      '<span class="lg">' + icon('teledrome', 'logo-ic') + '</span><span class="ch">' + icon(settings.sideMini ? 'chevron-right' : 'chevron-left') + '</span></button><span>Teledrome</span></div>' +
       // library switcher: only with two or more libraries picked in Settings (None or one: hidden)
       (API.libSwitch ? '<div class="sb-lib"><button class="nav-item lib-btn f" tabindex="-1" data-act="lib-switch">' + icon('library-big') +
         '<span id="sb-lib-name">' + esc(libName(API.libActive)) + '</span>' + icon('chevron-down', 'dd') + '</button></div>' : '') +
@@ -1181,7 +1181,7 @@ var App = (function () {
     var c = loginAdding ? { server: API.cfg ? API.cfg.server : '' } : (API.load() || {});
     var el = UI.openOverlay(
       '<div class="login"><div class="login-card">' +
-      '<div class="brand big"><div class="logo">' + icon('disc-3') + '</div><span>Teledrome</span></div>' +
+      '<div class="brand big"><div class="logo">' + icon('teledrome', 'logo-ic') + '</div><span>Teledrome</span></div>' +
       '<p class="muted">Connect to your Navidrome server</p>' +
       '<label>Server address</label><input class="f autofocus" tabindex="-1" id="lg-server" type="url" placeholder="https://music.example.com" value="' + esc(c.server || '') + '">' +
       '<label>Username</label><input class="f" tabindex="-1" id="lg-user" type="text" autocomplete="off" value="' + esc(c.user || '') + '">' +
@@ -1244,7 +1244,7 @@ var App = (function () {
       closeAll();
       document.body.classList.add('logged-out');
       var el = UI.openOverlay('<div class="login"><div class="login-card">' +
-        '<div class="brand big"><div class="logo">' + icon('disc-3') + '</div><span>Teledrome</span></div>' +
+        '<div class="brand big"><div class="logo">' + icon('teledrome', 'logo-ic') + '</div><span>Teledrome</span></div>' +
         '<p class="muted">Teledrome could not start</p><div class="login-err">' + esc((e && e.message) || String(e)) + '</div>' +
         '<button class="pill f primary wide autofocus" tabindex="-1" id="st-retry">Retry</button></div></div>', 'login');
       el.querySelector('#st-retry').addEventListener('click', function () { location.reload(); });
@@ -1256,7 +1256,7 @@ var App = (function () {
     if (!(API.load() && API.cfg.server)) { showLogin(); return; }
     var box = document.createElement('div');
     box.className = 'boot';
-    box.innerHTML = '<div class="brand big"><div class="logo">' + icon('disc-3') + '</div><span>Teledrome</span></div>' + UI.loading() +
+    box.innerHTML = '<div class="brand big"><div class="logo">' + icon('teledrome', 'logo-ic') + '</div><span>Teledrome</span></div>' + UI.loading() +
       '<p class="muted">Connecting to ' + esc(API.cfg.server.replace(/^https?:\/\//, '')) + '...</p>';
     document.body.appendChild(box);
     var done = false, timer = null;

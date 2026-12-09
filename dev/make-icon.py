@@ -6,17 +6,17 @@ from PIL import Image, ImageDraw, ImageFont
 import os
 APP_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app')
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
-# disc-3.svg from the lucide-static npm package
-# (Lucide disc-3, read from the app's own icon map, app/js/icons.js)
+# The Teledrome mark (thin ring, two short square-ended arcs, white center), read from the app's own icon map
+# (app/js/icons.js "teledrome", also the sidebar logo). It fills the whole tile, like the logo fills its square.
 import re, json
 _icons = open(os.path.join(APP_DIR, 'js', 'icons.js'), encoding='utf-8').read()
-_inner = json.loads(re.search(r'"disc-3":("(?:[^"\\]|\\.)*")', _icons).group(1))
-svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
-       'stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%">' + _inner + '</svg>')
+_inner = json.loads(re.search(r'"teledrome":("(?:[^"\\]|\\.)*")', _icons).group(1))
+svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+       'style="width:100%;height:100%;display:block">' + _inner + '</svg>')
 # HEARTH=256 python3 make-icon.py "#1e2a4f": only a 256px copy for a Hearth custom tile, to /tmp/theogal.teledrome.png
 HEARTH = int(os.environ.get('HEARTH', '0'))
 async def render(pg, color, size, path):
-    html = f'<html><body style="margin:0"><div id="i" style="width:{size}px;height:{size}px;background:{color};display:grid;place-items:center;color:#fff"><div style="width:{int(size*0.62)}px;height:{int(size*0.62)}px">{svg}</div></div></body></html>'
+    html = f'<html><body style="margin:0"><div id="i" style="width:{size}px;height:{size}px;background:{color};display:grid;place-items:center;color:#fff"><div style="width:{size}px;height:{size}px">{svg}</div></div></body></html>'
     await pg.set_content(html)
     await pg.locator('#i').screenshot(path=path)
 async def main():
