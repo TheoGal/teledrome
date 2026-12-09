@@ -238,7 +238,8 @@ var Views = (function () {
   // in its own sort; fewer than four = the first cover alone; none = the icon
   // the same request also gives the collection's count (shown in the card subtitle and the list's Count column)
   function colMosaic(c, el, size) {
-    var page = c.page, pr = prefs(page, {}), order = pr.dir === 'desc' ? 'DESC' : 'ASC', isAlb = page.indexOf('albums') >= 0;
+    // the collection's own sort / filters, not the page's current ones
+    var page = c.page, pr = prefs(page, { sort: c.sort, dir: c.dir, filters: c.filters || {} }), order = pr.dir === 'desc' ? 'DESC' : 'ASC', isAlb = page.indexOf('albums') >= 0;
     var big = size || 300, small = Math.round(big / 2);
     colFixed(c).then(function (fixed) {
       if (!fixed) return { ids: [], total: 0 };
