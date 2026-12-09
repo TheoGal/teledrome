@@ -754,14 +754,6 @@ var App = (function () {
   function stopHero() { clearInterval(heroTimer); heroTimer = null; }
 
   // Play on a genre page: up to 500 of the genre's tracks in the Tracks tab's sort order (a random 500 in shuffle mode)
-  function genreSongs() {
-    var g = App.ctxGenre; if (!g || !g.id) return;
-    var pr = Views.prefs('genre-tracks', {});
-    API.ndSongs(Player.shuffle ? 'random' : pr.sort, pr.dir === 'desc' ? 'DESC' : 'ASC', 0, 500, { genre_id: g.id }).then(function (r) {
-      if (r.songs.length) Player.playList(r.songs, 0); else UI.toast('No tracks');
-    }).catch(function (e) { UI.toast(e.message); });
-  }
-
   // re-render the current list page with new sort / direction / view, keeping focus on the button used
   function relist(params, act, sel, keepScroll) {
     var top = stack[stack.length - 1];
@@ -800,7 +792,6 @@ var App = (function () {
       var v = el.getAttribute('data-v');
       relist({ tab: v, sort: undefined, dir: undefined, view: undefined, filters: undefined }, 'genre-tab', '#view .tab[data-v="' + v + '"]');
     },
-    'genre-play': function () { genreSongs(); },
     'filter-open': function (el) { Filters.open(el.getAttribute('data-page')); },
     'fl-row': function (el) { Filters.rowAction(el); },
     'fl-done': function () { UI.closeOverlay(); },
@@ -1049,9 +1040,10 @@ var App = (function () {
       if (k === K.BACK || k === K.ESC || k === K.BACKSPACE) { closeActs(); return true; }
       closeActs(); // Up / Down and other keys work as usual
     }
-    if (k === K.ENTER && el && el.classList && el.classList.contains('card') && el.querySelector('.card-acts') && !document.body.classList.contains('pointer')) {
+    var hold = k === K.ENTER && !document.body.classList.contains('pointer') && holdTarget(el);
+    if (hold) {
       if (e.repeat) return true;
-      okPress = { el: el, fired: false };
+      okPress = { el: el, hold: hold, fired: false };
       okPress.timer = setTimeout(okHold, OK_HOLD_MS);
       return true;
     }
@@ -1095,16 +1087,28 @@ var App = (function () {
     }
     return false;
   });
-  /* Cover buttons with the D-pad: hold OK on a cover -> Play next / Play / Add to queue appear with Play focused;
+  /* Long OK (D-pad): on a list row it opens the row's ⋯ menu; on a cover it shows the cover buttons.
+     Cover buttons with the D-pad: hold OK on a cover -> Play next / Play / Add to queue appear with Play focused;
      Left / Right move between them, OK runs one, Back / Up / Down / past the outer ones closes them.
      Short vs long OK as in the Hearth launcher: the hold fires after OK_HOLD_MS while still held, a short press
      acts on key up (so a hold never opens the cover first); a key up without its key down is ignored. */
   var OK_HOLD_MS = 400;
   var okPress = null, cardActs = null;
+  // what a long OK does on the focused item: a cover shows its buttons, a list row opens its ⋯ menu
+  function holdTarget(el) {
+    if (!el || !el.classList) return null;
+    if (el.classList.contains('card') && el.querySelector('.card-acts')) return { acts: true };
+    if (el.classList.contains('tr-main') || el.classList.contains('ir-main')) {
+      var row = el.parentNode, menu = row && row.querySelector('[data-act="menu-song"], [data-act="menu-q"], [data-act="menu-item"]');
+      if (menu) return { menu: menu };
+    }
+    return null;
+  }
   function okHold() {
     var p = okPress; if (!p) return;
     p.fired = true;
-    if (p.el.isConnected && document.activeElement === p.el) openActs(p.el);
+    if (!p.el.isConnected || document.activeElement !== p.el) return;
+    if (p.hold.acts) openActs(p.el); else if (p.hold.menu.isConnected) p.hold.menu.click();
   }
   function openActs(card) {
     closeActs();
@@ -1271,7 +1275,7 @@ var App = (function () {
     version: VERSION, settings: settings, boot: boot, navAll: function () { return navOrder().map(function (id) { return { item: NAV.filter(function (n) { return n[0] === id; })[0], optional: !!NAV_OPTIONAL[id], shown: !navHidden(id) }; }); }, startHero: startHero,
     relist: relist,
     replaceParams: function (p) { var t = stack[stack.length - 1]; if (t) Object.assign(t.params, p); },
-    ctxSongs: null, ctxItem: null, ctxBio: null, ctxGenre: null, ctxFolder: null
+    ctxSongs: null, ctxItem: null, ctxBio: null, ctxFolder: null
   };
 })();
 

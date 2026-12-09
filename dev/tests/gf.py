@@ -24,7 +24,7 @@ async def main():
         await pg.evaluate("document.querySelector('[data-act=filter-open]').focus()"); await key(pg,13); await pg.wait_for_timeout(300)
         print('genre-tracks filters:', await pg.evaluate("[...document.querySelectorAll('.fl-label')].map(e=>e.textContent).join(', ')"))
         await key(pg, 461); await pg.wait_for_timeout(300)
-        await pg.evaluate("document.querySelector('[data-act=genre-play]').click()"); await pg.wait_for_timeout(800)
+        await pg.evaluate("document.querySelector('[data-act=play-list]').click()"); await pg.wait_for_timeout(800)
         print('genre play queue:', await pg.evaluate("Player.queue.length"), await pg.evaluate("[...new Set(Player.queue.map(s=>s.genre))].join(',')"))
         await pg.screenshot(path='/tmp/teledrome-shots/g2-genre-tracks.png')
         # tracks filter list no Folder

@@ -403,12 +403,11 @@ var Views = (function () {
       var tabs = '<div class="tabs-row" data-group="genre-tabs" data-restore>' +
         '<button class="tab f' + (tab === 'albums' ? ' on' : '') + '" tabindex="-1" data-act="genre-tab" data-v="albums">Albums</button>' +
         '<button class="tab f' + (tab === 'tracks' ? ' on' : '') + '" tabindex="-1" data-act="genre-tab" data-v="tracks">Tracks</button></div>';
-      var play = '<button class="pill f primary" tabindex="-1" data-act="genre-play">' + icon('play') + 'Play</button>';
+      var play = PLAY_ALL;
       setView('<div class="page">' + pageHead(p.name, '', headActions(controls(page, pr) + play + SAVE_COL(page)), true) + tabs +
         '<div id="' + (tab === 'albums' ? 'albums-grid-wrap' : 'tracks-wrap') + '">' + UI.loading() + '</div></div>');
       return genreId(p.name).then(function (gid) {
         if (!ctx.alive()) return;
-        App.ctxGenre = { name: p.name, id: gid };
         if (!gid) { $(tab === 'albums' ? '#albums-grid-wrap' : '#tracks-wrap').innerHTML = UI.empty('Could not find this genre on the server'); return; }
         return tab === 'albums' ? albumList(page, pr, { genre_id: gid }, ctx) : trackList(page, pr, { genre_id: gid }, ctx);
       });
