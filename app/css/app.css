@@ -514,6 +514,13 @@ body.pointer .card:focus .card-acts { opacity: 1; pointer-events: auto; }
 .ca.on { transform: scale(1.12); box-shadow: 0 0 0 4px var(--primary); }
 /* accent-filled Play goes plain while focused (like other accent buttons) */
 .ca.big.on { background: rgba(20, 20, 20, .85); color: #fff; }
+/* list Play button (round, before the page title as in Feishin) and its floating Play next / Play / Add to queue, just below it */
+.pa { position: relative; display: inline-flex; }
+.pill.pa-btn { width: 56px; padding: 0; justify-content: center; }
+.pill.pa-btn .ic { font-size: 26px; margin-left: 3px; }
+.pa-acts { inset: auto; left: 0; top: calc(100% + 14px); background: none; z-index: 30; gap: 14px; }
+.ph-t .pa { align-self: flex-start; margin-top: 2px; }
+.pa.acts .pa-acts { opacity: 1; pointer-events: auto; }
 /* Back button */
 .ib.back .ic { font-size: 34px; }
 .ph-t { display: flex; align-items: flex-end; gap: 20px; }

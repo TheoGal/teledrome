@@ -125,8 +125,13 @@ var App = (function () {
       return next();
     }).catch(fail);
   }
-  function playList(q) {
-    var done = function (songs) { if (songs.length) Player.playList(songs.slice(0, PLAY_MAX), 0); else UI.toast('No tracks'); };
+  // mode: 'play' (replace the queue), 'next' (play next), 'last' (add to queue)
+  function playList(q, mode) {
+    var done = function (songs) {
+      songs = songs.slice(0, PLAY_MAX);
+      if (!songs.length) return UI.toast('No tracks');
+      if (mode === 'next') Player.playNext(songs); else if (mode === 'last') Player.addToQueue(songs); else Player.playList(songs, 0);
+    };
     var fail = function (e) { UI.toast((e && e.message) || 'Could not load the tracks'); };
     if (q.kind === 'track') return API.ndSongs(Player.shuffle ? 'random' : q.sort, q.order, 0, PLAY_MAX, q.params).then(function (r) { done(r.songs); }).catch(fail);
     if (q.kind === 'artist' && ROLE_PLAY[q.role]) return playByRole(q, done, fail);
@@ -848,7 +853,14 @@ var App = (function () {
       try { localStorage.setItem('teledrome.toptab', v); } catch (e) {}
       relist({ tab: v, sort: undefined, dir: undefined, view: undefined, filters: undefined }, 'top-tab', '#view .tab[data-v="' + v + '"]');
     },
-    'play-list': function () { var q = Views.listQuery(); if (q) playList(q); },
+    // the round Play button of a list: shows Play next / Play / Add to queue (D-pad: Left / Right, OK; Back closes)
+    'play-pop': function (el) {
+      var w = el.closest('.pa'); if (!w) return;
+      if (cardActs && cardActs.card === w) closeActs(); else openActs(w);
+    },
+    'play-list': function () { closeActs(); var q = Views.listQuery(); if (q) playList(q, 'play'); },
+    'play-list-next': function () { closeActs(); var q = Views.listQuery(); if (q) playList(q, 'next'); },
+    'play-list-last': function () { closeActs(); var q = Views.listQuery(); if (q) playList(q, 'last'); },
     'fav-tab': function (el) {
       var v = el.getAttribute('data-v');
       try { localStorage.setItem('teledrome.favtab', v); } catch (e) {}
@@ -1123,7 +1135,16 @@ var App = (function () {
     cardActs.btns.forEach(function (b) { b.classList.remove('on'); });
     cardActs = null;
   }
-  document.addEventListener('focusout', function (e) { if (cardActs && e.target === cardActs.card) closeActs(); });
+  document.addEventListener('focusout', function (e) {
+    if (!cardActs) return;
+    if (e.target === cardActs.card) closeActs();
+    // the list Play button: closes when focus moves elsewhere with the D-pad (the pointer clicks its buttons directly)
+    else if (cardActs.card.classList.contains('pa') && cardActs.card.contains(e.target) && !document.body.classList.contains('pointer')) closeActs();
+  });
+  // pointer: a click outside the open list Play buttons closes them
+  document.addEventListener('click', function (e) {
+    if (cardActs && cardActs.card.classList.contains('pa') && !cardActs.card.contains(e.target)) closeActs();
+  }, true);
   document.addEventListener('keyup', function (e) {
     if (e.keyCode !== K.ENTER || !okPress) return;
     var p = okPress; okPress = null; clearTimeout(p.timer);

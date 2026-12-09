@@ -8,8 +8,9 @@ var Views = (function () {
 
   var BACK = '<button class="ib back f" tabindex="-1" data-act="go-back" title="Back">' + icon('chevron-left') + '</button>';
   // sub-pages (a genre, a folder) get a Back button next to the title
-  function pageHead(title, sub, extra, back) {
-    return '<header class="page-head"><div class="ph-t">' + (back ? BACK : '') + '<div><h1>' + esc(title) + '</h1>' +
+  // lead: shown before the title (the list Play button, as in Feishin)
+  function pageHead(title, sub, extra, back, lead) {
+    return '<header class="page-head"><div class="ph-t">' + (back ? BACK : '') + (lead || '') + '<div><h1>' + esc(title) + '</h1>' +
       (sub ? '<div class="page-sub">' + sub + '</div>' : '') + '</div></div>' + (extra || '') + '</header>';
   }
 
@@ -111,9 +112,13 @@ var Views = (function () {
   };
   // the list on screen (kind, sort, filters), for its Play all button
   var listQuery = null;
-  // Play all on list pages (Albums, Artists, Tracks, Favorites / Top rated tabs, collections): plays the list as
-  // sorted and filtered (app.js 'play-list')
-  var PLAY_ALL = '<button class="pill f primary" tabindex="-1" data-act="play-list">' + icon('play') + 'Play all</button>';
+  // Play all on list pages (Albums, Artists, Tracks, Genres, Favorites / Top rated tabs, collections): a round Play
+  // button; pressing it brings up Play next / Play / Add to queue for the whole list as sorted and filtered, like
+  // Feishin's (app.js 'play-pop', 'play-list', 'play-list-next', 'play-list-last')
+  var PLAY_ALL = '<span class="pa"><button class="pill f primary pa-btn" tabindex="-1" data-act="play-pop" title="Play">' + icon('play') + '</button>' +
+    '<span class="card-acts pa-acts"><span class="ca" data-act="play-list-next" title="Play next">' + icon('queue-next') + '</span>' +
+    '<span class="ca big" data-act="play-list" title="Play">' + icon('play') + '</span>' +
+    '<span class="ca" data-act="play-list-last" title="Add to queue">' + icon('queue-last') + '</span></span></span>';
   function albumList(page, pr, fixed, ctx) {
     var order = pr.dir === 'desc' ? 'DESC' : 'ASC', pos = 0;
     var params = Object.assign(Filters.toParams(page, pr.filters), fixed, SORT_FILTER.album[pr.sort]);
@@ -306,10 +311,9 @@ var Views = (function () {
       curCol = c;
       var page = c.page, pr = prefs(page, p), isAlb = page.indexOf('albums') >= 0;
       var acts = controls(page, pr) +
-        PLAY_ALL +
         '<button class="pill f" tabindex="-1" data-act="col-rename">' + icon('pencil') + 'Rename</button>' +
         '<button class="pill f" tabindex="-1" data-act="col-delete">' + icon('trash-2') + 'Delete</button>';
-      setView('<div class="page">' + pageHead(c.name, '', headActions(acts), true) +
+      setView('<div class="page">' + pageHead(c.name, '', headActions(acts), true, PLAY_ALL) +
         '<div id="' + (isAlb ? 'albums-grid-wrap' : 'tracks-wrap') + '">' + UI.loading() + '</div></div>');
       return colFixed(c).then(function (fixed) {
         if (!ctx.alive()) return;
@@ -357,19 +361,19 @@ var Views = (function () {
 
     albums: function (p, ctx) {
       var pr = prefs('albums', p);
-      setView('<div class="page">' + pageHead('Albums', '', headActions(controls('albums', pr) + PLAY_ALL + SAVE_COL('albums'))) + '<div id="albums-grid-wrap">' + UI.loading() + '</div></div>');
+      setView('<div class="page">' + pageHead('Albums', '', headActions(controls('albums', pr) + SAVE_COL('albums')), false, PLAY_ALL) + '<div id="albums-grid-wrap">' + UI.loading() + '</div></div>');
       return albumList('albums', pr, {}, ctx);
     },
 
     artists: function (p, ctx) {
       var pr = prefs('artists', p);
-      setView('<div class="page">' + pageHead('Artists', '', headActions(controls('artists', pr) + PLAY_ALL)) + '<div id="artists-wrap">' + UI.loading() + '</div></div>');
+      setView('<div class="page">' + pageHead('Artists', '', headActions(controls('artists', pr)), false, PLAY_ALL) + '<div id="artists-wrap">' + UI.loading() + '</div></div>');
       return artistList(pr, ctx);
     },
 
     tracks: function (p, ctx) {
       var pr = prefs('tracks', p);
-      setView('<div class="page">' + pageHead('Tracks', '', headActions(controls('tracks', pr) + PLAY_ALL + SAVE_COL('tracks'))) +
+      setView('<div class="page">' + pageHead('Tracks', '', headActions(controls('tracks', pr) + SAVE_COL('tracks')), false, PLAY_ALL) +
         '<div id="tracks-wrap">' + UI.loading() + '</div></div>');
       return trackList('tracks', pr, {}, ctx);
     },
@@ -403,8 +407,7 @@ var Views = (function () {
       var tabs = '<div class="tabs-row" data-group="genre-tabs" data-restore>' +
         '<button class="tab f' + (tab === 'albums' ? ' on' : '') + '" tabindex="-1" data-act="genre-tab" data-v="albums">Albums</button>' +
         '<button class="tab f' + (tab === 'tracks' ? ' on' : '') + '" tabindex="-1" data-act="genre-tab" data-v="tracks">Tracks</button></div>';
-      var play = PLAY_ALL;
-      setView('<div class="page">' + pageHead(p.name, '', headActions(controls(page, pr) + play + SAVE_COL(page)), true) + tabs +
+      setView('<div class="page">' + pageHead(p.name, '', headActions(controls(page, pr) + SAVE_COL(page)), true, PLAY_ALL) + tabs +
         '<div id="' + (tab === 'albums' ? 'albums-grid-wrap' : 'tracks-wrap') + '">' + UI.loading() + '</div></div>');
       return genreId(p.name).then(function (gid) {
         if (!ctx.alive()) return;
@@ -445,12 +448,11 @@ var Views = (function () {
       var saved; try { saved = localStorage.getItem('teledrome.favtab'); } catch (e) {}
       var tab = p.tab || saved || 'albums'; if (['albums', 'artists', 'tracks'].indexOf(tab) < 0) tab = 'albums';
       var page = 'fav-' + tab, pr = prefs(page, p), fixed = { starred: 'true' };
-      var play = PLAY_ALL;
       var tabs = '<div class="tabs-row" data-group="fav-tabs" data-restore>' + [['albums', 'Albums'], ['artists', 'Artists'], ['tracks', 'Tracks']].map(function (t) {
         return '<button class="tab f' + (tab === t[0] ? ' on' : '') + '" tabindex="-1" data-act="fav-tab" data-v="' + t[0] + '">' + t[1] + '</button>';
       }).join('') + '</div>';
       var wrap = tab === 'albums' ? 'albums-grid-wrap' : tab === 'artists' ? 'artists-wrap' : 'tracks-wrap';
-      setView('<div class="page">' + pageHead('Favorites', '', headActions(controls(page, pr) + play)) + tabs + '<div id="' + wrap + '">' + UI.loading() + '</div></div>');
+      setView('<div class="page">' + pageHead('Favorites', '', headActions(controls(page, pr)), false, PLAY_ALL) + tabs + '<div id="' + wrap + '">' + UI.loading() + '</div></div>');
       return tab === 'albums' ? albumList(page, pr, fixed, ctx) : tab === 'artists' ? artistList(pr, ctx, page, fixed) : trackList(page, pr, fixed, ctx);
     },
 
@@ -459,12 +461,11 @@ var Views = (function () {
       var saved; try { saved = localStorage.getItem('teledrome.toptab'); } catch (e) {}
       var tab = p.tab || saved || 'albums'; if (['albums', 'artists', 'tracks'].indexOf(tab) < 0) tab = 'albums';
       var page = 'top-' + tab, pr = prefs(page, p), fixed = { has_rating: 'true' };
-      var play = PLAY_ALL;
       var tabs = '<div class="tabs-row" data-group="top-tabs" data-restore>' + [['albums', 'Albums'], ['artists', 'Artists'], ['tracks', 'Tracks']].map(function (t) {
         return '<button class="tab f' + (tab === t[0] ? ' on' : '') + '" tabindex="-1" data-act="top-tab" data-v="' + t[0] + '">' + t[1] + '</button>';
       }).join('') + '</div>';
       var wrap = tab === 'albums' ? 'albums-grid-wrap' : tab === 'artists' ? 'artists-wrap' : 'tracks-wrap';
-      setView('<div class="page">' + pageHead('Top rated', '', headActions(controls(page, pr) + play)) + tabs + '<div id="' + wrap + '">' + UI.loading() + '</div></div>');
+      setView('<div class="page">' + pageHead('Top rated', '', headActions(controls(page, pr)), false, PLAY_ALL) + tabs + '<div id="' + wrap + '">' + UI.loading() + '</div></div>');
       return tab === 'albums' ? albumList(page, pr, fixed, ctx) : tab === 'artists' ? artistList(pr, ctx, page, fixed) : trackList(page, pr, fixed, ctx);
     },
 
