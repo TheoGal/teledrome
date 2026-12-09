@@ -659,15 +659,24 @@ var App = (function () {
     }).catch(function (e) { UI.toast(e.message); });
   }
 
+  // "Go to <name>" for each artist, like Feishin: a track's artists (else its album artists), an album's album artists
+  function goArtists(x, album) {
+    var l = (x.artists && x.artists.length ? x.artists : !album && x.albumArtists) || [], seen = {}, out = [];
+    if (!l.length && x.artistId) l = [{ id: x.artistId, name: x.artist }];
+    l.forEach(function (p) {
+      if (!p || !p.id || seen[p.id]) return; seen[p.id] = 1;
+      out.push({ icon: 'user', label: 'Go to ' + (p.name || 'artist'), run: function () { closeAll(); go('artist', { id: p.id }); } });
+    });
+    return out;
+  }
   function songMenu(s) {
     UI.menu(s.title, [
       { icon: 'play', label: 'Play now', run: function () { Player.playNow(s); } },
       { icon: 'queue-next', label: 'Play next', run: function () { Player.playNext([s]); } },
       { icon: 'queue-last', label: 'Add to queue', run: function () { Player.addToQueue([s]); } },
       { icon: 'radio', label: 'Start radio', run: function () { startRadio(s); } },
-      { icon: 'disc-3', label: 'Go to album', run: function () { closeAll(); go('album', { id: s.albumId }); } },
-      { icon: 'user', label: 'Go to artist', run: function () { closeAll(); go('artist', { id: s.artistId }); } }
-    ]); // favorites: the heart button next to the menu
+      { icon: 'disc-3', label: 'Go to album', run: function () { closeAll(); go('album', { id: s.albumId }); } }
+    ].concat(goArtists(s))); // favorites: the heart button next to the menu
   }
   // the menu of a track in Up next (select the row to play it, X to remove it)
   function queueMenu(i) {
@@ -676,9 +685,8 @@ var App = (function () {
     if (i !== Player.index && i !== Player.index + 1) items.push({ icon: 'queue-next', label: 'Play next', run: function () { Player.moveNext(i); } });
     items.push(
       { icon: 'radio', label: 'Start radio', run: function () { startRadio(s); } },
-      { icon: 'disc-3', label: 'Go to album', run: function () { closeAll(); go('album', { id: s.albumId }); } },
-      { icon: 'user', label: 'Go to artist', run: function () { closeAll(); go('artist', { id: s.artistId }); } });
-    UI.menu(s.title, items);
+      { icon: 'disc-3', label: 'Go to album', run: function () { closeAll(); go('album', { id: s.albumId }); } });
+    UI.menu(s.title, items.concat(goArtists(s)));
   }
   function markFav(s) {
     Array.prototype.forEach.call(document.querySelectorAll('.tr[data-song="' + s.id + '"] .fav'), function (b) { b.classList.toggle('on', !!s.starred); });
@@ -835,7 +843,7 @@ var App = (function () {
       ];
       // radio from an album / artist: tracks similar to that artist
       if (kind !== 'playlist') items.push({ icon: 'radio', label: 'Start radio', run: function () { radioFrom(x.name, kind === 'artist' ? x.id : x.artistId); } });
-      if (kind === 'album' && x.artistId) items.push({ icon: 'user', label: 'Go to artist', run: function () { closeAll(); go('artist', { id: x.artistId }); } });
+      if (kind === 'album') items = items.concat(goArtists(x, true));
       UI.menu(x.name, items);
     },
     'menu-song': function (el) { songMenu(item(el)); },

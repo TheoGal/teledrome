@@ -27,7 +27,7 @@ var Player = (function () {
   // song objects made a long queue too big for the web engine's ~5 MB localStorage. While the app runs the queue keeps
   // full objects. A new field read from queue tracks must be added here, or it is missing after a restart.
   var KEEP = ['id', 'title', 'artist', 'artistId', 'album', 'albumId', 'coverArt', 'duration', 'track', 'discNumber',
-    'year', 'genre', 'starred', 'userRating', 'suffix', 'bitRate', 'samplingRate', 'playCount'];
+    'year', 'genre', 'starred', 'userRating', 'suffix', 'bitRate', 'samplingRate', 'playCount', 'artists', 'albumArtists'];
   function slim(list) {
     return list.slice(0, 2000).map(function (s) {
       var o = {};

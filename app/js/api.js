@@ -193,6 +193,9 @@ var API = (function () {
       });
   }
 
+  // [{ id, name, ... }] -> [{ id, name }] (OpenSubsonic artists list)
+  function idNames(l) { return l && l.length ? l.map(function (p) { return { id: p.id, name: p.name }; }) : undefined; }
+
   // native album -> Subsonic-shaped album
   function ndAlbum(a) {
     return {
@@ -202,7 +205,8 @@ var API = (function () {
       genre: a.genre, starred: a.starred ? (a.starredAt || true) : undefined, userRating: a.rating || undefined,
       playCount: a.playCount, played: a.playDate,
       releaseTypes: (a.tags && a.tags.releasetype) || [], isCompilation: !!a.compilation,
-      albumArtistIds: ((a.participants && a.participants.albumartist) || []).map(function (p) { return p.id; }).concat(a.albumArtistId ? [a.albumArtistId] : [])
+      albumArtistIds: ((a.participants && a.participants.albumartist) || []).map(function (p) { return p.id; }).concat(a.albumArtistId ? [a.albumArtistId] : []),
+      artists: idNames(a.participants && a.participants.albumartist) // album artists, as OpenSubsonic's album "artists"
     };
   }
 
@@ -224,6 +228,7 @@ var API = (function () {
       coverArt: s.albumId, duration: Math.round(s.duration || 0), track: s.trackNumber, discNumber: s.discNumber,
       year: s.year, genre: s.genre || (s.genres && s.genres[0] && s.genres[0].name), starred: s.starred ? (s.starredAt || true) : undefined,
       participants: s.participants, // { composer: [{ id, name }], ... } (native API), for role-based Play all
+      artists: idNames(s.participants && s.participants.artist), albumArtists: idNames(s.participants && s.participants.albumartist),
       suffix: s.suffix, bitRate: s.bitRate, samplingRate: s.sampleRate, playCount: s.playCount, played: s.playDate, userRating: s.rating || undefined
     };
   }
