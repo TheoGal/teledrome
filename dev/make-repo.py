@@ -28,6 +28,7 @@ repo = {'packages': [{
     'title': info['title'],
     'iconUri': manifest['iconUri'],
     'manifest': manifest,
+    'fullDescriptionUrl': RAW + '/docs/homebrew.html',  # shown on the app's page in the channel (HTML, images allowed)
     'shortDescription': 'Navidrome client for LG webOS TVs, made for the D-pad and the Magic Remote. Needs Navidrome 0.65.0 or newer.',
 }]}
 with open(os.path.join(ROOT, 'homebrew.json'), 'w') as f:

@@ -19,6 +19,7 @@
         },
         "ipkSize": 221926
       },
+      "fullDescriptionUrl": "https://raw.githubusercontent.com/TheoGal/teledrome/main/docs/homebrew.html",
       "shortDescription": "Navidrome client for LG webOS TVs, made for the D-pad and the Magic Remote. Needs Navidrome 0.65.0 or newer."
     }
   ]
