@@ -71,7 +71,6 @@ Open Teledrome, enter your server address, user name and password. Several accou
 
 ## Good to know
 
-- Leaving the app (Home button, another app) pauses playback, and a radio station stops downloading. Press Play when you come back.
 - Your server address and login are kept on the TV.
 - Lyrics, artist bios and images come from your Navidrome server, so they are as good as its sources and plugins.
 
