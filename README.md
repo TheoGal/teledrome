@@ -42,6 +42,20 @@ Open Teledrome, enter your server address, user name and password. Several accou
 - **Hearts and star ratings** can each be hidden from the UI following the user's preference over which rating system they use (or both).
 - **Settings**: 12 themes, scrobbling, streaming quality
 
+## Screenshots
+
+<p align="center"><img src="docs/albums.png" alt="Albums"><br><em>Albums in grid view, with sort, filter and Save as collection</em></p>
+
+<p align="center"><img src="docs/album.png" alt="Album"><br><em>An album page with Play, Play next and Add to queue</em></p>
+
+<p align="center"><img src="docs/artists.png" alt="Artists"><br><em>Artists, filtered by role</em></p>
+
+<p align="center"><img src="docs/now-playing.png" alt="Now playing"><br><em>Now playing with Up next, Lyrics and Related</em></p>
+
+<p align="center"><img src="docs/playlists.png" alt="Playlists"><br><em>Playlists, including smart playlists</em></p>
+
+<p align="center"><img src="docs/settings.png" alt="Settings"><br><em>Settings: themes and accounts</em></p>
+
 ## Remote
 
 | Button | Does |
@@ -62,20 +76,6 @@ Open Teledrome, enter your server address, user name and password. Several accou
 ## Play all limit
 
 **Play all** queues up to **2000 tracks**: the first 2000 of the list as sorted and filtered, or a random 2000 in shuffle mode. TVs have little memory compared to a computer, and webOS restarts an app when memory runs short, so Teledrome doesn't load a whole library at once. 2000 is also what the queue keeps when you close and reopen the app.
-
-## Screenshots
-
-![Albums](docs/albums.png)
-
-![Album](docs/album.png)
-
-![Artists](docs/artists.png)
-
-![Now playing](docs/now-playing.png)
-
-![Playlists](docs/playlists.png)
-
-![Settings](docs/settings.png)
 
 ## Build
 
