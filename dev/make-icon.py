@@ -13,7 +13,7 @@ _icons = open(os.path.join(APP_DIR, 'js', 'icons.js'), encoding='utf-8').read()
 _inner = json.loads(re.search(r'"teledrome":("(?:[^"\\]|\\.)*")', _icons).group(1))
 svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
        'style="width:100%;height:100%;display:block">' + _inner + '</svg>')
-# HEARTH=256 python3 make-icon.py "#1e2a4f": only a 256px copy for a Hearth custom tile, to /tmp/theogal.teledrome.png
+# HEARTH=256 python3 make-icon.py "#1e2a4f": only a 256px copy for a Hearth custom tile, to /tmp/io.github.theogal.teledrome.png
 HEARTH = int(os.environ.get('HEARTH', '0'))
 async def render(pg, color, size, path):
     html = f'<html><body style="margin:0"><div id="i" style="width:{size}px;height:{size}px;background:{color};display:grid;place-items:center;color:#fff"><div style="width:{size}px;height:{size}px">{svg}</div></div></body></html>'
@@ -25,7 +25,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME)
         pg = await b.new_page()
         if HEARTH:
-            await render(pg, colors[0], HEARTH, '/tmp/theogal.teledrome.png')
+            await render(pg, colors[0], HEARTH, '/tmp/io.github.theogal.teledrome.png')
         elif len(colors) == 1:
             await render(pg, colors[0], 80, APP_DIR + '/icon.png')
             await render(pg, colors[0], 130, APP_DIR + '/largeIcon.png')

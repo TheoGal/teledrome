@@ -15,14 +15,14 @@ The app is **vibe-coded** and tested on a C3 with webOS 26 (firmware 43.91.26).
 
 ## Install
 
-Get `theogal.teledrome_<version>_all.ipk` from the [latest release](https://github.com/TheoGal/teledrome/releases/latest).
+Get `io.github.theogal.teledrome_<version>_all.ipk` from the [latest release](https://github.com/TheoGal/teledrome/releases/latest).
 
 **With webOS Dev Manager** (easiest): install [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop) on your computer, add your TV, then open its Apps page and install the .ipk file.
 
 **With the webOS CLI** (`ares-cli`):
 
 ```
-ares-install --device tv theogal.teledrome_<version>_all.ipk
+ares-install --device tv io.github.theogal.teledrome_<version>_all.ipk
 ```
 
 Open Teledrome, enter your server address, user name and password. Several accounts can be added in Settings.
