@@ -40,7 +40,7 @@ Open Teledrome, enter your server address, user name and password. Several accou
 - **Artist pages** with top tracks, favorite tracks and releases grouped by type: Albums, EPs, Singles, Appears on, Compilations, Live and more.
 - **Now playing** with Up next (queue), related tracks and synced lyrics (the lyrics Navidrome provides).
 - **Internet radio** from Navidrome, with the current song shown when the station sends it.
-- **Multiple servers - users - libraries**: You can register different servers and users and pick libraries in Settings. Selecting "None" shows all your libraries together with a simple sidebar; selecting libraries individually adds a switcher to the sidebar so you can move between them (or show them all).
+- **Multiple servers - users - libraries**: You can register different servers and users and pick libraries in Settings. Selecting "None" shows all your libraries together with a simple sidebar; selecting two or more libraries adds a switcher to the sidebar so you can move between them (or show them all).
 - **Hearts and star ratings** can each be hidden from the UI following the user's preference over which rating system they use (or both).
 - **Settings**: 12 themes, scrobbling, streaming quality
 
