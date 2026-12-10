@@ -73,6 +73,7 @@ Open Teledrome, enter your server address, user name and password. Several accou
 
 - Your server address and login are kept on the TV.
 - Lyrics, artist bios and images come from your Navidrome server, so they are as good as its sources and plugins.
+- Teledrome is not affiliated with Navidrome and its developers. It is vibe-coded and tested by me on my C3 TV with countless refinements and checks that it works as it should.
 
 ## Play all limit
 
