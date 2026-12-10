@@ -19,6 +19,8 @@ Get `io.github.theogal.teledrome_<version>_all.ipk` from the [latest release](ht
 
 **With webOS Dev Manager** (easiest): install [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop) on your computer, add your TV, then open its Apps page and install the .ipk file.
 
+**With Homebrew Channel**: open Settings, Add repository, and enter `https://raw.githubusercontent.com/TheoGal/teledrome/main/homebrew.json`. Teledrome then shows up in the app list.
+
 **With the webOS CLI** (`ares-cli`):
 
 ```
