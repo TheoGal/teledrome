@@ -2,6 +2,8 @@
 
 <h1 align="center">Teledrome</h1>
 
+<p align="center"><img src="docs/home.png" alt="Teledrome homepage"></p>
+
 Teledrome is a [Navidrome](https://www.navidrome.org) client for LG webOS TVs, specifically made for the TV and its magic remote: everything works with the D-pad or the Magic Remote pointer. Attention has been given for an intuitive, easy to use UI. The look and the way lists, sorting and filters behave are heavily inspired by [Feishin](https://github.com/jeffvli/feishin) which I personally admire and use. No rooting needed (Developer Mode is enough).
 
 The app is **vibe-coded** and tested on a C3 with webOS 26 (firmware 43.91.26).
