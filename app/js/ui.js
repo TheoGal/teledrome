@@ -102,7 +102,7 @@ var UI = (function () {
     return '<div class="card f" tabindex="-1" data-act="open-playlist" data-id="' + esc(p.id) + '" data-play="playlist" data-list="' + lid + '" data-i="' + i + '">' +
       '<div class="card-art">' + img(p.coverArt || p.id, 300) + (p.smart ? '<div class="smart-badge">' + icon('sparkles') + '</div>' : '') + CARD_ACTS + '</div>' +
       '<div class="card-title">' + esc(p.name) + '</div>' +
-      '<div class="card-sub">' + (p.smart ? 'Smart playlist • ' : '') + plural(p.songCount || 0, 'track') + (p.owner && !p.smart ? ' • ' + esc(p.owner) : '') + '</div></div>';
+      '<div class="card-sub">' + (p.smart ? 'Smart playlist • ' : '') + plural(p.songCount || 0, 'track') + '</div></div>';
   }
   function cards(kind, items) {
     var lid = register(items);
