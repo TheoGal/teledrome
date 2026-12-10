@@ -51,7 +51,7 @@ Open Teledrome, enter your server address, user name and password. Several accou
 | **Yellow** | Add the selected album, artist or track to the queue |
 | **Blue** | Open / close Now playing |
 | **CH +/-** | Next / previous track; hold to fast forward / rewind |
-| **Hold OK** | On a cover: Play next / Play / Add to queue buttons. On a list row: its ⋯ menu |
+| **Hold OK** | On a cover: Play next / Play / Add to queue buttons. On a list row: its ⋯ menu. D-pad only: with the pointer, hover shows them instead |
 
 ## Good to know
 
