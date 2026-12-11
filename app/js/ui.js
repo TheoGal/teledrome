@@ -501,21 +501,29 @@ var UI = (function () {
   // artist of the ARTISTS list that appears in it turned into its own link. When none of the names appear
   // in the text, every artist is listed, separated by " • ". cls: extra classes for the links.
   function artistLinks(display, list, fallbackId, cls) {
-    var c = 'meta-link f' + (cls ? ' ' + cls : '');
-    function link(id, name) { return '<button class="' + c + '" tabindex="-1" data-act="open-artist" data-id="' + esc(id || '') + '">' + esc(name) + '</button>'; }
     display = display || '';
     list = (list || []).filter(function (p) { return p && p.id && p.name; });
-    var out = '', last = 0;
+    // parts: links { id, name } and the text between them
+    var parts = [], last = 0;
     list.forEach(function (p) {
       var i = display.indexOf(p.name, last);
       if (i < 0) return;
-      if (i > last) out += '<span class="al-sep">' + esc(display.slice(last, i)) + '</span>';
-      out += link(p.id, p.name); last = i + p.name.length;
+      if (i > last) parts.push(display.slice(last, i));
+      parts.push({ id: p.id, name: p.name }); last = i + p.name.length;
     });
-    if (last > 0) return out + (last < display.length ? '<span class="al-sep">' + esc(display.slice(last)) + '</span>' : '');
-    if (list.length > 1) return list.map(function (p) { return link(p.id, p.name); }).join('<span class="al-sep"> • </span>');
-    return display ? link(fallbackId || (list[0] && list[0].id), display) : '';
+    if (last > 0) { if (last < display.length) parts.push(display.slice(last)); }
+    else if (list.length > 1) list.forEach(function (p, k) { if (k) parts.push(' \u2022 '); parts.push({ id: p.id, name: p.name }); });
+    else if (display) parts.push({ id: fallbackId || (list[0] && list[0].id), name: display });
+    // the pill reaches 6px past a name: where the next text starts with a space it gets that room ("A & B"),
+    // where it touches the name ("A, B", "A/B") the pill only reaches 2px there, so the comma or slash stays visible
+    return parts.map(function (p, k) {
+      if (typeof p === 'string') return '<span class="al-sep' + (/^\s/.test(p) ? ' l' : '') + (/\s$/.test(p) ? ' r' : '') + '">' + esc(p) + '</span>';
+      var prev = parts[k - 1], next = parts[k + 1];
+      var c = 'meta-link f' + (cls ? ' ' + cls : '') + (typeof prev === 'string' && !/\s$/.test(prev) ? ' al-tl' : '') + (typeof next === 'string' && !/^\s/.test(next) ? ' al-tr' : '');
+      return '<button class="' + c + '" tabindex="-1" data-act="open-artist" data-id="' + esc(p.id || '') + '">' + esc(p.name) + '</button>';
+    }).join('');
   }
+
 
   return {
     artistLinks: artistLinks,

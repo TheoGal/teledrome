@@ -129,7 +129,8 @@ h2 { font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
 .meta-link { color: inherit; font-weight: inherit; border-radius: 8px; padding: 2px 6px; margin: 0 -6px; transition: background .15s, color .15s; }
 /* clickable text (artist / album names): focused or hovered it turns into an accent pill, like a button (Ted) */
 .f.meta-link:focus { background: var(--primary); color: var(--on-primary); box-shadow: none; }
-.al-sep { padding: 0 5px; } /* text between artist links (" & ", " feat. "): room for the pill */
+.al-sep.l { padding-left: 5px; } .al-sep.r { padding-right: 5px; } /* text between artist links: room for the pill where there is a space */
+.meta-link.al-tl { padding-left: 2px; margin-left: -2px; } .meta-link.al-tr { padding-right: 2px; margin-right: -2px; }
 .dot { margin: 0 10px; color: var(--text-3); }
 
 .chips { display: flex; gap: 12px; flex-wrap: wrap; }
