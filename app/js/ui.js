@@ -514,13 +514,9 @@ var UI = (function () {
     if (last > 0) { if (last < display.length) parts.push(display.slice(last)); }
     else if (list.length > 1) list.forEach(function (p, k) { if (k) parts.push(' \u2022 '); parts.push({ id: p.id, name: p.name }); });
     else if (display) parts.push({ id: fallbackId || (list[0] && list[0].id), name: display });
-    // the pill reaches 6px past a name: where the next text starts with a space it gets that room ("A & B"),
-    // where it touches the name ("A, B", "A/B") the pill only reaches 2px there, so the comma or slash stays visible
-    return parts.map(function (p, k) {
-      if (typeof p === 'string') return '<span class="al-sep' + (/^\s/.test(p) ? ' l' : '') + (/\s$/.test(p) ? ' r' : '') + '">' + esc(p) + '</span>';
-      var prev = parts[k - 1], next = parts[k + 1];
-      var c = 'meta-link f' + (cls ? ' ' + cls : '') + (typeof prev === 'string' && !/\s$/.test(prev) ? ' al-tl' : '') + (typeof next === 'string' && !/^\s/.test(next) ? ' al-tr' : '');
-      return '<button class="' + c + '" tabindex="-1" data-act="open-artist" data-id="' + esc(p.id || '') + '">' + esc(p.name) + '</button>';
+    return parts.map(function (p) {
+      if (typeof p === 'string') return '<span>' + esc(p) + '</span>';
+      return '<button class="meta-link f' + (cls ? ' ' + cls : '') + '" tabindex="-1" data-act="open-artist" data-id="' + esc(p.id || '') + '">' + esc(p.name) + '</button>';
     }).join('');
   }
 

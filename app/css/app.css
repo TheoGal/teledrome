@@ -126,11 +126,9 @@ h2 { font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
 .ib:focus { box-shadow: var(--focus); transform: scale(1.1); }
 .link { color: var(--text-2); font-size: 19px; font-weight: 600; padding: 8px 16px; border-radius: 20px; }
 .link:focus { box-shadow: var(--focus); }
-.meta-link { color: inherit; font-weight: inherit; border-radius: 8px; padding: 2px 6px; margin: 0 -6px; transition: background .15s, color .15s; }
+.meta-link { color: inherit; font-weight: inherit; border-radius: 6px; padding: 2px; margin: 0 -2px; transition: background .15s, color .15s; }
 /* clickable text (artist / album names): focused or hovered it turns into an accent pill, like a button (Ted) */
 .f.meta-link:focus { background: var(--primary); color: var(--on-primary); box-shadow: none; }
-.al-sep.l { padding-left: 5px; } .al-sep.r { padding-right: 5px; } /* text between artist links: room for the pill where there is a space */
-.meta-link.al-tl { padding-left: 2px; margin-left: -2px; } .meta-link.al-tr { padding-right: 2px; margin-right: -2px; }
 .dot { margin: 0 10px; color: var(--text-3); }
 
 .chips { display: flex; gap: 12px; flex-wrap: wrap; }
@@ -274,7 +272,7 @@ h2 { font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
 .pb-art:focus { transform: scale(1.08); box-shadow: var(--focus); }
 .pb-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .pb-title { font-weight: 600; font-size: 22px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pb-artist { color: var(--text-2); font-size: 19px; max-width: calc(100% + 12px); padding: 2px 6px; margin: -2px -6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pb-artist { color: var(--text-2); font-size: 19px; max-width: calc(100% + 4px); padding: 2px; margin: -2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pb-station { display: none; color: var(--text-3); font-size: 16px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.radio-meta .pb-station { display: block; }
 body.radio-meta .pb-txt { gap: 0; }
@@ -406,7 +404,7 @@ body.np-open #app { visibility: hidden; }
 .tt-head .c-e { font-size: 17px; color: var(--text-3); }
 
 /* Artist bio */
-.more-btn { margin-top: 6px; padding: 6px 14px; margin-left: -14px; }
+.more-btn { display: inline-block; margin-top: 8px; color: var(--text-2); font-size: 19px; font-weight: 600; }
 .bio-ov { background: rgba(0, 0, 0, .6); display: grid; place-items: center; }
 .bio-panel { width: 1100px; max-height: 820px; background: var(--surface); border-radius: 16px; padding: 40px 50px 36px; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
 .bio-panel h2 { font-size: 34px; }

@@ -593,7 +593,7 @@ var Views = (function () {
               bio.textContent = txt;
               App.ctxBio = { name: ar.name, text: txt };
               // longer than the 3 visible lines: offer the full text
-              if (bio.scrollHeight > bio.clientHeight + 2) bio.insertAdjacentHTML('afterend', '<button class="link more-btn f" tabindex="-1" data-act="bio-more">More</button>');
+              if (bio.scrollHeight > bio.clientHeight + 2) bio.insertAdjacentHTML('afterend', '<button class="meta-link more-btn f" tabindex="-1" data-act="bio-more">More</button>');
             }
           }
           var sim = (info.similarArtist || []).filter(function (x) { return x.id; });
