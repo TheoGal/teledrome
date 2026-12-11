@@ -497,7 +497,28 @@ var UI = (function () {
     });
   }
 
+  // The artist line as Navidrome's web UI draws it: the ARTIST (or ALBUMARTIST) text as tagged, with each
+  // artist of the ARTISTS list that appears in it turned into its own link. When none of the names appear
+  // in the text, every artist is listed, separated by " • ". cls: extra classes for the links.
+  function artistLinks(display, list, fallbackId, cls) {
+    var c = 'meta-link f' + (cls ? ' ' + cls : '');
+    function link(id, name) { return '<button class="' + c + '" tabindex="-1" data-act="open-artist" data-id="' + esc(id || '') + '">' + esc(name) + '</button>'; }
+    display = display || '';
+    list = (list || []).filter(function (p) { return p && p.id && p.name; });
+    var out = '', last = 0;
+    list.forEach(function (p) {
+      var i = display.indexOf(p.name, last);
+      if (i < 0) return;
+      if (i > last) out += '<span>' + esc(display.slice(last, i)) + '</span>';
+      out += link(p.id, p.name); last = i + p.name.length;
+    });
+    if (last > 0) return out + (last < display.length ? '<span>' + esc(display.slice(last)) + '</span>' : '');
+    if (list.length > 1) return list.map(function (p) { return link(p.id, p.name); }).join('<span> • </span>');
+    return display ? link(fallbackId || (list[0] && list[0].id), display) : '';
+  }
+
   return {
+    artistLinks: artistLinks,
     vActivate: vActivate,
     vRefresh: function () { Array.prototype.forEach.call(document.querySelectorAll('#view [data-virtual], #np-panel [data-virtual]'), function (el) { vAny(el, true); }); },
     // the page changed width (sidebar folded / unfolded): grids re-measure their columns, drawn around the focused item

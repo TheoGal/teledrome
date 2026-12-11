@@ -27,6 +27,8 @@ albums.forEach((a,i)=>{a.libraryId=i%3===0?'2':'1';songs.filter(x=>x.albumId===a
 artists.forEach((a,i)=>{a.userRating=i%3===0?4:undefined});
 // OpenSubsonic artists lists; tracks of al20 have guest ar4 as a second track artist
 songs.forEach(x=>{const g=(albums.find(a=>a.id===x.albumId)||{}).guests||[];x.artists=[{id:x.artistId,name:x.artist}].concat(g.map(id=>({id,name:(artists.find(a=>a.id===id)||{}).name})))});
+// tracks with guests carry them in the ARTIST text too ("Main & Guest"), as tagged with ARTISTS + ARTIST
+songs.forEach(x=>{if(x.artists.length>1)x.artist=x.artists.map(a=>a.name).join(' & ')});
 albums.forEach(a=>{a.artists=[{id:a.artistId,name:a.artist}].concat((a.aa||[]).map(id=>({id,name:(artists.find(r=>r.id===id)||{}).name})))});
 playlists.forEach((p,i)=>{p.starred=i%2===0});
 const gid=g=>'g'+genres.indexOf(g), tid=m=>'t'+moods.indexOf(m);

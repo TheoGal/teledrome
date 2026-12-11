@@ -307,7 +307,7 @@ var App = (function () {
       '<div class="pb-left">' +
       '<button class="pb-art f" tabindex="-1" data-act="open-np" id="pb-art"></button>' +
       '<div class="pb-txt"><button class="pb-title meta-link f" tabindex="-1" data-act="pb-album" id="pb-title">Nothing playing</button>' +
-      '<button class="pb-artist meta-link f" tabindex="-1" data-act="pb-artist" id="pb-artist"></button><div class="pb-station" id="pb-station"></div></div></div>' +
+      '<div class="pb-artist" id="pb-artist"></div><div class="pb-station" id="pb-station"></div></div></div>' +
       '<div class="pb-center"><div class="pb-ctl">' +
       '<button class="ib f" tabindex="-1" data-act="shuffle" id="pb-shuffle">' + icon('shuffle') + '</button>' +
       '<button class="ib f" tabindex="-1" data-act="prev">' + icon('skip-back') + '</button>' +
@@ -351,7 +351,7 @@ var App = (function () {
       art.innerHTML = id ? UI.img(id, 150) : '<div class="ph">' + icon('music', 'ph-ic') + '</div>';
     }
     $('#pb-title').textContent = s ? s.title : 'Nothing playing';
-    $('#pb-artist').textContent = s ? (s.artist || '') : '';
+    $('#pb-artist').innerHTML = s && !s.radio ? UI.artistLinks(s.artist, s.artists, s.artistId) : esc(s ? s.artist || '' : '');
     radioMeta();
     $('#pb-fav').classList.toggle('on', !!(s && s.starred));
     var pr = $('#pb-rate');
@@ -475,7 +475,7 @@ var App = (function () {
       '<div class="np-shade"></div>' +
       '<div class="np-left" data-col><div class="np-back" data-group="np-back"><button class="ib back f" tabindex="-1" data-act="close-overlay" title="Back">' + icon('chevron-left') + '</button></div>' + UI.img(s.coverArt || s.albumId, 800, 'np-art') +
       '<div class="np-meta"><div class="np-title">' + esc(s.title) + '</div>' +
-      '<div class="np-sub"><button class="meta-link f" tabindex="-1" data-act="np-artist">' + esc(s.artist || '') + '</button>' +
+      '<div class="np-sub"><span class="np-artists">' + UI.artistLinks(s.artist, s.artists, s.artistId) + '</span>' +
       (s.album ? '<span class="dot">•</span><button class="meta-link f" tabindex="-1" data-act="np-album">' + esc(s.album) + '</button>' : '') +
       (s.year ? '<span class="dot">•</span><span>' + s.year + '</span>' : '') + '</div>' +
       '<div>' + UI.rateBtn('current', s) + '</div>' +
@@ -913,8 +913,6 @@ var App = (function () {
     'open-np': function () { openNP(); },
     'open-lyrics': function () { openNP('lyrics'); },
     'pb-album': function () { var s = Player.current; if (s && s.albumId) { closeAll(); go('album', { id: s.albumId }); } },
-    'pb-artist': function () { var s = Player.current; if (s && s.artistId) { closeAll(); go('artist', { id: s.artistId }); } },
-    'np-artist': function () { actions['pb-artist'](); },
     'np-album': function () { actions['pb-album'](); },
     'np-tab': function (el) {
       npTab = el.getAttribute('data-v');
