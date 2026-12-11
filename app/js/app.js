@@ -1,6 +1,6 @@
 /* App shell: router, sidebar, player bar, now playing, queue, login, remote keys */
 var App = (function () {
-  var VERSION = '1.0.0';
+  var VERSION = '1.0.1';
   var defaults = { maxBitRate: 0, format: 'raw', scrobble: true, theme: 'default', accent: '', navOrder: null, showRadio: true, showFolders: true, showCollections: true, showFavorites: true, showTopRated: true, showGenres: true, showStars: true, showHearts: true, sideMini: false };
   var settings = Object.assign({}, defaults);
   try {
