@@ -509,11 +509,11 @@ var UI = (function () {
     list.forEach(function (p) {
       var i = display.indexOf(p.name, last);
       if (i < 0) return;
-      if (i > last) out += '<span>' + esc(display.slice(last, i)) + '</span>';
+      if (i > last) out += '<span class="al-sep">' + esc(display.slice(last, i)) + '</span>';
       out += link(p.id, p.name); last = i + p.name.length;
     });
-    if (last > 0) return out + (last < display.length ? '<span>' + esc(display.slice(last)) + '</span>' : '');
-    if (list.length > 1) return list.map(function (p) { return link(p.id, p.name); }).join('<span> • </span>');
+    if (last > 0) return out + (last < display.length ? '<span class="al-sep">' + esc(display.slice(last)) + '</span>' : '');
+    if (list.length > 1) return list.map(function (p) { return link(p.id, p.name); }).join('<span class="al-sep"> • </span>');
     return display ? link(fallbackId || (list[0] && list[0].id), display) : '';
   }
 

@@ -126,8 +126,10 @@ h2 { font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
 .ib:focus { box-shadow: var(--focus); transform: scale(1.1); }
 .link { color: var(--text-2); font-size: 19px; font-weight: 600; padding: 8px 16px; border-radius: 20px; }
 .link:focus { box-shadow: var(--focus); }
-.meta-link { color: inherit; font-weight: inherit; border-radius: 6px; padding: 2px 6px; margin: 0 -6px; }
-.meta-link:focus { box-shadow: var(--focus); }
+.meta-link { color: inherit; font-weight: inherit; border-radius: 8px; padding: 2px 6px; margin: 0 -6px; transition: background .15s, color .15s; }
+/* clickable text (artist / album names): focused or hovered it turns into an accent pill, like a button (Ted) */
+.f.meta-link:focus { background: var(--primary); color: var(--on-primary); box-shadow: none; }
+.al-sep { padding: 0 5px; } /* text between artist links (" & ", " feat. "): room for the pill */
 .dot { margin: 0 10px; color: var(--text-3); }
 
 .chips { display: flex; gap: 12px; flex-wrap: wrap; }
@@ -271,7 +273,7 @@ h2 { font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
 .pb-art:focus { transform: scale(1.08); box-shadow: var(--focus); }
 .pb-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .pb-title { font-weight: 600; font-size: 22px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pb-artist { color: var(--text-2); font-size: 19px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pb-artist { color: var(--text-2); font-size: 19px; max-width: calc(100% + 12px); padding: 2px 6px; margin: -2px -6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pb-station { display: none; color: var(--text-3); font-size: 16px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.radio-meta .pb-station { display: block; }
 body.radio-meta .pb-txt { gap: 0; }
