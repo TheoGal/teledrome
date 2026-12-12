@@ -86,7 +86,7 @@ var UI = (function () {
   // play buttons over the cover, shown only while the Magic Remote pointer is on the card
   var CARD_ACTS = '<div class="card-acts"><span class="ca" data-act="card-next" title="Play next">' + icon('queue-next') + '</span><span class="ca big" data-act="card-play" title="Play">' + icon('play') + '</span><span class="ca" data-act="card-last" title="Add to queue">' + icon('queue-last') + '</span></div>';
   function albumCard(a, lid, i) {
-    var sub = [a.artist, a.year].filter(Boolean).join(' • ');
+    var sub = [artistText(a.artist, a.artists), a.year].filter(Boolean).join(' • ');
     return '<div class="card f" tabindex="-1" data-act="open-album" data-id="' + esc(a.id) + '" data-play="album" data-list="' + lid + '" data-i="' + i + '">' +
       '<div class="card-art">' + img(a.coverArt || a.id, 300) + CARD_ACTS + '</div>' +
       '<div class="card-title">' + esc(a.name || a.title) + '</div>' +
@@ -160,7 +160,7 @@ var UI = (function () {
   }
   function itemCols(kind) { return '70px minmax(0, 1fr) ' + itemDefs(kind).map(function (c) { return c[1]; }).join(' ') + (kind === 'folder' ? ' 40px' : ''); }
   function itemRow(kind, x, lid, i) {
-    var sub = kind === 'album' ? x.artist : kind === 'playlist' ? (x.comment || '') : '';
+    var sub = kind === 'album' ? artistText(x.artist, x.artists) : kind === 'playlist' ? (x.comment || '') : '';
     var thumb = kind === 'genre' ? '<div class="g-dot" style="--h:' + (Math.abs(hashStr(x.name)) % 360) + '"></div>'
       : kind === 'folder' ? '<div class="ph tiny fold">' + icon('folder') + '</div>'
       : kind === 'radio' ? radioArt(x, 100, 'tiny')
@@ -497,13 +497,12 @@ var UI = (function () {
     });
   }
 
-  // The artist line as Navidrome's web UI draws it: the ARTIST (or ALBUMARTIST) text as tagged, with each
-  // artist of the ARTISTS list that appears in it turned into its own link. When none of the names appear
-  // in the text, every artist is listed, separated by " • ". cls: extra classes for the links.
-  function artistLinks(display, list, fallbackId, cls) {
+  // The artist line as Navidrome's web UI draws it (ArtistLinkField): the ARTIST / ALBUMARTIST text as tagged, with each
+  // artist of the list (ARTISTS / ALBUMARTISTS) found in it as its own part. When none is found (e.g. "Various Artists"
+  // with ALBUMARTISTS A, B), the list itself: at most 3 names, then "...", joined with " • ".
+  function artistParts(display, list, fallbackId) {
     display = display || '';
     list = (list || []).filter(function (p) { return p && p.id && p.name; });
-    // parts: links { id, name } and the text between them
     var parts = [], last = 0;
     list.forEach(function (p) {
       var i = display.indexOf(p.name, last);
@@ -511,18 +510,28 @@ var UI = (function () {
       if (i > last) parts.push(display.slice(last, i));
       parts.push({ id: p.id, name: p.name }); last = i + p.name.length;
     });
-    if (last > 0) { if (last < display.length) parts.push(display.slice(last)); }
-    else if (list.length > 1) list.forEach(function (p, k) { if (k) parts.push(' \u2022 '); parts.push({ id: p.id, name: p.name }); });
-    else if (display) parts.push({ id: fallbackId || (list[0] && list[0].id), name: display });
-    return parts.map(function (p) {
+    if (last > 0) { if (last < display.length) parts.push(display.slice(last)); return parts; }
+    if (!list.length) return display ? [{ id: fallbackId, name: display }] : [];
+    list.slice(0, 3).forEach(function (p, k) { if (k) parts.push(' \u2022 '); parts.push({ id: p.id, name: p.name }); });
+    if (list.length > 3) parts.push(' \u2022 ...');
+    return parts;
+  }
+  // as links (player bar, Now playing, album header)
+  function artistLinks(display, list, fallbackId, cls) {
+    return artistParts(display, list, fallbackId).map(function (p) {
       if (typeof p === 'string') return '<span>' + esc(p) + '</span>';
       return '<button class="meta-link f' + (cls ? ' ' + cls : '') + '" tabindex="-1" data-act="open-artist" data-id="' + esc(p.id || '') + '">' + esc(p.name) + '</button>';
     }).join('');
   }
+  // as plain text (the line under album covers and in list rows)
+  function artistText(display, list) {
+    return artistParts(display, list).map(function (p) { return typeof p === 'string' ? p : p.name; }).join('');
+  }
+
 
 
   return {
-    artistLinks: artistLinks,
+    artistLinks: artistLinks, artistText: artistText,
     vActivate: vActivate,
     vRefresh: function () { Array.prototype.forEach.call(document.querySelectorAll('#view [data-virtual], #np-panel [data-virtual]'), function (el) { vAny(el, true); }); },
     // the page changed width (sidebar folded / unfolded): grids re-measure their columns, drawn around the focused item
