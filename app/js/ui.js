@@ -391,7 +391,7 @@ var UI = (function () {
       cols.map(function (c) {
         if (c[0] === 'c-n') return '<div class="c-n"><span class="num">' + num + '</span><span class="eq">' + icon('play') + '</span></div>';
         if (c[0] === 'c-t') return '<div class="c-t">' + (opts.noCover ? '' : img(s.coverArt || s.albumId, 100, 'tiny')) +
-          '<div class="tt-txt"><div class="t1">' + esc(s.title) + '</div><div class="t2">' + esc(s.artist || '') +
+          '<div class="tt-txt"><div class="t1">' + esc(s.title) + '</div><div class="t2">' + esc(artistText(s.artist, s.artists)) +
           (opts.subAlbum && s.album ? ' · ' + esc(s.album) : '') + '</div></div></div>'; // (artist · album under the title, unused for now)
         if (c[0] === 'c-d') return '<div class="c-d">' + dur(s.duration) + '</div>';
         return '<div class="' + c[0] + '">' + esc(c[3](s)) + '</div>';
@@ -497,9 +497,10 @@ var UI = (function () {
     });
   }
 
-  // The artist line as Navidrome's web UI draws it (ArtistLinkField): the ARTIST / ALBUMARTIST text as tagged, with each
-  // artist of the list (ARTISTS / ALBUMARTISTS) found in it as its own part. When none is found (e.g. "Various Artists"
-  // with ALBUMARTISTS A, B), the list itself: at most 3 names, then "...", joined with " • ".
+  // The artist line as Feishin draws it (JoinedArtists): the ARTIST / ALBUMARTIST text as tagged, with each artist
+  // of the list (ARTISTS / ALBUMARTISTS) found in it as its own part, then the artists the text leaves out after ", "
+  // (ARTIST "Kwartz" with ARTISTS Kwartz, Monrella -> "Kwartz, Monrella"). When none is found (e.g. "Various Artists"
+  // with ALBUMARTISTS A, B), the list itself, joined with ", ".
   function artistParts(display, list, fallbackId) {
     display = display || '';
     list = (list || []).filter(function (p) { return p && p.id && p.name; });
@@ -510,10 +511,15 @@ var UI = (function () {
       if (i > last) parts.push(display.slice(last, i));
       parts.push({ id: p.id, name: p.name }); last = i + p.name.length;
     });
-    if (last > 0) { if (last < display.length) parts.push(display.slice(last)); return parts; }
+    if (last > 0) {
+      if (last < display.length) parts.push(display.slice(last));
+      var shown = {};
+      parts.forEach(function (p) { if (typeof p !== 'string') shown[p.id] = 1; });
+      list.forEach(function (p) { if (!shown[p.id]) { shown[p.id] = 1; parts.push(', '); parts.push({ id: p.id, name: p.name }); } });
+      return parts;
+    }
     if (!list.length) return display ? [{ id: fallbackId, name: display }] : [];
-    list.slice(0, 3).forEach(function (p, k) { if (k) parts.push(' \u2022 '); parts.push({ id: p.id, name: p.name }); });
-    if (list.length > 3) parts.push(' \u2022 ...');
+    list.forEach(function (p, k) { if (k) parts.push(', '); parts.push({ id: p.id, name: p.name }); });
     return parts;
   }
   // as links (player bar, Now playing, album header)

@@ -5,10 +5,12 @@ CASES = [
   # display, list, expected text, expected link count
   ('Burial & Four Tet', ['Burial','Four Tet'], 'Burial & Four Tet', 2),
   ('Burial feat. Four Tet', ['Burial','Four Tet'], 'Burial feat. Four Tet', 2),
-  ('Various Artists', ['Burial','Four Tet'], 'Burial • Four Tet', 2),
+  ('Various Artists', ['Burial','Four Tet'], 'Burial, Four Tet', 2),
   ('Various Artists', ['Burial'], 'Burial', 1),
-  ('Various Artists', ['Burial','Four Tet','Jamie xx','Floating Points'], 'Burial • Four Tet • Jamie xx • ...', 3),
+  ('Various Artists', ['Burial','Four Tet','Jamie xx','Floating Points'], 'Burial, Four Tet, Jamie xx, Floating Points', 4),
   ('Solo', [], 'Solo', 1),
+  ('Kwartz', ['Kwartz','Monrella'], 'Kwartz, Monrella', 2),
+  ('Kwartz feat. Burial', ['Kwartz','Burial','Monrella'], 'Kwartz feat. Burial, Monrella', 3),
 ]
 async def main():
     async with async_playwright() as p:
