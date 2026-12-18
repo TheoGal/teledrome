@@ -16,6 +16,6 @@ async def main():
             res[al] = await pg.evaluate("(document.querySelector('#view .dh-label')||{}).textContent||''")
             if al == 'al25': await pg.screenshot(path='/tmp/reclabel.png', clip={'x':0,'y':0,'width':1920,'height':560})
         print(res)
-        ok = res['al11'] == 'Warp Records' and res['al25'] == 'Hyperdub, Kode9' and res['al39'] == ''
+        ok = res['al11'] == 'LABEL: Warp Records' and res['al25'] == 'LABEL: Hyperdub, Kode9' and res['al39'] == ''
         print('OK' if ok else 'FAIL'); print(errs or 'no errors'); await b.close()
 asyncio.run(main())

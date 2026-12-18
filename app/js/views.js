@@ -230,7 +230,7 @@ var Views = (function () {
       '<div class="dh-inner">' + (o.round ? UI.artistImg(o.cover, 600, 'dh-art round') : UI.img(o.cover, 600, 'dh-art')) +
       '<div class="dh-txt"><div class="dh-kind">' + esc(o.kind) + '</div><h1 class="' + (o.title.length > 40 ? 'long' : '') + '">' + esc(o.title) + '</h1>' +
       (o.sub ? '<div class="dh-sub">' + o.sub + '</div>' : '') +
-      (o.label ? '<div class="dh-label">' + esc(o.label) + '</div>' : '') +
+      (o.label ? '<div class="dh-label"><span class="dh-label-k">LABEL:</span> ' + esc(o.label) + '</div>' : '') +
       '<div class="dh-meta">' + (o.meta || '') + '</div>' +
       (o.rate ? '<div class="dh-rate">' + o.rate + '</div>' : '') + '</div></div></header>' +
       '<div class="actions" data-group="actions" data-restore>' +
