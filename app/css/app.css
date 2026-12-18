@@ -206,7 +206,7 @@ h2 { font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
 .dh-sub .meta-link { font-size: inherit; font-weight: inherit; color: inherit; }
 .dh-rate { margin-top: 14px; }
 .dh-rate .rate { margin: 0; height: 44px; }
-.dh-label { margin-top: 8px; font-size: 17px; font-weight: 500; color: var(--head-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dh-label { margin-top: 12px; font-size: 17px; font-weight: 500; color: var(--head-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dh-label-k { font-weight: 700; }
 .dh-meta { margin-top: 18px; font-size: 23px; color: var(--head-2); display: flex; flex-wrap: wrap; align-items: center; font-weight: 500; }
 .dh-desc { flex-basis: 100%; margin-top: 12px; font-size: 19px; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; max-width: 1200px; font-weight: 400; line-height: 1.45; }
