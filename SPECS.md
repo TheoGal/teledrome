@@ -10,7 +10,7 @@ Claude's notebook for this project: what the app is, how it is built, every deci
 - **Never mention Ted's personal domain** (the one the old app id was built on) anywhere: code, ids, docs, commits. Only `TheoGal` / `theogal` is used. Repo `TheoGal/teledrome`.
 - **No long dashes** (em dash or en dash) anywhere, in text or code. Use a plain `-`.
 - **No one-time / migration code** (Ted): never add code that only fixes old saved state or a stuck mode once. Tell Ted instead; he deletes the app from the TV and starts fresh.
-- **Do not bump the version** while testing. It changes only when Ted asks for a release (appinfo.json and `VERSION` in app.js). Released: v1.0.0, v1.0.1, v1.0.2.
+- **Do not bump the version** while testing. It changes only when Ted asks for a release (appinfo.json and `VERSION` in app.js). Released: v1.0.0, v1.0.1, v1.0.2, v1.0.3.
 - **No GitHub Actions / CI builds yet.** Claude builds every `.ipk` by hand during the testing phase.
 - **README and release notes:** short, user-visible changes only, nothing about internals or expected behaviour. The root README follows the style of Ted's other repos (lg-homehelper, lg-shortcuts, lexi): centered icon (`docs/icon.png`, 256px) and title, one paragraph, vibe-coded + tested-on line, What you need, Install (Dev Manager / ares-install), What's in it, Remote, Good to know, Build, License.
 - When Ted says "don't build yet" / "discuss", only discuss. Otherwise, after a change: test against the mock, run the regression tests, build, and send the `.ipk` (plus a source zip if useful).
@@ -23,7 +23,7 @@ Claude's notebook for this project: what the app is, how it is built, every deci
 | Name | Teledrome (formerly "Ichos" during early work) |
 | App id | `io.github.theogal.teledrome` (Homebrew-compatible; was theogal.teledrome) |
 | Vendor | TheoGal |
-| Version | 1.0.2 (changes only for a release Ted asks for) |
+| Version | 1.0.3 (changes only for a release Ted asks for) |
 | Icon | Square PNGs at LG's sizes (`icon.png` 80px, `largeIcon.png` 130px; Ted's choice after trying 512); a 256px copy for Hearth custom tiles is made with the same script (size argument), background `#1e2a4f`, white Lucide `disc-3`. **Must be square, no rounded corners**: the TV rounds them itself. Ted rejected an almost-black background. Regenerate with `dev/make-icon.py`. |
 | License | MIT (Copyright TheoGal). Third-party: Inter font (OFL 1.1), Lucide icons (ISC, some MIT via Feather), see THIRD_PARTY_NOTICES.md |
 
@@ -249,6 +249,7 @@ Six built-ins, CSS variables, optional accent override (Blue, Violet, Pink, Oran
 20ca. **v1.0.1** (Ted): one link per artist on the artist line (20by) and the accent pill for clickable text (20bz). Release flow: bump appinfo.json + VERSION, build, Ted publishes the release with the .ipk, then run make-repo.py on that exact .ipk and push homebrew.json (only after the release exists, or the channel points at a missing file).
 20cb. **v1.0.2** (Ted): artist line falls back to the artist list like Navidrome (Various Artists + ALBUMARTISTS, max 3 + "..."), and the same rule as plain text under album covers / in album rows.
 20cc. **Artist line follows Feishin, not Navidrome** (Ted; replaces the fallback rules of 20by / v1.0.2): the ARTIST / ALBUMARTIST text with each listed artist found in it as its own part, then the listed artists the text leaves out, after ", " (ARTIST "Kwartz" + ARTISTS Kwartz, Monrella -> "Kwartz, Monrella"). When no name is in the text ("Various Artists" + ALBUMARTISTS A, B): all of them joined with ", ", no limit. Everywhere: player bar, Now playing, album header (links), and as plain text under album covers, in album rows and in track rows. Test: artline.py. Names are found wherever they appear in the text, whatever the order of the ARTISTS list (case-insensitive, longer names first).
+20cd. **v1.0.3** (Ted): the artist line the Feishin way (20cc).
 20aq. **Themes named like Navidrome's, three added.** PurpleBlue -> Catppuccin Mocha, GreyBlue -> Dracula (exact palettes; ids unchanged, so a saved choice stays). Default, Dark, Light, Green keep their names (own variants). Added Nord, Tokyo Night, Rosé Pine (popular, distinct; colours from Navidrome's own themes), then Solarized Dark, Spotify-ish (Navidrome's name) and Catppuccin Latte (a second light theme) for 12 in total, listed Default, Light, Dark first, then alphabetically (an unknown theme id falls back to Default by id). Settings shows them in 2 rows of 6 (`.theme-grid`). Every card keeps room for a two-line name (`.theme-name` min-height), so all cards are the same height and the previews line up. Don't make the card button a flex container: the TV's older engine doesn't stretch flex items inside a button (the previews shrank to a narrow strip on the TV). Considered: Catppuccin Latte (a second light theme), Monokai (very bright accents on a TV), Spotify (close to Dark).
 
 | Page | Fixed columns | Either hidden (A) | Both hidden |
