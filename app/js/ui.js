@@ -504,14 +504,24 @@ var UI = (function () {
   function artistParts(display, list, fallbackId) {
     display = display || '';
     list = (list || []).filter(function (p) { return p && p.id && p.name; });
-    var parts = [], last = 0;
-    list.forEach(function (p) {
-      var i = display.indexOf(p.name, last);
-      if (i < 0) return;
-      if (i > last) parts.push(display.slice(last, i));
-      parts.push({ id: p.id, name: p.name }); last = i + p.name.length;
+    // where each name appears in the text, whatever the order of the list (case-insensitive, longer names first
+    // so "Oscar Mulero" wins over "Oscar"), as Feishin does
+    var low = display.toLowerCase(), hits = [];
+    list.slice().sort(function (a, b) { return b.name.length - a.name.length; }).forEach(function (p) {
+      var from = 0, i;
+      while ((i = low.indexOf(p.name.toLowerCase(), from)) >= 0) {
+        var end = i + p.name.length;
+        if (!hits.some(function (h) { return i < h.end && end > h.start; })) { hits.push({ start: i, end: end, p: p }); break; }
+        from = i + 1;
+      }
     });
-    if (last > 0) {
+    hits.sort(function (a, b) { return a.start - b.start; });
+    var parts = [], last = 0;
+    hits.forEach(function (h) {
+      if (h.start > last) parts.push(display.slice(last, h.start));
+      parts.push({ id: h.p.id, name: display.slice(h.start, h.end) }); last = h.end;
+    });
+    if (hits.length) {
       if (last < display.length) parts.push(display.slice(last));
       var shown = {};
       parts.forEach(function (p) { if (typeof p !== 'string') shown[p.id] = 1; });

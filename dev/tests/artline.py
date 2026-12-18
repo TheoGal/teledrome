@@ -11,6 +11,9 @@ CASES = [
   ('Solo', [], 'Solo', 1),
   ('Kwartz', ['Kwartz','Monrella'], 'Kwartz, Monrella', 2),
   ('Kwartz feat. Burial', ['Kwartz','Burial','Monrella'], 'Kwartz feat. Burial, Monrella', 3),
+  ('Kwartz feat Oscar', ['Kwartz','Oscar','Paul'], 'Kwartz feat Oscar, Paul', 3),
+  ('Kwartz feat Oscar', ['Oscar','Paul','Kwartz'], 'Kwartz feat Oscar, Paul', 3),
+  ('Oscar Mulero & Oscar', ['Oscar','Oscar Mulero'], 'Oscar Mulero & Oscar', 2),
 ]
 async def main():
     async with async_playwright() as p:
