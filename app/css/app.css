@@ -336,7 +336,7 @@ body.np-open #app { visibility: hidden; }
 .np-left { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 50px 70px; gap: 24px; }
 .np-art { width: 540px; height: 540px; border-radius: 10px; box-shadow: 0 40px 100px rgba(0, 0, 0, .7); flex: none; }
 .np-meta { width: 100%; text-align: center; }
-.np-title { color: #fff; font-size: 42px; font-weight: 800; letter-spacing: -.8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np-title { color: #fff; font-size: 42px; font-weight: 800; letter-spacing: -.8px; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; } /* long titles: up to 2 lines, then ... */
 .np-sub { margin-top: 8px; font-size: 24px; color: rgba(255, 255, 255, .8); display: flex; justify-content: center; align-items: center; flex-wrap: wrap; }
 .np-tech { margin-top: 8px; font-size: 16px; color: rgba(255, 255, 255, .5); letter-spacing: 1px; }
 .np-prog { display: flex; align-items: center; gap: 16px; width: 100%; font-size: 18px; color: rgba(255, 255, 255, .75); font-variant-numeric: tabular-nums; }
