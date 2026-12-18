@@ -230,6 +230,7 @@ var Views = (function () {
       '<div class="dh-inner">' + (o.round ? UI.artistImg(o.cover, 600, 'dh-art round') : UI.img(o.cover, 600, 'dh-art')) +
       '<div class="dh-txt"><div class="dh-kind">' + esc(o.kind) + '</div><h1 class="' + (o.title.length > 40 ? 'long' : '') + '">' + esc(o.title) + '</h1>' +
       (o.sub ? '<div class="dh-sub">' + o.sub + '</div>' : '') +
+      (o.label ? '<div class="dh-label">' + esc(o.label) + '</div>' : '') +
       '<div class="dh-meta">' + (o.meta || '') + '</div>' +
       (o.rate ? '<div class="dh-rate">' + o.rate + '</div>' : '') + '</div></div></header>' +
       '<div class="actions" data-group="actions" data-restore>' +
@@ -525,6 +526,8 @@ var Views = (function () {
         } else body = UI.trackTable(songs, { extra: ['plays', 'last'], noAlbum: true, noCover: true, numbers: 'track', genre: true });
         setView('<div class="page detail">' + detailHeader({
           kind: releaseLabel(a), title: a.name, cover: a.coverArt || a.id, sub: sub, meta: meta, rate: UI.rateBtn('album', a),
+          // record label (RECORDLABEL / LABEL / PUBLISHER / TPUB tags), sent by Navidrome as OpenSubsonic recordLabels
+          label: (a.recordLabels || []).map(function (l) { return l && l.name; }).filter(Boolean).join(', '),
           playAct: 'play-ctx', nextAct: 'next-ctx', lastAct: 'last-ctx', starAct: 'star-album', starred: !!a.starred
         }) + '<div class="detail-body">' + body + '</div><div id="more-by"></div></div>');
         API.artist(a.artistId).then(function (ar) {
