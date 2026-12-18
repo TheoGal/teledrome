@@ -208,6 +208,19 @@ var Filters = (function () {
       return API.ndArtistSearch(q).then(function (a) { return [ANY].concat(a.map(function (x) { return { label: x.name, value: { id: x.id, label: x.name } }; })); });
     }, { search: 'Search artists', remote: true, done: set });
   }
+  // Navidrome tag names are lowercase single words ("recordlabel"): show them as "Record Label".
+  // Words are split for the tags Navidrome knows; any other tag is capitalized as it is, "_" turned into spaces.
+  var TAG_LABEL = {
+    recordlabel: 'Record Label', releasetype: 'Release Type', releasecountry: 'Release Country', releasestatus: 'Release Status',
+    releasedate: 'Release Date', originaldate: 'Original Date', recordingdate: 'Recording Date', catalognumber: 'Catalog Number',
+    albumversion: 'Album Version', discsubtitle: 'Disc Subtitle', explicitstatus: 'Explicit Status', encodedby: 'Encoded By',
+    encodersettings: 'Encoder Settings', movementname: 'Movement Name', movementtotal: 'Movement Total', tracktotal: 'Track Total',
+    disctotal: 'Disc Total', djmixer: 'DJ Mixer', albumartist: 'Album Artist', isrc: 'ISRC', asin: 'ASIN', bpm: 'BPM'
+  };
+  function tagLabel(n) {
+    if (TAG_LABEL[n]) return TAG_LABEL[n];
+    return String(n).replace(/_/g, ' ').replace(/(^|\s)(\S)/g, function (m, sp, c) { return sp + c.toUpperCase(); });
+  }
   function pickTag(set) {
     var tags = null;
     function load() { return tags ? Promise.resolve(tags) : API.ndTags().then(function (t) { tags = t; return t; }); }
@@ -215,13 +228,14 @@ var Filters = (function () {
       return load().then(function (t) {
         var names = {};
         t.forEach(function (x) { if (x.tagName && x.tagName !== 'genre') names[x.tagName] = (names[x.tagName] || 0) + 1; });
-        return [ANY].concat(Object.keys(names).sort().map(function (n) {
-          return { label: n, sub: UI.plural(names[n], 'value'), open: function () {
-            picker(n, function () {
+        return [ANY].concat(Object.keys(names).sort(function (a, b) { return tagLabel(a).localeCompare(tagLabel(b)); }).map(function (n) {
+          var L = tagLabel(n);
+          return { label: L, sub: UI.plural(names[n], 'value'), open: function () {
+            picker(L, function () {
               return Promise.resolve(t.filter(function (x) { return x.tagName === n; }).map(function (x) {
-                return { label: x.tagValue, value: { name: n, id: x.id, label: n + ': ' + x.tagValue } };
+                return { label: x.tagValue, value: { name: n, id: x.id, label: L + ': ' + x.tagValue } };
               }));
-            }, { search: 'Search ' + n, done: function (v) { UI.closeOverlay(); set(v); } });
+            }, { search: 'Search ' + L, done: function (v) { UI.closeOverlay(); set(v); } });
           } };
         }));
       });
