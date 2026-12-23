@@ -589,7 +589,7 @@ var Views = (function () {
         API.artistInfo(ar.id).then(function (info) {
           if (!ctx.alive()) return;
           if (info.biography) {
-            var d = document.createElement('div'); d.innerHTML = info.biography;
+            var d = document.createElement('div'); d.innerHTML = info.biography.replace(/<br\s*\/?>|<\/p>/gi, '\n'); // keep paragraph breaks for More
             var txt = (d.textContent || '').replace(/\s*Read more on Last\.fm.*$/i, '').trim();
             var bio = $('#bio');
             if (txt && bio) {
