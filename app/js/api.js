@@ -88,7 +88,7 @@ var API = (function () {
   /* Short-lived memory cache, so going back to a page doesn't fetch it all again (Feishin does the same).
      Random lists are never cached; favorites changes clear it. */
   var CACHE_MS = 5 * 60 * 1000, memo = {};
-  var CACHEABLE = { getIndexes: 1, getMusicDirectory: 1, getAlbumList2: 1, getAlbum: 1, getArtist: 1, getArtistInfo2: 1, getTopSongs: 1, getPlaylists: 1, getPlaylist: 1, search3: 1, getStarred2: 1, getInternetRadioStations: 1, getMusicFolders: 1, getLyricsBySongId: 1 };
+  var CACHEABLE = { getIndexes: 1, getMusicDirectory: 1, getAlbumList2: 1, getAlbum: 1, getArtist: 1, getArtistInfo2: 1, getAlbumInfo2: 1, getTopSongs: 1, getPlaylists: 1, getPlaylist: 1, search3: 1, getStarred2: 1, getInternetRadioStations: 1, getMusicFolders: 1, getLyricsBySongId: 1 };
   function cached(key, ok, fn) {
     if (!ok) return fn();
     var hit = memo[key];
@@ -339,6 +339,9 @@ var API = (function () {
     },
     album: function (id) { return call('getAlbum', { id: id }).then(function (r) { return r.album; }); },
     artist: function (id) { return call('getArtist', { id: id }).then(function (r) { return r.artist; }); },
+    albumInfo: function (id) {
+      return call('getAlbumInfo2', { id: id }).then(function (r) { return r.albumInfo || {}; }).catch(function () { return {}; });
+    },
     artistInfo: function (id) {
       return call('getArtistInfo2', { id: id }).then(function (r) { return r.artistInfo2 || {}; }).catch(function () { return {}; });
     },

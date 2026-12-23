@@ -224,14 +224,15 @@ var Views = (function () {
   function byName(a, b) { return String(a.name || '').localeCompare(String(b.name || ''), undefined, { sensitivity: 'base', numeric: true }); }
 
   function detailHeader(o) {
-    return '<header class="detail-head">' + '<div class="dh-back" data-group="dh-back">' + BACK + '</div>' +
+    return '<header class="detail-head' + (o.top ? ' top' : '') + '">' + '<div class="dh-back" data-group="dh-back">' + BACK + '</div>' +
       UI.blurBg(o.cover, 'dh-bg') +
       '<div class="dh-shade"></div>' +
       '<div class="dh-inner">' + (o.round ? UI.artistImg(o.cover, 600, 'dh-art round') : UI.img(o.cover, 600, 'dh-art')) +
-      '<div class="dh-txt"><div class="dh-kind">' + esc(o.kind) + '</div><h1 class="' + (o.title.length > 40 ? 'long' : '') + '">' + esc(o.title) + '</h1>' +
+      '<div class="dh-txt">' + (o.kind ? '<div class="dh-kind">' + esc(o.kind) + '</div>' : '') + '<h1 class="' + (o.title.length > 40 ? 'long' : '') + '">' + esc(o.title) + '</h1>' +
       (o.sub ? '<div class="dh-sub">' + o.sub + '</div>' : '') +
       '<div class="dh-meta">' + (o.meta || '') + '</div>' +
       (o.label ? '<div class="dh-label"><span class="dh-label-k">LABEL:</span> ' + esc(o.label) + '</div>' : '') +
+      (o.desc || '') +
       (o.rate ? '<div class="dh-rate">' + o.rate + '</div>' : '') + '</div></div></header>' +
       '<div class="actions" data-group="actions" data-restore>' +
       '<button class="play-btn f autofocus" tabindex="-1" data-act="' + o.playAct + '">' + icon('play') + '</button>' +
@@ -516,7 +517,8 @@ var Views = (function () {
         var yr = y0 && y1 > y0 ? y0 + ' - ' + y1 : (y1 || a.year);
         var orig = a.originalReleaseDate && a.originalReleaseDate.year;
         var years = orig && y1 && (orig < y0 || orig > y1) ? [orig, 'Released ' + yr] : [yr];
-        var meta = years.concat([a.genre, UI.plural(a.songCount || songs.length, 'track'), UI.longDur(a.duration)]).filter(Boolean).map(function (x, i) { return (i ? '<span class="dot">•</span>' : '') + '<span>' + esc(x) + '</span>'; }).join('');
+        // the release type (RELEASETYPE tag, Album when untagged) leads the info line instead of a label above the title
+        var meta = [releaseLabel(a)].concat(years).concat([a.genre, UI.plural(a.songCount || songs.length, 'track'), UI.longDur(a.duration)]).filter(Boolean).map(function (x, i) { return (i ? '<span class="dot">•</span>' : '') + '<span>' + esc(x) + '</span>'; }).join('');
         var body = '';
         if (multi) {
           Object.keys(discs).sort(function (x, y) { return x - y; }).forEach(function (d) {
@@ -525,11 +527,22 @@ var Views = (function () {
           });
         } else body = UI.trackTable(songs, { extra: ['plays', 'last'], noAlbum: true, noCover: true, numbers: 'track', genre: true });
         setView('<div class="page detail">' + detailHeader({
-          kind: releaseLabel(a), title: a.name, cover: a.coverArt || a.id, sub: sub, meta: meta, rate: UI.rateBtn('album', a),
+          top: true, title: a.name, cover: a.coverArt || a.id, sub: sub, meta: meta, rate: UI.rateBtn('album', a),
           // record label (RECORDLABEL / LABEL / PUBLISHER / TPUB tags), sent by Navidrome as OpenSubsonic recordLabels
           label: (a.recordLabels || []).map(function (l) { return l && l.name; }).filter(Boolean).join(', '),
+          desc: '<div class="dh-desc" id="adesc" hidden></div>',
           playAct: 'play-ctx', nextAct: 'next-ctx', lastAct: 'last-ctx', starAct: 'star-album', starred: !!a.starred
         }) + '<div class="detail-body">' + body + '</div><div id="more-by"></div></div>');
+        // album description (Navidrome's album notes, getAlbumInfo2): 2 lines, More opens it in place and pushes the tracks down
+        API.albumInfo(a.id).then(function (info) {
+          var el = $('#adesc');
+          if (!ctx.alive() || !el || !info.notes) return;
+          var d = document.createElement('div'); d.innerHTML = String(info.notes).replace(/<br\s*\/?>|<\/p>/gi, '\n');
+          var txt = (d.textContent || '').replace(/\s*Read more on Last\.fm.*$/i, '').replace(/[ \t]*\n[ \t]*/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+          if (!txt) return;
+          el.textContent = txt; el.hidden = false;
+          if (el.scrollHeight > el.clientHeight + 2) el.insertAdjacentHTML('afterend', '<button class="meta-link more-btn f" tabindex="-1" data-act="desc-more">More</button>');
+        });
         API.artist(a.artistId).then(function (ar) {
           if (!ctx.alive() || !ar) return;
           var others = (ar.album || []).filter(function (x) { return x.id !== a.id; });

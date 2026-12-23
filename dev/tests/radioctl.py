@@ -11,7 +11,7 @@ async def main():
         go = lambda aid: pg.evaluate(f"(()=>{{const b=document.createElement('button');b.dataset.act='open-album';b.dataset.id='{aid}';document.body.appendChild(b);b.click();b.remove()}})()")
         for aid in ['al4','al3','al6','al0']:
             await go(aid); await pg.wait_for_timeout(1200)
-            print(aid, 'label:', await pg.evaluate("document.querySelector('#view .dh-kind').textContent"))
+            print(aid, 'label:', await pg.evaluate("document.querySelector('#view .dh-meta span').textContent"))
         # radio
         await pg.evaluate("document.querySelector('.nav-item[data-v=radio]').click()"); await pg.wait_for_timeout(1300)
         await pg.evaluate("document.querySelector('#view [data-act=play-radio], #view .card .f, #view .tr-main').click()"); await pg.wait_for_timeout(1500)

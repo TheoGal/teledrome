@@ -925,6 +925,12 @@ var App = (function () {
         b.text.split(/\n+/).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' +
         '<button class="pill f autofocus" tabindex="-1" data-act="close-overlay">' + icon('x') + 'Close</button></div>', 'bio-ov');
     },
+    // album description: open in place (the header grows down, the tracks move down), Less closes it
+    'desc-more': function (el) {
+      var d = $('#adesc'); if (!d) return;
+      var open = d.classList.toggle('open');
+      el.textContent = open ? 'Less' : 'More';
+    },
     'close-overlay': function () { UI.closeOverlay(); },
     'rate-open': function (el) { openRatePicker(el); },
     // Magic Remote pointer: clicking a star rates right away; clicking the current rating clears it
