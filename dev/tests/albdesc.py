@@ -27,13 +27,13 @@ async def main():
             play:document.querySelector('#view .play-btn').getBoundingClientRect().top}}"""
         c = await pg.evaluate(st); print('al25', c)
         await pg.screenshot(path='/tmp/albdesc-1.png')
-        ok &= c['lines'] == 2 and c['more'] == 'More' and 'Last.fm' not in c['txt'] and '\n\nIt was later' in c['txt'] and abs(c['txtTop'] - c['art']) < 2
+        ok &= c['lines'] == 3 and c['more'] == 'More' and 'Last.fm' not in c['txt'] and 'church in Cornwall. Built' in c['txt'] and 'http' not in c['txt'] and '\n\nIt was later' in c['txt'] and abs(c['txtTop'] - c['art']) < 2
         await pg.evaluate("document.querySelector('#view [data-act=desc-more]').click()"); await pg.wait_for_timeout(300)
         o = await pg.evaluate(st); print('open', o)
         await pg.screenshot(path='/tmp/albdesc-2.png')
         ok &= o['more'] == 'Less' and o['lines'] > 4 and abs(o['art'] - c['art']) < 1 and abs(o['txtTop'] - c['txtTop']) < 1 and o['play'] > c['play'] + 60
         await pg.evaluate("document.querySelector('#view [data-act=desc-more]').click()"); await pg.wait_for_timeout(300)
-        z = await pg.evaluate(st); ok &= z['more'] == 'More' and z['lines'] == 2 and abs(z['play'] - c['play']) < 1
+        z = await pg.evaluate(st); ok &= z['more'] == 'More' and z['lines'] == 3 and abs(z['play'] - c['play']) < 1
         # artist page unchanged: kind label kept
         await pg.evaluate("document.querySelector('.nav-item[data-v=artists]').click()"); await pg.wait_for_timeout(1200)
         await pg.evaluate("document.querySelector('#view .card').click()"); await pg.wait_for_timeout(1500)

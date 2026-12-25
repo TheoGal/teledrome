@@ -200,7 +200,7 @@ h2 { font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
 /* album: text starts at the top of the cover and the header grows down (album description More) */
 .detail-head.top { height: auto; min-height: 470px; }
 .top .dh-inner { position: relative; inset: auto; align-items: flex-start; padding: 110px 60px 40px; }
-#adesc { -webkit-line-clamp: 2; white-space: pre-line; max-width: none; font-size: 23px; }
+#adesc { -webkit-line-clamp: 3; white-space: pre-line; max-width: none; font-size: 23px; }
 .top .dh-sub { font-size: 40px; }
 .top .dh-label { font-size: 23px; }
 #adesc.open, #bio.open { display: block; }
