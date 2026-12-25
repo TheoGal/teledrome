@@ -204,7 +204,7 @@ h2 { font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
 .top .dh-sub { font-size: 40px; }
 .top .dh-label { font-size: 23px; }
 #adesc.open, #bio.open { display: block; }
-#bio { white-space: pre-line; }
+#bio { white-space: pre-line; font-size: 23px; }
 .more-btn { display: inline-block; margin-top: 8px; color: var(--text-2); font-size: 19px; font-weight: 600; }
 #adesc[hidden] { display: none; }
 .dh-art { width: 320px; height: 320px; border-radius: 8px; box-shadow: 0 20px 50px rgba(0, 0, 0, .6); flex: none; }
