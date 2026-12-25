@@ -1,6 +1,6 @@
 /* App shell: router, sidebar, player bar, now playing, queue, login, remote keys */
 var App = (function () {
-  var VERSION = '1.1.1';
+  var VERSION = '1.1.2';
   var defaults = { maxBitRate: 0, format: 'raw', scrobble: true, theme: 'default', accent: '', navOrder: null, showRadio: true, showFolders: true, showCollections: true, showFavorites: true, showTopRated: true, showGenres: true, showStars: true, showHearts: true, sideMini: false };
   var settings = Object.assign({}, defaults);
   try {
@@ -919,17 +919,13 @@ var App = (function () {
       Array.prototype.forEach.call(document.querySelectorAll('.np-tabs .tab'), function (t) { t.classList.toggle('on', t === el); });
       renderNPPanel();
     },
-    'bio-more': function () {
-      var b = App.ctxBio; if (!b) return;
-      UI.openOverlay('<div class="bio-panel"><h2>' + esc(b.name) + '</h2><div class="bio-full vscroll">' +
-        b.text.split(/\n+/).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' +
-        '<button class="pill f autofocus" tabindex="-1" data-act="close-overlay">' + icon('x') + 'Close</button></div>', 'bio-ov');
-    },
-    // album description: open in place (the header grows down, the tracks move down), Less closes it
+    // album description / artist bio: open in place (the header grows down, the content below moves down).
+    // Less closes it and scrolls the page back to the top.
     'desc-more': function (el) {
-      var d = $('#adesc'); if (!d) return;
+      var d = el.previousElementSibling; if (!d || !d.classList.contains('dh-desc')) return;
       var open = d.classList.toggle('open');
       el.textContent = open ? 'Less' : 'More';
+      if (!open) $('#main').scrollTop = 0;
     },
     'close-overlay': function () { UI.closeOverlay(); },
     'rate-open': function (el) { openRatePicker(el); },
@@ -1074,10 +1070,6 @@ var App = (function () {
     if (UI.hasOverlay('rate-ov') && ratePick && (k === K.LEFT || k === K.RIGHT)) {
       ratePick.value = Math.max(0, Math.min(5, ratePick.value + (k === K.RIGHT ? 1 : -1)));
       drawRatePick();
-      return true;
-    }
-    if (UI.hasOverlay('bio-ov') && (k === K.UP || k === K.DOWN)) {
-      var bf = document.querySelector('.bio-full'); if (bf) bf.scrollBy({ top: k === K.UP ? -180 : 180, behavior: 'smooth' });
       return true;
     }
     switch (k) {
@@ -1312,7 +1304,7 @@ var App = (function () {
     version: VERSION, settings: settings, boot: boot, navAll: function () { return navOrder().map(function (id) { return { item: NAV.filter(function (n) { return n[0] === id; })[0], optional: !!NAV_OPTIONAL[id], shown: !navHidden(id) }; }); }, startHero: startHero,
     relist: relist,
     replaceParams: function (p) { var t = stack[stack.length - 1]; if (t) Object.assign(t.params, p); },
-    ctxSongs: null, ctxItem: null, ctxBio: null, ctxFolder: null
+    ctxSongs: null, ctxItem: null, ctxFolder: null
   };
 })();
 

@@ -578,7 +578,7 @@ var Views = (function () {
         App.ctxItem = ar; App.ctxSongs = null;
         var meta = '<span>' + UI.plural(ar.albumCount || (ar.album || []).length, 'album') + '</span>' + UI.rateBtn('artist', ar);
         setView('<div class="page detail">' + detailHeader({
-          kind: 'Artist', title: ar.name, cover: ar.coverArt || ar.id, round: true, meta: meta + '<div class="dh-desc" id="bio"></div>',
+          kind: 'Artist', top: true, title: ar.name, cover: ar.coverArt || ar.id, round: true, meta: meta + '<div class="dh-desc" id="bio"></div>',
           playAct: 'play-artist', nextAct: 'next-artist', lastAct: 'last-artist', starAct: 'star-artist', starred: !!ar.starred
         }) + '<div class="detail-body"><div id="top-tracks"></div><div id="fav-tracks"></div><div id="releases">' + UI.loading() + '</div><div id="similar"></div></div></div>');
         API.artistTopTracks(ar.id).then(function (top) {
@@ -603,13 +603,12 @@ var Views = (function () {
           if (!ctx.alive()) return;
           if (info.biography) {
             var d = document.createElement('div'); d.innerHTML = info.biography.replace(/<br\s*\/?>|<\/p>/gi, '\n'); // keep paragraph breaks for More
-            var txt = (d.textContent || '').replace(/\s*Read more on Last\.fm.*$/i, '').trim();
+            var txt = (d.textContent || '').replace(/\s*Read more on Last\.fm.*$/i, '').replace(/[ \t]*\n[ \t]*/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
             var bio = $('#bio');
             if (txt && bio) {
               bio.textContent = txt;
-              App.ctxBio = { name: ar.name, text: txt };
-              // longer than the 3 visible lines: offer the full text
-              if (bio.scrollHeight > bio.clientHeight + 2) bio.insertAdjacentHTML('afterend', '<button class="meta-link more-btn f" tabindex="-1" data-act="bio-more">More</button>');
+              // longer than the 3 visible lines: More opens it in place, like the album description
+              if (bio.scrollHeight > bio.clientHeight + 2) bio.insertAdjacentHTML('afterend', '<button class="meta-link more-btn f" tabindex="-1" data-act="desc-more">More</button>');
             }
           }
           var sim = (info.similarArtist || []).filter(function (x) { return x.id; });

@@ -203,7 +203,9 @@ h2 { font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
 #adesc { -webkit-line-clamp: 2; white-space: pre-line; max-width: none; font-size: 23px; }
 .top .dh-sub { font-size: 40px; }
 .top .dh-label { font-size: 23px; }
-#adesc.open { display: block; }
+#adesc.open, #bio.open { display: block; }
+#bio { white-space: pre-line; }
+.more-btn { display: inline-block; margin-top: 8px; color: var(--text-2); font-size: 19px; font-weight: 600; }
 #adesc[hidden] { display: none; }
 .dh-art { width: 320px; height: 320px; border-radius: 8px; box-shadow: 0 20px 50px rgba(0, 0, 0, .6); flex: none; }
 .dh-art.round { border-radius: 50%; }
@@ -413,15 +415,6 @@ body.np-open #app { visibility: hidden; }
 .c-e { color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 20px; font-variant-numeric: tabular-nums; } /* Year / Plays / Last played */
 .tt-head .c-e { font-size: 17px; color: var(--text-3); }
 
-/* Artist bio */
-.more-btn { display: inline-block; margin-top: 8px; color: var(--text-2); font-size: 19px; font-weight: 600; }
-.bio-ov { background: rgba(0, 0, 0, .6); display: grid; place-items: center; }
-.bio-panel { width: 1100px; max-height: 820px; background: var(--surface); border-radius: 16px; padding: 40px 50px 36px; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
-.bio-panel h2 { font-size: 34px; }
-.bio-full { overflow-y: auto; min-height: 0; flex: 1; font-size: 23px; line-height: 1.6; color: var(--text-2); scrollbar-width: none; padding-right: 10px; }
-.bio-full::-webkit-scrollbar { display: none; }
-.bio-full p { margin-bottom: 16px; }
-.bio-panel .pill { align-self: flex-start; }
 /* the banner always sits on darkened artwork, so its text stays white in every theme */
 .hero { color: #fff; }
 .hero .dh-kind { color: rgba(255, 255, 255, .7); }
