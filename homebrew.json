@@ -6,18 +6,18 @@
       "iconUri": "https://raw.githubusercontent.com/TheoGal/teledrome/main/docs/icon.png",
       "manifest": {
         "id": "io.github.theogal.teledrome",
-        "version": "1.1.2",
+        "version": "1.1.3",
         "type": "web",
         "title": "Teledrome",
         "appDescription": "Navidrome client for LG webOS TVs",
         "iconUri": "https://raw.githubusercontent.com/TheoGal/teledrome/main/docs/icon.png",
         "sourceUrl": "https://github.com/TheoGal/teledrome",
         "rootRequired": false,
-        "ipkUrl": "https://github.com/TheoGal/teledrome/releases/download/v1.1.2/io.github.theogal.teledrome_1.1.2_all.ipk",
+        "ipkUrl": "https://github.com/TheoGal/teledrome/releases/download/v1.1.3/io.github.theogal.teledrome_1.1.3_all.ipk",
         "ipkHash": {
-          "sha256": "0fdeaedde7f9c247965f91d2dafa7478b5ff255f7e33c9304cd978ca14ceda51"
+          "sha256": "de9a39e5f423957bac17a0dac74525c0892db03872ae58dde20cecddca3d4b5a"
         },
-        "ipkSize": 222900
+        "ipkSize": 222944
       },
       "fullDescriptionUrl": "https://raw.githubusercontent.com/TheoGal/teledrome/main/docs/homebrew.html",
       "shortDescription": "Navidrome client for LG webOS TVs, made for the D-pad and the Magic Remote. Needs Navidrome 0.65.0 or newer."
