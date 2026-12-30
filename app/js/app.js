@@ -1,7 +1,7 @@
 /* App shell: router, sidebar, player bar, now playing, queue, login, remote keys */
 var App = (function () {
-  var VERSION = '1.1.3';
-  var defaults = { maxBitRate: 0, format: 'raw', scrobble: true, theme: 'default', accent: '', navOrder: null, showRadio: true, showFolders: true, showCollections: true, showFavorites: true, showTopRated: true, showGenres: true, showStars: true, showHearts: true, sideMini: false };
+  var VERSION = '1.1.4';
+  var defaults = { maxBitRate: 0, format: 'raw', scrobble: true, theme: 'default', accent: '', navOrder: null, showRadio: true, showFolders: true, showCollections: true, showFavorites: true, showTopRated: true, showGenres: true, showStars: true, showHearts: true, sideMini: false, queueIcons: 'teledrome' };
   var settings = Object.assign({}, defaults);
   try {
     var saved = JSON.parse(localStorage.getItem('teledrome.settings') || '{}');
@@ -948,6 +948,7 @@ var App = (function () {
       var k = el.getAttribute('data-k'), v = el.getAttribute('data-v');
       settings[k] = k === 'maxBitRate' ? +v : /^(scrobble|show[A-Z])/.test(k) ? v === 'true' : v;
       saveSettings();
+      if (k === 'queueIcons') { relist({}, 'set', '#view [data-k="queueIcons"][data-v="' + v + '"]', true); return; }
       if (k === 'showStars' || k === 'showHearts') { applyMarks(); relist({}, 'set', '#view [data-k="' + k + '"][data-v="' + v + '"]', true); return; }
       Array.prototype.forEach.call(el.parentNode.children, function (c) { c.classList.toggle('on', c === el); });
       if (k === 'accent' || k === 'theme') applyAccent();

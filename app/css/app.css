@@ -605,3 +605,7 @@ body.pointer .hs-arrow.can { display: block; }
 .boot p { margin-top: 18px; font-size: 22px; }
 /* Hovered while typing: marked only, the field keeps focus */
 body.kb .f.hov { box-shadow: 0 0 0 3px var(--text-3); }
+
+/* Settings > Queue icons: the pair of icons inside each chip */
+.qi-pair { display: inline-flex; gap: 8px; margin-right: 12px; vertical-align: -4px; }
+.qi-pair .ic { width: 24px; height: 24px; }

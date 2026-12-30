@@ -84,23 +84,24 @@ var UI = (function () {
   }
 
   // play buttons over the cover, shown only while the Magic Remote pointer is on the card
-  var CARD_ACTS = '<div class="card-acts"><span class="ca" data-act="card-next" title="Play next">' + icon('queue-next') + '</span><span class="ca big" data-act="card-play" title="Play">' + icon('play') + '</span><span class="ca" data-act="card-last" title="Add to queue">' + icon('queue-last') + '</span></div>';
+  // a function, so the Queue icons setting applies without a restart
+  function cardActs() { return '<div class="card-acts"><span class="ca" data-act="card-next" title="Play next">' + icon('queue-next') + '</span><span class="ca big" data-act="card-play" title="Play">' + icon('play') + '</span><span class="ca" data-act="card-last" title="Add to queue">' + icon('queue-last') + '</span></div>'; }
   function albumCard(a, lid, i) {
     var sub = [artistText(a.artist, a.artists), a.year].filter(Boolean).join(' • ');
     return '<div class="card f" tabindex="-1" data-act="open-album" data-id="' + esc(a.id) + '" data-play="album" data-list="' + lid + '" data-i="' + i + '">' +
-      '<div class="card-art">' + img(a.coverArt || a.id, 300) + CARD_ACTS + '</div>' +
+      '<div class="card-art">' + img(a.coverArt || a.id, 300) + cardActs() + '</div>' +
       '<div class="card-title">' + esc(a.name || a.title) + '</div>' +
       '<div class="card-sub">' + esc(sub) + '</div></div>';
   }
   function artistCard(a, lid, i) {
     return '<div class="card artist f" tabindex="-1" data-act="open-artist" data-id="' + esc(a.id) + '" data-play="artist" data-list="' + lid + '" data-i="' + i + '">' +
-      '<div class="card-art round">' + artistImg(a.coverArt || a.id, 300, 'round') + CARD_ACTS + '</div>' +
+      '<div class="card-art round">' + artistImg(a.coverArt || a.id, 300, 'round') + cardActs() + '</div>' +
       '<div class="card-title">' + esc(a.name) + '</div>' +
       '<div class="card-sub">' + (a.albumCount != null ? plural(a.albumCount, 'album') : 'Artist') + '</div></div>';
   }
   function playlistCard(p, lid, i) {
     return '<div class="card f" tabindex="-1" data-act="open-playlist" data-id="' + esc(p.id) + '" data-play="playlist" data-list="' + lid + '" data-i="' + i + '">' +
-      '<div class="card-art">' + img(p.coverArt || p.id, 300) + (p.smart ? '<div class="smart-badge">' + icon('sparkles') + '</div>' : '') + CARD_ACTS + '</div>' +
+      '<div class="card-art">' + img(p.coverArt || p.id, 300) + (p.smart ? '<div class="smart-badge">' + icon('sparkles') + '</div>' : '') + cardActs() + '</div>' +
       '<div class="card-title">' + esc(p.name) + '</div>' +
       '<div class="card-sub">' + (p.smart ? 'Smart playlist • ' : '') + plural(p.songCount || 0, 'track') + '</div></div>';
   }

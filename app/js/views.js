@@ -619,6 +619,8 @@ var Views = (function () {
 
     settings: function (p, ctx) {
       var s = App.settings;
+      // an icon as it is, not swapped by the Queue icons setting (the chips show both pairs)
+      function raw(n) { return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[n] + '</svg>'; }
       function opt(key, val, label) {
         return '<button class="chip f' + (String(s[key]) === String(val) ? ' on' : '') + '" tabindex="-1" data-act="set" data-k="' + key + '" data-v="' + val + '">' + esc(label) + '</button>';
       }
@@ -660,6 +662,11 @@ var Views = (function () {
         '<section class="set"><h3>Ratings and favorites</h3><div class="muted small">Hides them from view only. Ratings and favorites still work, and you can still sort and filter by them.</div>' +
         '<div class="set-sub">Stars</div><div class="chips" data-group="set-st">' + opt('showStars', true, 'Show') + opt('showStars', false, 'Hide') + '</div>' +
         '<div class="set-sub">Hearts</div><div class="chips" data-group="set-he">' + opt('showHearts', true, 'Show') + opt('showHearts', false, 'Hide') + '</div></section>' +
+        // Play next / Add to queue icons everywhere: ours (default) or Feishin's; each chip shows its pair
+        '<section class="set"><h3>Queue icons</h3><div class="muted small">Icons for Play next and Add to queue, everywhere in the app.</div><div class="chips" data-group="set-qi">' +
+        [['teledrome', 'Teledrome', 'queue-next', 'queue-last'], ['feishin', 'Feishin', 'fs-next', 'fs-last']].map(function (o) {
+          return '<button class="chip f' + ((s.queueIcons || 'teledrome') === o[0] ? ' on' : '') + '" tabindex="-1" data-act="set" data-k="queueIcons" data-v="' + o[0] + '"><span class="qi-pair">' + raw(o[2]) + raw(o[3]) + '</span>' + o[1] + '</button>';
+        }).join('') + '</div></section>' +
         '<section class="set"><h3>Accent color</h3><div class="chips" data-group="set-a">' + accents.map(function (a) {
           return '<button class="chip swatch f' + ((s.accent || '') === a[0] ? ' on' : '') + '" tabindex="-1" data-act="set" data-k="accent" data-v="' + a[0] + '"><i style="background:' + (a[0] || 'conic-gradient(#3574fc, #bd93f9, #fabd2f, #88c0d0, #3574fc)') + '"></i>' + a[1] + '</button>';
         }).join('') + '</div></section>' +
