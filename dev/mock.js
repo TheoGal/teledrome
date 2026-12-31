@@ -86,7 +86,9 @@ http.createServer((req,res)=>{const u=url.parse(req.url,true),q=u.query,ep=u.pat
  if(ep==='stream'&&q.id==='radio1'&&req.headers['icy-metadata']==='1'){const MI=4000,t=Buffer.from("StreamTitle='"+(process.env.ICY||'Boards of Canada - Roygbiv')+"';StreamUrl='';"),L=Math.ceil(t.length/16),md=Buffer.alloc(1+L*16);md[0]=L;t.copy(md,1);
   res.writeHead(200,{'Content-Type':'audio/mpeg','icy-metaint':String(MI),'Access-Control-Allow-Origin':'*','Access-Control-Expose-Headers':'icy-metaint'});
   return res.end(Buffer.concat([W.subarray(0,MI),md,W.subarray(MI,2*MI),Buffer.from([0])]))}
- if(ep==='stream'){res.writeHead(200,{'Content-Type':'audio/wav','Access-Control-Allow-Origin':'*'});return res.end(W)}
+ if(ep==='stream'){const rg=/bytes=(\d+)-(\d*)/.exec(req.headers.range||'');  // Range support, so the player can seek like on a real server
+  if(rg){const a=+rg[1],z=rg[2]?Math.min(+rg[2],W.length-1):W.length-1;res.writeHead(206,{'Content-Type':'audio/wav','Accept-Ranges':'bytes','Content-Range':'bytes '+a+'-'+z+'/'+W.length,'Content-Length':z-a+1,'Access-Control-Allow-Origin':'*'});return res.end(W.subarray(a,z+1))}
+  res.writeHead(200,{'Content-Type':'audio/wav','Accept-Ranges':'bytes','Content-Length':W.length,'Access-Control-Allow-Origin':'*'});return res.end(W)}
  const size=+q.size||30,off=+q.offset||0;
  switch(ep){
  case 'ping':return ok(res,{});

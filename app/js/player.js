@@ -42,7 +42,7 @@ var Player = (function () {
     saveTimer = setTimeout(function () {
       try {
         localStorage.setItem(queueKey(), JSON.stringify({
-          queue: slim(queue), index: index, time: audio.currentTime || 0,
+          queue: slim(queue), index: index, time: audio.currentTime || 0, scrobbled: scrobbled,
           shuffle: shuffle, repeat: repeat, original: original ? slim(original) : null
         }));
       } catch (e) {}
@@ -55,15 +55,15 @@ var Player = (function () {
       if (!s || !s.queue || !s.queue.length) return;
       queue = s.queue; index = Math.min(s.index || 0, queue.length - 1);
       shuffle = !!s.shuffle; repeat = s.repeat || 'off'; original = s.original || null;
-      load(false, s.time || 0);
+      load(false, s.time || 0, !!s.scrobbled); // remember a scrobble already sent, so reopening doesn't send it again
     } catch (e) {}
   }
 
-  function load(autoplay, startAt) {
+  function load(autoplay, startAt, wasScrobbled) {
     if (radio) icyStop();
     radio = null;
     var s = current();
-    scrobbled = false;
+    scrobbled = !!wasScrobbled;
     if (!s) { audio.removeAttribute('src'); audio.load(); emit('track', null); emit('state'); return; }
     var st = settings();
     audio.src = API.streamUrl(s.id, { maxBitRate: st.maxBitRate, format: st.format === 'raw' ? '' : st.format });
@@ -306,7 +306,8 @@ var Player = (function () {
     if (radio) { emit('time', { t: audio.currentTime, d: 0, live: true }); return; }
     emit('time', { t: audio.currentTime, d: audio.duration || (current() && current().duration) || 0 });
     var s = current(), d = audio.duration || (s && s.duration) || 0;
-    if (s && !scrobbled && d && (audio.currentTime > d / 2 || audio.currentTime > 240)) {
+    // only while playing: jumping to a position (restore, seek while paused) never scrobbles by itself
+    if (s && !scrobbled && !audio.paused && d && (audio.currentTime > d / 2 || audio.currentTime > 240)) {
       scrobbled = true;
       if (App.settings.scrobble) API.scrobble(s.id, true);
     }
@@ -341,6 +342,6 @@ var Player = (function () {
     get paused() { return audio.paused; }, get shuffle() { return shuffle; }, get repeat() { return repeat; },
     get time() { return audio.currentTime || 0; },
     get duration() { return radio ? 0 : audio.duration || (current() && current().duration) || 0; },
-    reloadSource: function () { if (current() && !radio) { var t = audio.currentTime, p = !audio.paused; load(p, t); } }
+    reloadSource: function () { if (current() && !radio) { var t = audio.currentTime, p = !audio.paused; load(p, t, scrobbled); } } // a quality change keeps the scrobble state
   };
 })();
