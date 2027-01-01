@@ -10,7 +10,7 @@ Claude's notebook for this project: what the app is, how it is built, every deci
 - **Never mention Ted's personal domain** (the one the old app id was built on) anywhere: code, ids, docs, commits. Only `TheoGal` / `theogal` is used. Repo `TheoGal/teledrome`.
 - **No long dashes** (em dash or en dash) anywhere, in text or code. Use a plain `-`.
 - **No one-time / migration code** (Ted): never add code that only fixes old saved state or a stuck mode once. Tell Ted instead; he deletes the app from the TV and starts fresh.
-- **Do not bump the version** while testing. It changes only when Ted asks for a release (appinfo.json and `VERSION` in app.js). Released: v1.0.0, v1.0.1, v1.0.2, v1.0.3, v1.0.4, v1.0.5, v1.1.0, v1.1.1, v1.1.2, v1.1.3, v1.1.4, v1.1.5, v1.1.6, v1.1.7.
+- **Do not bump the version** while testing. It changes only when Ted asks for a release (appinfo.json and `VERSION` in app.js). Released: v1.0.0, v1.0.1, v1.0.2, v1.0.3, v1.0.4, v1.0.5, v1.1.0, v1.1.1, v1.1.2, v1.1.3, v1.1.4, v1.1.5, v1.1.6, v1.1.7, v1.1.8.
 - **No GitHub Actions / CI builds yet.** Claude builds every `.ipk` by hand during the testing phase.
 - **README and release notes:** short, user-visible changes only, nothing about internals or expected behaviour. The root README follows the style of Ted's other repos (lg-homehelper, lg-shortcuts, lexi): centered icon (`docs/icon.png`, 256px) and title, one paragraph, vibe-coded + tested-on line, What you need, Install (Dev Manager / ares-install), What's in it, Remote, Good to know, Build, License.
 - When Ted says "don't build yet" / "discuss", only discuss. Otherwise, after a change: test against the mock, run the regression tests, build, and send the `.ipk` (plus a source zip if useful).
@@ -23,7 +23,7 @@ Claude's notebook for this project: what the app is, how it is built, every deci
 | Name | Teledrome (formerly "Ichos" during early work) |
 | App id | `io.github.theogal.teledrome` (Homebrew-compatible; was theogal.teledrome) |
 | Vendor | TheoGal |
-| Version | 1.1.7 (changes only for a release Ted asks for) |
+| Version | 1.1.8 (changes only for a release Ted asks for) |
 | Icon | Square PNGs at LG's sizes (`icon.png` 80px, `largeIcon.png` 130px; Ted's choice after trying 512); a 256px copy for Hearth custom tiles is made with the same script (size argument), background `#1e2a4f`, white Lucide `disc-3`. **Must be square, no rounded corners**: the TV rounds them itself. Ted rejected an almost-black background. Regenerate with `dev/make-icon.py`. |
 | License | MIT (Copyright TheoGal). Third-party: Inter font (OFL 1.1), Lucide icons (ISC, some MIT via Feather), see THIRD_PARTY_NOTICES.md |
 
@@ -275,6 +275,7 @@ Six built-ins, CSS variables, optional accent override (Blue, Violet, Pink, Oran
 20da. Now playing: Right from the stars (alone on their line) goes straight to the playing track in the list (data-right-direct), without stopping on the album link above.
 20db. v1.1.7 released with 20cz and 20da.
 20dc. **Now playing's top bar is one line** (Ted; changes 20cx's top bars): tabs on the left, track count and Clear (Up next) or the three All buttons (Related) on the right (`.np-top[data-bar]`). Right from the last tab goes on to those buttons; held Right stops at the last tab, so Clear needs its own press. Down from anything in the bar lands on the track / station playing now, scrolling to it first when it's out of view (`Nav.setBarDown`), else on the first row; nothing on Lyrics. Up from the list lands on the selected tab, never on Clear. Left moves back along the bar, then to Back. Test npbar.py.
+20dd. v1.1.8 released with 20dc.
 20aq. **Themes named like Navidrome's, three added.** PurpleBlue -> Catppuccin Mocha, GreyBlue -> Dracula (exact palettes; ids unchanged, so a saved choice stays). Default, Dark, Light, Green keep their names (own variants). Added Nord, Tokyo Night, Rosé Pine (popular, distinct; colours from Navidrome's own themes), then Solarized Dark, Spotify-ish (Navidrome's name) and Catppuccin Latte (a second light theme) for 12 in total, listed Default, Light, Dark first, then alphabetically (an unknown theme id falls back to Default by id). Settings shows them in 2 rows of 6 (`.theme-grid`). Every card keeps room for a two-line name (`.theme-name` min-height), so all cards are the same height and the previews line up. Don't make the card button a flex container: the TV's older engine doesn't stretch flex items inside a button (the previews shrank to a narrow strip on the TV). Considered: Catppuccin Latte (a second light theme), Monokai (very bright accents on a TV), Spotify (close to Dark).
 
 | Page | Fixed columns | Either hidden (A) | Both hidden |
