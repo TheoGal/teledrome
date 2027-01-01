@@ -360,7 +360,8 @@ body.np-open #app { visibility: hidden; }
 .np-play .ic { font-size: 42px; fill: currentColor; }
 .np-play:focus { transform: scale(1.1); box-shadow: var(--focus); }
 .np-right { position: relative; display: flex; flex-direction: column; padding: 60px 70px 40px 20px; min-height: 0; }
-.np-tabs { display: flex; gap: 12px; margin-bottom: 20px; }
+.np-top { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; min-height: 56px; }
+.np-tabs { display: flex; gap: 12px; }
 .tab { height: 54px; padding: 0 28px; border-radius: 27px; font-weight: 700; font-size: 21px; color: rgba(255, 255, 255, .65); transition: transform .12s; }
 .tab.on { background: rgba(255, 255, 255, .14); color: #fff; }
 .tab:focus { box-shadow: var(--focus); transform: scale(1.05); }
@@ -584,9 +585,9 @@ body.pointer .hs-arrow.can { display: block; }
 .pill.primary:focus, .play-btn:focus, .pb-play:focus, .np-play:focus, .chip.on:focus { background: var(--surface-2); color: var(--text); }
 .ca.big:hover { background: rgba(20, 20, 20, .85); color: #fff; }
 
-/* Now playing > Up next: count, Shuffle and Clear above the queue */
-.np-qbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-.np-qbar .muted { margin-right: auto; font-size: 19px; }
+/* Now playing: count and Clear (Up next) or the All buttons (Related), on the tabs' line */
+.np-qbar { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.np-qbar .muted { margin-right: 8px; font-size: 19px; white-space: nowrap; }
 .np-qbar[hidden] { display: none; }
 
 /* Now playing: Back button, same place and look as on album / artist pages */

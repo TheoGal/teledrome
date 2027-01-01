@@ -6,7 +6,7 @@ var Nav = (function () {
     CH_UP: 33, CH_DOWN: 34, RED: 403, GREEN: 404, YELLOW: 405, BLUE: 406
   };
   var groupMemory = {};
-  var backHandler = null, keyHandler = null;
+  var backHandler = null, keyHandler = null, barDown = null;
 
   function visible(el) {
     if (!el.isConnected) return false;
@@ -168,6 +168,13 @@ var Nav = (function () {
     if (reg) pool = list.filter(function (el) { return regionOf(el) === reg; });
     // columns (data-col, e.g. Now playing's left and right halves): Up / Down stay inside the column when they can
     var col = cur.closest('[data-col]');
+    // data-bar (Now playing: the tabs and Clear / All on one line): Down from any of them goes where the app says
+    // (the track or station playing now), nothing is above it
+    var bar = cur.closest('[data-bar]');
+    if (bar && dir === 'up') return null;
+    // Right stays in the bar (rows scrolled up behind it are on the same line for the picker)
+    if (bar && dir === 'right') return pick(cur, pool.filter(function (el) { return bar.contains(el); }), dir);
+    if (bar && dir === 'down' && barDown) { var bd = barDown(); return bd && visible(bd) ? bd : null; }
     // data-left on an area (Now playing: the list, the tab and pill bars, all to Back): Left moves within the same row or bar,
     // and once there's nothing more to its left, always lands on the area's data-left target
     // data-right-direct (Now playing's stars, alone on their line): Right goes straight to the data-right column's target (the playing track)
@@ -192,6 +199,9 @@ var Nav = (function () {
     }
     var bestEl = (col && (dir === 'up' || dir === 'down')) ? pick(cur, pool.filter(function (el) { return col.contains(el); }), dir) : null;
     if (!bestEl) bestEl = pick(cur, pool, dir);
+    // Up into a data-bar lands on its selected tab, never on a button like Clear
+    var ub = dir === 'up' && bestEl && bestEl.closest('[data-bar]');
+    if (ub) return ub.querySelector('.tab.on') || bestEl;
     // nothing to the right (Now playing on radio: the greyed-out controls end at Play): a data-right column next to it still takes Right
     if (!bestEl && dir === 'right' && col) {
       var drc = (cur.closest('.overlay') || document).querySelector('[data-right]');
@@ -254,6 +264,8 @@ var Nav = (function () {
     if (next && held && (dir === 'up' || dir === 'down') && listKind(cur) && listKind(cur) !== listKind(next)) return;
     // held Left / Right: stay inside the row or list (e.g. a Home row's first cover doesn't run on into the sidebar)
     if (next && held && (dir === 'left' || dir === 'right') && cur.closest(LISTS) && cur.closest(LISTS) !== next.closest(LISTS)) return;
+    // held Right along a data-bar stops at the last tab: the buttons after it (Clear) need their own press
+    if (next && held && dir === 'right' && cur.classList.contains('tab') && cur.closest('[data-bar]') && !next.classList.contains('tab')) return;
     if (next) focus(next);
     else if (cur.dataset.edge) document.dispatchEvent(new CustomEvent('nav-edge', { detail: { dir: dir, el: cur } }));
   }
@@ -372,6 +384,7 @@ var Nav = (function () {
       return el;
     },
     setBack: function (fn) { backHandler = fn; },
+    setBarDown: function (fn) { barDown = fn; }, // Down from a data-bar: fn returns the element to focus, or null
     setKeyHandler: function (fn) { keyHandler = fn; },
     remember: remember,
     scrollTo: scrollTo

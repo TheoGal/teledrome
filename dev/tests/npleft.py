@@ -39,7 +39,7 @@ async def main():
         f1 = await press('ArrowLeft'); f2 = await press('ArrowLeft'); f3 = await press('ArrowLeft'); print('tabs Left', f1[3], f2[3], f3[0])
         ok &= f1[3] == 'Lyrics' and f2[3] == 'Up next' and f3[0] == 'close-overlay'
         await pg.evaluate("Nav.focus(document.querySelector('.np [data-act=q-clear]'))")
-        f = await press('ArrowLeft'); print('Clear Left', f[0]); ok &= f[0] == 'close-overlay'
+        f = await press('ArrowLeft'); print('Clear Left', f[3]); ok &= f[3] == 'Related'  # one line with the tabs
         # radio: Stations list
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(500)
         await pg.evaluate("document.querySelector('.nav-item[data-v=radio]').click()"); await pg.wait_for_timeout(1500)

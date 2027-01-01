@@ -492,16 +492,16 @@ var App = (function () {
       '<button class="ib big f np-repeat' + (Player.repeat !== 'off' ? ' on' : '') + '" tabindex="-1" data-act="repeat">' + icon(Player.repeat === 'one' ? 'repeat-1' : 'repeat') + '</button>' +
       '<button class="ib big f fav' + (s.starred ? ' on' : '') + '" tabindex="-1" data-act="star-current">' + icon('heart') + '</button>' +
       '</div></div>' +
-      '<div class="np-right" data-col data-right="#np-panel .playing .tr-main, #np-panel .playing .ir-main, #np-panel .ir-main.playing"><div class="np-tabs" data-group="np-tabs" data-restore data-left=".np-back .back">' +
+      '<div class="np-right" data-col data-right="#np-panel .playing .tr-main, #np-panel .playing .ir-main, #np-panel .ir-main.playing"><div class="np-top" data-bar data-group="np-top" data-left=".np-back .back"><div class="np-tabs">' +
       '<button class="tab f' + (npTab === 'queue' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="queue">Up next</button>' +
       '<button class="tab f' + (npTab === 'lyrics' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="lyrics">Lyrics</button>' +
       '<button class="tab f' + (npTab === 'related' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="related">Related</button>' +
-      '</div><div class="np-qbar" id="np-qbar" data-left=".np-back .back" data-group="np-qbar"' + (npTab === 'queue' ? '' : ' hidden') + '><span class="muted" id="np-qcount"></span>' +
+      '</div><div class="np-qbar" id="np-qbar"' + (npTab === 'queue' ? '' : ' hidden') + '><span class="muted" id="np-qcount"></span>' +
       '<button class="pill f" tabindex="-1" data-act="q-clear">' + icon('x') + 'Clear</button></div>' +
-      '<div class="np-qbar" id="np-rbar" data-left=".np-back .back" data-group="np-rbar" hidden><span class="muted" id="np-rcount"></span>' +
+      '<div class="np-qbar" id="np-rbar" hidden><span class="muted" id="np-rcount"></span>' +
       '<button class="pill f" tabindex="-1" data-act="rel-play">' + icon('play') + 'All</button>' +
       '<button class="pill f" tabindex="-1" data-act="rel-next">' + icon('queue-next') + 'All</button>' +
-      '<button class="pill f" tabindex="-1" data-act="rel-queue">' + icon('queue-last') + 'All</button></div>' +
+      '<button class="pill f" tabindex="-1" data-act="rel-queue">' + icon('queue-last') + 'All</button></div></div>' +
       '<div class="np-panel vscroll" id="np-panel" data-left=".np-back .back"></div></div>';
     keepNPArt(oldArt, np);
     bindSlider(np.querySelector('#np-slider'));
@@ -524,11 +524,11 @@ var App = (function () {
       '<button class="ib big f dis" tabindex="-1" data-act="next" disabled>' + icon('skip-forward') + '</button>' +
       '<button class="ib big f np-repeat dis" tabindex="-1" data-act="repeat" disabled>' + icon('repeat') + '</button></div></div>' +
       // Stations to switch to, and the music queue (kept while the radio plays; picking a track there resumes it)
-      '<div class="np-right" data-col data-right="#np-panel .playing .tr-main, #np-panel .playing .ir-main, #np-panel .ir-main.playing"><div class="np-tabs" data-group="np-tabs" data-restore data-left=".np-back .back">' +
+      '<div class="np-right" data-col data-right="#np-panel .playing .tr-main, #np-panel .playing .ir-main, #np-panel .ir-main.playing"><div class="np-top" data-bar data-group="np-top" data-left=".np-back .back"><div class="np-tabs">' +
       '<button class="tab f' + (npTab !== 'queue' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="stations">Stations</button>' +
       '<button class="tab f' + (npTab === 'queue' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="queue">Up next</button></div>' +
-      '<div class="np-qbar" id="np-qbar" data-left=".np-back .back" data-group="np-qbar" hidden><span class="muted" id="np-qcount"></span>' +
-      '<button class="pill f" tabindex="-1" data-act="q-clear">' + icon('x') + 'Clear</button></div>' +
+      '<div class="np-qbar" id="np-qbar" hidden><span class="muted" id="np-qcount"></span>' +
+      '<button class="pill f" tabindex="-1" data-act="q-clear">' + icon('x') + 'Clear</button></div></div>' +
       '<div class="np-panel vscroll" id="np-panel" data-left=".np-back .back">' + UI.loading() + '</div></div>';
     if (npTab !== 'queue') npTab = 'stations';
     var kp = keep && keep.tab === npTab ? keep : null;
@@ -587,6 +587,18 @@ var App = (function () {
       });
     }
   }
+  // Down from the bar on top (tabs, Clear / All): the track or station playing now, else the first row; null = nothing to go to (Lyrics)
+  Nav.setBarDown(function () {
+    var panel = $('#np-panel'); if (!panel) return null;
+    if (npTab === 'queue' && Player.index >= 0) {
+      // long queues only draw the rows near the screen: scroll there first when the playing row isn't fully in view
+      var top = Player.index * 76 + 20; // rows are a fixed height, under the panel's 20px padding
+      if (top < panel.scrollTop || top + 76 > panel.scrollTop + panel.clientHeight) { panel.scrollTop = Math.max(0, top - 40); UI.vRefresh(); }
+      var row = panel.querySelector('[data-act="q-go"][data-i="' + Player.index + '"]');
+      if (row) return row;
+    }
+    return panel.querySelector('.playing .tr-main, .playing .ir-main, .ir-main.playing') || panel.querySelector('.tr-main, .ir-main');
+  });
   function drawLyrics() {
     var panel = $('#np-panel'); if (!panel || npTab !== 'lyrics') return;
     if (!lyr || !lyr.lines.length) { panel.innerHTML = UI.empty('No lyrics for this track'); return; }
