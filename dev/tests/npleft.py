@@ -34,6 +34,7 @@ async def main():
                 f = await press('ArrowRight'); path.append(f[0] + (':' + f[1] if f[1] else ''))
                 if f[0] == 'q-go': break
             print(sel, 'Right...', ' '.join(path)); ok &= f[0] == 'q-go' and f[1] == str(now)
+            if 'rate-open' in sel: ok &= len(path) == 1  # the stars go straight to the playing track
         await pg.evaluate("Nav.focus(document.querySelector('.np [data-act=np-tab][data-v=related]'))")
         f1 = await press('ArrowLeft'); f2 = await press('ArrowLeft'); f3 = await press('ArrowLeft'); print('tabs Left', f1[3], f2[3], f3[0])
         ok &= f1[3] == 'Lyrics' and f2[3] == 'Up next' and f3[0] == 'close-overlay'

@@ -170,6 +170,12 @@ var Nav = (function () {
     var col = cur.closest('[data-col]');
     // data-left on an area (Now playing: the list, the tab and pill bars, all to Back): Left moves within the same row or bar,
     // and once there's nothing more to its left, always lands on the area's data-left target
+    // data-right-direct (Now playing's stars, alone on their line): Right goes straight to the data-right column's target (the playing track)
+    if (dir === 'right' && cur.closest('[data-right-direct]')) {
+      var drc0 = (cur.closest('.overlay') || document).querySelector('[data-right]');
+      var drd = drc0 && drc0.querySelector(drc0.getAttribute('data-right'));
+      if (drd && list.indexOf(drd) >= 0) return drd;
+    }
     // data-right-to (Now playing's Back): Right always lands on that target (the Up next tab)
     var drt0 = dir === 'right' && cur.closest('[data-right-to]');
     if (drt0) {
