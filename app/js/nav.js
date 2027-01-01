@@ -168,13 +168,36 @@ var Nav = (function () {
     if (reg) pool = list.filter(function (el) { return regionOf(el) === reg; });
     // columns (data-col, e.g. Now playing's left and right halves): Up / Down stay inside the column when they can
     var col = cur.closest('[data-col]');
+    // data-left on an area (Now playing: the list, the tab and pill bars): Left moves within the same row or bar,
+    // and once there's nothing more to its left, always lands on the area's data-left target
+    var dl = dir === 'left' && cur.closest('[data-left]');
+    if (dl) {
+      var unit = cur.closest('.tr, .ir') || groupOf(cur) || dl;
+      var same = pick(cur, pool.filter(function (el) { return unit.contains(el) && dl.contains(el); }), dir);
+      if (same) return same;
+      var tgt = (cur.closest('.overlay') || document).querySelector(dl.getAttribute('data-left'));
+      if (tgt && list.indexOf(tgt) >= 0) return tgt;
+    }
     var bestEl = (col && (dir === 'up' || dir === 'down')) ? pick(cur, pool.filter(function (el) { return col.contains(el); }), dir) : null;
     if (!bestEl) bestEl = pick(cur, pool, dir);
+    // nothing to the right (Now playing on radio: the greyed-out controls end at Play): a data-right column next to it still takes Right
+    if (!bestEl && dir === 'right' && col) {
+      var drc = (cur.closest('.overlay') || document).querySelector('[data-right]');
+      var drt = drc && !drc.contains(cur) && drc.querySelector(drc.getAttribute('data-right'));
+      if (drt && list.indexOf(drt) >= 0) return drt;
+    }
     if (!bestEl && reg) {
       var to = REGION_MOVES[reg] && REGION_MOVES[reg][dir];
       return to ? enterRegion(to, cur, dir, list) : null;
     }
     if (!bestEl) return null;
+    // data-right on a column (Now playing's right half): Right into it from outside lands on its data-right target
+    // (the track or station playing now) when there is one
+    var dr = dir === 'right' && bestEl.closest('[data-right]');
+    if (dr && !dr.contains(cur)) {
+      var rt = dr.querySelector(dr.getAttribute('data-right'));
+      if (rt && list.indexOf(rt) >= 0) return rt;
+    }
     // entering another group: restore its remembered element
     var g1 = groupOf(cur), g2 = groupOf(bestEl), vert = dir === 'up' || dir === 'down';
     // rows of covers keep where they were scrolled (they only start over when the page is opened again);

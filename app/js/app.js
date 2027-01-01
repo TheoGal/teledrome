@@ -467,7 +467,10 @@ var App = (function () {
     var np = $('.np'); if (!np) return;
     var s = Player.current; if (!s) { UI.closeOverlay(); return; }
     var focusAct = document.activeElement && document.activeElement.getAttribute('data-act');
-    if (s.radio) return renderRadioNP(np, s, first, focusAct);
+    // a row picked in the panel (Up next track, station): after the rebuild, focus goes back to that same row, at the same scroll
+    var pa = document.activeElement, pp = $('#np-panel'), keep = null;
+    if (pp && pa && pp.contains(pa)) keep = { act: pa.getAttribute('data-act'), i: pa.getAttribute('data-i'), id: pa.getAttribute('data-id'), top: pp.scrollTop, tab: npTab };
+    if (s.radio) return renderRadioNP(np, s, first, focusAct, keep);
     if (npTab === 'stations') npTab = 'queue';
     setNPBg(s.albumId || s.coverArt);
     var oldArt = np.querySelector('.np-art');
@@ -489,25 +492,25 @@ var App = (function () {
       '<button class="ib big f np-repeat' + (Player.repeat !== 'off' ? ' on' : '') + '" tabindex="-1" data-act="repeat">' + icon(Player.repeat === 'one' ? 'repeat-1' : 'repeat') + '</button>' +
       '<button class="ib big f fav' + (s.starred ? ' on' : '') + '" tabindex="-1" data-act="star-current">' + icon('heart') + '</button>' +
       '</div></div>' +
-      '<div class="np-right" data-col><div class="np-tabs" data-group="np-tabs" data-restore>' +
+      '<div class="np-right" data-col data-right="#np-panel .playing .tr-main, #np-panel .playing .ir-main, #np-panel .ir-main.playing"><div class="np-tabs" data-group="np-tabs" data-restore data-left=".np-back .back">' +
       '<button class="tab f' + (npTab === 'queue' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="queue">Up next</button>' +
       '<button class="tab f' + (npTab === 'lyrics' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="lyrics">Lyrics</button>' +
       '<button class="tab f' + (npTab === 'related' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="related">Related</button>' +
-      '</div><div class="np-qbar" id="np-qbar" data-group="np-qbar"' + (npTab === 'queue' ? '' : ' hidden') + '><span class="muted" id="np-qcount"></span>' +
+      '</div><div class="np-qbar" id="np-qbar" data-left=".np-back .back" data-group="np-qbar"' + (npTab === 'queue' ? '' : ' hidden') + '><span class="muted" id="np-qcount"></span>' +
       '<button class="pill f" tabindex="-1" data-act="q-clear">' + icon('x') + 'Clear</button></div>' +
-      '<div class="np-qbar" id="np-rbar" data-group="np-rbar" hidden><span class="muted" id="np-rcount"></span>' +
+      '<div class="np-qbar" id="np-rbar" data-left=".np-back .back" data-group="np-rbar" hidden><span class="muted" id="np-rcount"></span>' +
       '<button class="pill f" tabindex="-1" data-act="rel-play">' + icon('play') + 'All</button>' +
       '<button class="pill f" tabindex="-1" data-act="rel-next">' + icon('queue-next') + 'All</button>' +
       '<button class="pill f" tabindex="-1" data-act="rel-queue">' + icon('queue-last') + 'All</button></div>' +
-      '<div class="np-panel vscroll" id="np-panel"></div></div>';
+      '<div class="np-panel vscroll" id="np-panel" data-left=".np-play"></div></div>';
     keepNPArt(oldArt, np);
     bindSlider(np.querySelector('#np-slider'));
     np.querySelector('#np-slider').style.setProperty('--p', (Player.duration ? Player.time / Player.duration * 100 : 0) + '%');
-    renderNPPanel();
-    if (!first && focusAct) { var f = np.querySelector('[data-act="' + focusAct + '"]' + (focusAct === 'np-tab' ? '.on' : '')); if (f) Nav.focus(f, { noScroll: true }); }
+    renderNPPanel(keep && keep.tab === npTab ? keep : null);
+    if (!first && focusAct && !(keep && keep.tab === npTab)) { var f = np.querySelector('[data-act="' + focusAct + '"]' + (focusAct === 'np-tab' ? '.on' : '')); if (f) Nav.focus(f, { noScroll: true }); }
   }
   // Now playing for an internet radio station: name, play / pause, and the other stations to switch to
-  function renderRadioNP(np, s, first, focusAct) {
+  function renderRadioNP(np, s, first, focusAct, keep) {
     // with a station image: blurred like a track; without: the theme's page background
     setNPBg(s.coverArt || null);
     np.innerHTML = (s.coverArt ? '<div class="np-shade"></div>' : '') +
@@ -521,17 +524,18 @@ var App = (function () {
       '<button class="ib big f dis" tabindex="-1" data-act="next" disabled>' + icon('skip-forward') + '</button>' +
       '<button class="ib big f np-repeat dis" tabindex="-1" data-act="repeat" disabled>' + icon('repeat') + '</button></div></div>' +
       // Stations to switch to, and the music queue (kept while the radio plays; picking a track there resumes it)
-      '<div class="np-right" data-col><div class="np-tabs" data-group="np-tabs" data-restore>' +
+      '<div class="np-right" data-col data-right="#np-panel .playing .tr-main, #np-panel .playing .ir-main, #np-panel .ir-main.playing"><div class="np-tabs" data-group="np-tabs" data-restore data-left=".np-back .back">' +
       '<button class="tab f' + (npTab !== 'queue' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="stations">Stations</button>' +
       '<button class="tab f' + (npTab === 'queue' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="queue">Up next</button></div>' +
-      '<div class="np-qbar" id="np-qbar" data-group="np-qbar" hidden><span class="muted" id="np-qcount"></span>' +
+      '<div class="np-qbar" id="np-qbar" data-left=".np-back .back" data-group="np-qbar" hidden><span class="muted" id="np-qcount"></span>' +
       '<button class="pill f" tabindex="-1" data-act="q-clear">' + icon('x') + 'Clear</button></div>' +
-      '<div class="np-panel vscroll" id="np-panel">' + UI.loading() + '</div></div>';
+      '<div class="np-panel vscroll" id="np-panel" data-left=".np-play">' + UI.loading() + '</div></div>';
     if (npTab !== 'queue') npTab = 'stations';
-    renderNPPanel();
-    if (!first && focusAct) { var f = np.querySelector('[data-act="' + focusAct + '"]'); if (f) Nav.focus(f, { noScroll: true }); }
+    var kp = keep && keep.tab === npTab ? keep : null;
+    renderNPPanel(kp);
+    if (!first && focusAct && !kp) { var f = np.querySelector('[data-act="' + focusAct + '"]'); if (f) Nav.focus(f, { noScroll: true }); }
   }
-  function renderNPPanel() {
+  function renderNPPanel(keep) {
     var panel = $('#np-panel'); if (!panel) return;
     var s = Player.current;
     lastLine = -1;
@@ -544,14 +548,20 @@ var App = (function () {
         list = list.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
         p.innerHTML = UI.collection('radio', list, 'np-radio', 'list');
         UI.markPlaying();
+        if (keep && keep.id) {
+          var kf = p.querySelector('[data-act="' + keep.act + '"][data-id="' + keep.id + '"]');
+          if (kf) { p.scrollTop = keep.top; Nav.focus(kf); }
+        }
       });
       return;
     }
     if (npTab === 'queue') {
       // the whole queue: played tracks dimmed above the current one; keep focus on the same row when it changes
       var a = document.activeElement, keepI = panel.contains(a) ? a.getAttribute('data-i') : null, keepAct = a && a.getAttribute('data-act');
+      if (keep && keep.i != null) { keepI = keep.i; keepAct = keep.act; }
       panel.innerHTML = queueList();
       UI.vActivate();
+      if (keep) { panel.scrollTop = keep.top; UI.vRefresh(); } // the rebuilt panel starts at the top: back to where it was
       var qc = $('#np-qcount'); if (qc) qc.textContent = UI.plural(Player.queue.length, 'track');
       if (keepI != null) {
         var n = Math.min(+keepI, Player.queue.length - 1);
