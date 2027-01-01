@@ -1,4 +1,5 @@
-# Now playing D-pad: Left from the list -> Play, Left from the top bars -> Back, Right from the controls -> the playing row
+# Now playing D-pad: Left from the list or the top bars -> Back, Right from Back -> the Up next tab,
+# Right from the rest of the left half (controls, album / artist links, stars) -> the playing row
 import asyncio
 from playwright.async_api import async_playwright
 from common import APP_URL, CHROME
@@ -24,12 +25,15 @@ async def main():
             return await pg.evaluate(FOC)
         for r in ['0', '6', '10']:
             await pg.evaluate("r=>Nav.focus(document.querySelector('#np-panel [data-act=q-go][data-i=\"'+r+'\"]'))", r)
-            l = await press('ArrowLeft'); print('row', r, 'Left', l[0]); ok &= l[0] == 'toggle'
+            l = await press('ArrowLeft'); rr = await press('ArrowRight'); print('row', r, 'Left', l[0], 'then Right', rr[0], rr[3]); ok &= l[0] == 'close-overlay' and rr[0] == 'np-tab' and rr[3] == 'Up next'
+        now = await pg.evaluate('Player.index')
+        for sel in ['.np .np-play', '.np [data-act=np-album]', '.np [data-act=rate-open]', '.np [data-act=next]']:
+            await pg.evaluate("s=>Nav.focus(document.querySelector(s))", sel)
             path = []
             for _ in range(5):
                 f = await press('ArrowRight'); path.append(f[0] + (':' + f[1] if f[1] else ''))
                 if f[0] == 'q-go': break
-            print('  Right...', ' '.join(path)); now = await pg.evaluate('Player.index'); print('  playing now', now); ok &= f[0] == 'q-go' and f[1] == str(now)
+            print(sel, 'Right...', ' '.join(path)); ok &= f[0] == 'q-go' and f[1] == str(now)
         await pg.evaluate("Nav.focus(document.querySelector('.np [data-act=np-tab][data-v=related]'))")
         f1 = await press('ArrowLeft'); f2 = await press('ArrowLeft'); f3 = await press('ArrowLeft'); print('tabs Left', f1[3], f2[3], f3[0])
         ok &= f1[3] == 'Lyrics' and f2[3] == 'Up next' and f3[0] == 'close-overlay'
@@ -41,11 +45,11 @@ async def main():
         await pg.evaluate("Nav.focus(document.querySelector('#view [data-act=play-radio][data-id=rs2]'))"); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(1200)
         await pg.evaluate("document.querySelector('#pb-art').click()"); await pg.wait_for_timeout(1500)
         await pg.evaluate("Nav.focus(document.querySelector('#np-panel [data-act=play-radio][data-id=rs1]'))")
-        l = await press('ArrowLeft'); path = []
+        l = await press('ArrowLeft'); await pg.evaluate("Nav.focus(document.querySelector('.np .np-play'))"); path = []
         for _ in range(4):
             f = await press('ArrowRight'); path.append(f[0])
             if f[0] == 'play-radio': break
-        print('station Left', l[0], 'Right...', path, f[2]); ok &= l[0] == 'toggle' and f[0] == 'play-radio' and f[2] == 'rs2'
+        print('station Left', l[0], 'Right...', path, f[2]); ok &= l[0] == 'close-overlay' and f[0] == 'play-radio' and f[2] == 'rs2'
         await pg.evaluate("Nav.focus(document.querySelector('.np [data-act=np-tab][data-v=queue]'))")
         f1 = await press('ArrowLeft'); f2 = await press('ArrowLeft'); print('radio tabs Left', f1[3], f2[0]); ok &= f1[3] == 'Stations' and f2[0] == 'close-overlay'
         print('OK' if ok else 'FAIL'); print(errs or 'no errors'); await b.close()

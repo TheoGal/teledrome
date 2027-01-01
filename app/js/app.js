@@ -476,7 +476,7 @@ var App = (function () {
     var oldArt = np.querySelector('.np-art');
     np.innerHTML =
       '<div class="np-shade"></div>' +
-      '<div class="np-left" data-col><div class="np-back" data-group="np-back"><button class="ib back f" tabindex="-1" data-act="close-overlay" title="Back">' + icon('chevron-left') + '</button></div>' + UI.img(s.coverArt || s.albumId, 800, 'np-art') +
+      '<div class="np-left" data-col><div class="np-back" data-group="np-back" data-right-to=".np-tabs [data-act=np-tab][data-v=queue]"><button class="ib back f" tabindex="-1" data-act="close-overlay" title="Back">' + icon('chevron-left') + '</button></div>' + UI.img(s.coverArt || s.albumId, 800, 'np-art') +
       '<div class="np-meta"><div class="np-title">' + esc(s.title) + '</div>' +
       '<div class="np-sub"><span class="np-artists">' + UI.artistLinks(s.artist, s.artists, s.artistId) + '</span>' +
       (s.album ? '<span class="dot">•</span><button class="meta-link f" tabindex="-1" data-act="np-album">' + esc(s.album) + '</button>' : '') +
@@ -502,7 +502,7 @@ var App = (function () {
       '<button class="pill f" tabindex="-1" data-act="rel-play">' + icon('play') + 'All</button>' +
       '<button class="pill f" tabindex="-1" data-act="rel-next">' + icon('queue-next') + 'All</button>' +
       '<button class="pill f" tabindex="-1" data-act="rel-queue">' + icon('queue-last') + 'All</button></div>' +
-      '<div class="np-panel vscroll" id="np-panel" data-left=".np-play"></div></div>';
+      '<div class="np-panel vscroll" id="np-panel" data-left=".np-back .back"></div></div>';
     keepNPArt(oldArt, np);
     bindSlider(np.querySelector('#np-slider'));
     np.querySelector('#np-slider').style.setProperty('--p', (Player.duration ? Player.time / Player.duration * 100 : 0) + '%');
@@ -514,7 +514,7 @@ var App = (function () {
     // with a station image: blurred like a track; without: the theme's page background
     setNPBg(s.coverArt || null);
     np.innerHTML = (s.coverArt ? '<div class="np-shade"></div>' : '') +
-      '<div class="np-left" data-col><div class="np-back" data-group="np-back"><button class="ib back f" tabindex="-1" data-act="close-overlay" title="Back">' + icon('chevron-left') + '</button></div>' + UI.radioArt(s, 800, 'np-art') +
+      '<div class="np-left" data-col><div class="np-back" data-group="np-back" data-right-to=".np-tabs [data-act=np-tab][data-v=queue]"><button class="ib back f" tabindex="-1" data-act="close-overlay" title="Back">' + icon('chevron-left') + '</button></div>' + UI.radioArt(s, 800, 'np-art') +
       '<div class="np-meta" id="np-radio-meta">' + radioNPMeta(s, Player.radioMeta) + '</div>' +
       // the same controls as for a track; all but Play / Pause greyed out, not focusable, not clickable
       '<div class="np-ctl" data-group="np-ctl" data-restore>' +
@@ -529,7 +529,7 @@ var App = (function () {
       '<button class="tab f' + (npTab === 'queue' ? ' on' : '') + '" tabindex="-1" data-act="np-tab" data-v="queue">Up next</button></div>' +
       '<div class="np-qbar" id="np-qbar" data-left=".np-back .back" data-group="np-qbar" hidden><span class="muted" id="np-qcount"></span>' +
       '<button class="pill f" tabindex="-1" data-act="q-clear">' + icon('x') + 'Clear</button></div>' +
-      '<div class="np-panel vscroll" id="np-panel" data-left=".np-play">' + UI.loading() + '</div></div>';
+      '<div class="np-panel vscroll" id="np-panel" data-left=".np-back .back">' + UI.loading() + '</div></div>';
     if (npTab !== 'queue') npTab = 'stations';
     var kp = keep && keep.tab === npTab ? keep : null;
     renderNPPanel(kp);

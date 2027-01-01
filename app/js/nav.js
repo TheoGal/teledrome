@@ -168,8 +168,14 @@ var Nav = (function () {
     if (reg) pool = list.filter(function (el) { return regionOf(el) === reg; });
     // columns (data-col, e.g. Now playing's left and right halves): Up / Down stay inside the column when they can
     var col = cur.closest('[data-col]');
-    // data-left on an area (Now playing: the list, the tab and pill bars): Left moves within the same row or bar,
+    // data-left on an area (Now playing: the list, the tab and pill bars, all to Back): Left moves within the same row or bar,
     // and once there's nothing more to its left, always lands on the area's data-left target
+    // data-right-to (Now playing's Back): Right always lands on that target (the Up next tab)
+    var drt0 = dir === 'right' && cur.closest('[data-right-to]');
+    if (drt0) {
+      var rto = (cur.closest('.overlay') || document).querySelector(drt0.getAttribute('data-right-to'));
+      if (rto && list.indexOf(rto) >= 0) return rto;
+    }
     var dl = dir === 'left' && cur.closest('[data-left]');
     if (dl) {
       var unit = cur.closest('.tr, .ir') || groupOf(cur) || dl;
